@@ -275,7 +275,7 @@ void C_SdNdeDbViewWidget::AddFromTsp(const bool oq_IsNewNode)
          {
             m_DeleteAllDatablocks(mu32_NodeIndex, pc_Node->c_Applications);
          }
-         //Always disable X-App support (before adding data blocks)
+         //Always disable X.App support (before adding data blocks)
          C_PuiSdHandler::h_GetInstance()->SetOscNodePropertyXappSupport(this->mu32_NodeIndex, false);
          //Ensure new properties are visible
          this->m_UpdateTrigger(true);

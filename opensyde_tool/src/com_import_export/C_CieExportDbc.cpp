@@ -21,9 +21,11 @@
 #include "precomp_headers.hpp"
 
 #include "stwtypes.hpp"
+#include "constants.hpp"
 #include "C_CieExportDbc.hpp"
 #include "C_SclString.hpp"
 #include "DBC.h"
+#include "C_CieImportDbc.hpp"
 #include "C_CieConverter.hpp"
 #include "C_OscCanSignal.hpp"
 #include "C_OscNodeDataPoolContent.hpp"
@@ -37,6 +39,7 @@
 
 /* -- Used Namespaces ----------------------------------------------------------------------------------------------- */
 using namespace stw::errors;
+using namespace stw::opensyde_gui;
 using namespace stw::opensyde_gui_logic;
 using namespace stw::opensyde_core;
 using namespace stw::tgl;
@@ -442,7 +445,14 @@ int32_t C_CieExportDbc::mh_SetSignals(const std::vector<C_CieConverter::C_CieCan
       }
       // set start bit pos and length
       c_DbcSignal.startBit = rc_CieSignal.u16_ComBitStart;
-      c_DbcSignal.bitSize = rc_CieSignal.u16_ComBitLength;
+      if (rc_CieSignal.c_Element.c_MinValue.GetArray())
+      {
+         c_DbcSignal.bitSize = 8U;
+      }
+      else
+      {
+         c_DbcSignal.bitSize = rc_CieSignal.u16_ComBitLength;
+      }
 
       // set multiplexing information
       switch (rc_CieSignal.e_MultiplexerType)
@@ -464,7 +474,7 @@ int32_t C_CieExportDbc::mh_SetSignals(const std::vector<C_CieConverter::C_CieCan
          break;
       }
 
-      C_CieExportDbc::mh_SetSignalSpnValue(rc_CieSignal, c_DbcSignal);
+      C_CieExportDbc::mh_SetSignalJ1939Values(rc_CieSignal, c_DbcSignal);
 
       // set signal values
       const C_CieConverter::C_CieDataPoolElement & rc_Element = rc_CieSignal.c_Element;
@@ -632,17 +642,69 @@ int32_t C_CieExportDbc::mh_SetSignalValues(const C_CieConverter::C_CieDataPoolEl
    \param[in,out]  orc_DbcSignal    Dbc signal
 */
 //----------------------------------------------------------------------------------------------------------------------
-void C_CieExportDbc::mh_SetSignalSpnValue(const C_CieConverter::C_CieCanSignal & orc_Signal,
+void C_CieExportDbc::mh_SetSignalJ1939Values(const C_CieConverter::C_CieCanSignal & orc_Signal,
+                                             Vector::DBC::Signal & orc_DbcSignal)
+{
+   mh_SetUint32DbcValue("SPN", orc_Signal.u32_J1939Spn, orc_DbcSignal);
+   mh_SetSigTypeDbcValue(orc_Signal, orc_DbcSignal);
+   if (orc_Signal.c_Element.c_MinValue.GetArray())
+   {
+      mh_SetUint32DbcValue(C_CieImportDbc::h_GetDbcOsyStringLengthAttributeName(),
+                           orc_Signal.c_Element.c_MinValue.GetArraySize(), orc_DbcSignal);
+   }
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Set uint32 dbc value
+
+   \param[in]      orc_AttributeName      Attribute name
+   \param[in]      ou32_AttributeValue    Attribute value
+   \param[in,out]  orc_DbcSignal          Dbc signal
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void C_CieExportDbc::mh_SetUint32DbcValue(const std::string & orc_AttributeName, const uint32_t ou32_AttributeValue,
                                           Vector::DBC::Signal & orc_DbcSignal)
 {
-   // set spn
-   Vector::DBC::Attribute c_SpnAttribute;
-   c_SpnAttribute.name = "SPN";
-   c_SpnAttribute.integerValue = orc_Signal.u32_J1939Spn;
+   Vector::DBC::Attribute c_Attribute;
+   c_Attribute.name = orc_AttributeName;
+   c_Attribute.integerValue = ou32_AttributeValue;
    orc_DbcSignal.attributeValues.emplace(std::pair<std::string,
-                                                   Vector::DBC::Attribute>(c_SpnAttribute.
+                                                   Vector::DBC::Attribute>(c_Attribute.
                                                                            name,
-                                                                           c_SpnAttribute));
+                                                                           c_Attribute));
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Set SigType dbc value
+
+   \param[in]      orc_Signal       Signal
+   \param[in,out]  orc_DbcSignal    Dbc signal
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void C_CieExportDbc::mh_SetSigTypeDbcValue(const C_CieConverter::C_CieCanSignal & orc_Signal,
+                                           Vector::DBC::Signal & orc_DbcSignal)
+{
+   Vector::DBC::Attribute c_Attribute;
+   c_Attribute.name = "SigType";
+   if (orc_Signal.c_Element.c_MinValue.GetArray())
+   {
+      if (orc_Signal.e_J1939StringEncodingType == C_OscCanSignal::eJ1939_STR_ENC_ASCII)
+      {
+         c_Attribute.enumValue = 3;
+      }
+      else
+      {
+         c_Attribute.enumValue = 8;
+      }
+   }
+   else
+   {
+      c_Attribute.enumValue = 0;
+   }
+   orc_DbcSignal.attributeValues.emplace(std::pair<std::string,
+                                                   Vector::DBC::Attribute>(c_Attribute.
+                                                                           name,
+                                                                           c_Attribute));
 }
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -815,13 +877,45 @@ void C_CieExportDbc::mh_SetAttributeDefaults(std::map<std::string, Vector::DBC::
    c_NmStationAttribute.hexValue = 0;
    orc_AttributeDefaults.emplace(std::pair<std::string, Vector::DBC::Attribute>(c_NmStationName, c_NmStationAttribute));
 
-   // set spn
-   std::string c_SpnName = "SPN";
-   Vector::DBC::Attribute c_SpnAttribute;
-   c_SpnAttribute.name = c_SpnName;
-   c_SpnAttribute.integerValue = 0;
+   // set j1939 attributes
+   mh_SetUint32AttributeDefault("SPN", 0UL, orc_AttributeDefaults);
+   mh_SetSigTypeAttributeDefault(orc_AttributeDefaults);
+   mh_SetUint32AttributeDefault(C_CieImportDbc::h_GetDbcOsyStringLengthAttributeName(), 0UL, orc_AttributeDefaults);
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Set uint32 attribute default
+
+   \param[in]      orc_AttributeName      Attribute name
+   \param[in]      ou32_AttributeValue    Attribute value
+   \param[in,out]  orc_AttributeDefaults  Attribute defaults
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void C_CieExportDbc::mh_SetUint32AttributeDefault(const std::string & orc_AttributeName,
+                                                  const uint32_t ou32_AttributeValue, std::map<std::string,
+                                                                                               Vector::DBC::Attribute> & orc_AttributeDefaults)
+{
+   Vector::DBC::Attribute c_Attribute;
+   c_Attribute.name = orc_AttributeName;
+   c_Attribute.integerValue = ou32_AttributeValue;
    orc_AttributeDefaults.emplace(std::pair<std::string, Vector::DBC::Attribute>(
-                                    c_SpnName, c_SpnAttribute));
+                                    orc_AttributeName, c_Attribute));
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Set SigType attribute default
+
+   \param[in,out]  orc_AttributeDefaults  Attribute defaults
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void C_CieExportDbc::mh_SetSigTypeAttributeDefault(std::map<std::string,
+                                                            Vector::DBC::Attribute> & orc_AttributeDefaults)
+{
+   Vector::DBC::Attribute c_Attribute;
+   c_Attribute.name = "SigType";
+   c_Attribute.stringValue = "Default";
+   orc_AttributeDefaults.emplace(std::pair<std::string, Vector::DBC::Attribute>(
+                                    "SigType", c_Attribute));
 }
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -917,16 +1011,54 @@ void C_CieExportDbc::mh_SetAttributeDefinitions(std::map<std::string,
    orc_AttributeDefinitions.emplace(std::pair<std::string, Vector::DBC::AttributeDefinition>(
                                        c_SigInitialValueName, c_SigInitialValueAttribute));
 
-   // set spn
-   std::string c_SpnName = "SPN";
-   Vector::DBC::AttributeDefinition c_SpnAttributeDef;
-   c_SpnAttributeDef.name = c_SpnName;
-   c_SpnAttributeDef.objectType = Vector::DBC::AttributeObjectType::Signal;
-   c_SpnAttributeDef.valueType.type = Vector::DBC::AttributeValueType::Type::Int;
-   c_SpnAttributeDef.valueType.integerValue.minimum = 0;
-   c_SpnAttributeDef.valueType.integerValue.maximum = 524287;
+   // set j1939 attributes
+   mh_SetUint32AttributeDefinition("SPN", 0UL, 524287UL, orc_AttributeDefinitions);
+   mh_SetSigTypeAttributeDefinition(orc_AttributeDefinitions);
+   mh_SetUint32AttributeDefinition(
+      C_CieImportDbc::h_GetDbcOsyStringLengthAttributeName(), 0UL, mu32_NODE_DATA_POOL_ELEMENT_STRING_SIZE_MAX,
+      orc_AttributeDefinitions);
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Set uint32 attribute definition
+
+   \param[in]      orc_AttributeName         Attribute name
+   \param[in]      ou32_AttributeMin         Attribute min
+   \param[in]      ou32_AttributeMax         Attribute max
+   \param[in,out]  orc_AttributeDefinitions  Attribute definitions
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void C_CieExportDbc::mh_SetUint32AttributeDefinition(const std::string & orc_AttributeName,
+                                                     const uint32_t ou32_AttributeMin, const uint32_t ou32_AttributeMax,
+                                                     std::map<std::string,
+                                                              Vector::DBC::AttributeDefinition> & orc_AttributeDefinitions)
+{
+   Vector::DBC::AttributeDefinition c_AttributeDef;
+   c_AttributeDef.name = orc_AttributeName;
+   c_AttributeDef.objectType = Vector::DBC::AttributeObjectType::Signal;
+   c_AttributeDef.valueType.type = Vector::DBC::AttributeValueType::Type::Int;
+   c_AttributeDef.valueType.integerValue.minimum = ou32_AttributeMin;
+   c_AttributeDef.valueType.integerValue.maximum = ou32_AttributeMax;
    orc_AttributeDefinitions.emplace(std::pair<std::string, Vector::DBC::AttributeDefinition>(
-                                       c_SpnName, c_SpnAttributeDef));
+                                       orc_AttributeName, c_AttributeDef));
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Set SigType attribute definition
+
+   \param[in,out]  orc_AttributeDefinitions  Attribute definitions
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void C_CieExportDbc::mh_SetSigTypeAttributeDefinition(std::map<std::string,
+                                                               Vector::DBC::AttributeDefinition> & orc_AttributeDefinitions)
+{
+   Vector::DBC::AttributeDefinition c_AttributeDef;
+   c_AttributeDef.name = "SigType";
+   c_AttributeDef.objectType = Vector::DBC::AttributeObjectType::Signal;
+   c_AttributeDef.valueType.type = Vector::DBC::AttributeValueType::Type::Enum;
+   c_AttributeDef.valueType.enumValues = C_CieImportDbc::h_GetDbcSigTypeDefinition();
+   orc_AttributeDefinitions.emplace(std::pair<std::string, Vector::DBC::AttributeDefinition>(
+                                       "SigType", c_AttributeDef));
 }
 
 //----------------------------------------------------------------------------------------------------------------------

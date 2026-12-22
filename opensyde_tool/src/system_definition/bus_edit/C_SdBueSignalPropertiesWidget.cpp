@@ -20,9 +20,12 @@
 
 #include "TglUtils.hpp"
 #include "C_SdUtil.hpp"
+#include "constants.hpp"
 #include "stwerrors.hpp"
 #include "C_GtGetText.hpp"
 #include "C_OgeWiUtil.hpp"
+#include "C_SdNdeDpUtil.hpp"
+#include "C_CieImportDbc.hpp"
 #include "C_PuiSdHandler.hpp"
 #include "C_SdTooltipUtil.hpp"
 #include "C_OgeWiCustomMessage.hpp"
@@ -48,6 +51,9 @@ const int32_t ms32_BYTE_ORDER_INDEX_MOTOROLA = 1;
 const int32_t ms32_MUX_DEFAULT = 0;
 const int32_t ms32_MUX_MULTIPLEXER_SIGNAL = 1;
 const int32_t ms32_MUX_MULTIPLEXED_SIGNAL = 2;
+
+const int32_t ms32_J1939_STRING_ENCODING_INDEX_ASCII = 0;
+const int32_t ms32_J1939_STRING_ENCODING_INDEX_STRING_DELIMITER = 1;
 
 /* -- Types --------------------------------------------------------------------------------------------------------- */
 
@@ -86,6 +92,9 @@ C_SdBueSignalPropertiesWidget::C_SdBueSignalPropertiesWidget(QWidget * const opc
    this->mpc_Ui->pc_LabelObjectDictValue->SetMarginsPadding(1);
    this->mpc_Ui->pc_ComboBoxType->view()->setTextElideMode(Qt::ElideRight);
 
+   this->mpc_Ui->pc_SpinBoxArrayLength->SetMinimumCustom(1);
+   this->mpc_Ui->pc_SpinBoxArrayLength->SetMaximumCustom(mu32_NODE_DATA_POOL_ELEMENT_STRING_SIZE_MAX);
+
    InitStaticNames();
 }
 
@@ -110,6 +119,9 @@ void C_SdBueSignalPropertiesWidget::InitStaticNames(void) const
    QString c_PhysicalValueInfo;
    QString c_InfoText;
 
+   this->mpc_Ui->pc_LabelFactorValue->setText("-");
+   this->mpc_Ui->pc_LabelOffsetValue->setText("-");
+   this->mpc_Ui->pc_LabelUnitValue->setText("-");
    this->mpc_Ui->pc_LabelName->setText(C_GtGetText::h_GetText("Name"));
    this->mpc_Ui->pc_LabelComment->setText(C_GtGetText::h_GetText("Comment"));
    this->mpc_Ui->pc_LabelValue->setText(C_GtGetText::h_GetText("Value"));
@@ -131,6 +143,23 @@ void C_SdBueSignalPropertiesWidget::InitStaticNames(void) const
    this->mpc_Ui->pc_LabelObjectDictTitle->setText(C_GtGetText::h_GetText("Object Dictionary"));
    this->mpc_Ui->pc_LabelJ1939->setText(C_GtGetText::h_GetText("J1939 Specific"));
    this->mpc_Ui->pc_LabelJ1939Spn->setText(C_GtGetText::h_GetText("SPN"));
+   this->mpc_Ui->pc_LabelArrayLength->setText(C_GtGetText::h_GetText("String Length"));
+   this->mpc_Ui->pc_LabelArrayLength->SetToolTipInformation(C_GtGetText::h_GetText("String Length"),
+                                                            C_GtGetText::h_GetText("Defines the maximum number of "
+                                                                                   "characters that can be stored "
+                                                                                   "in the string."));
+   this->mpc_Ui->pc_LabelArrayValueType->setText(C_GtGetText::h_GetText("Value Type"));
+   this->mpc_Ui->pc_LabelArrayValueType->SetToolTipInformation(C_GtGetText::h_GetText("Value Type"),
+                                                               C_GtGetText::h_GetText("Value Type"));
+   this->mpc_Ui->pc_CheckBoxArray->setText(C_GtGetText::h_GetText("String"));
+   this->mpc_Ui->pc_CheckBoxArray->SetToolTipInformation(C_GtGetText::h_GetText("String"),
+                                                         C_GtGetText::h_GetText("Enables the signal type \"String\""));
+   this->mpc_Ui->pc_LabelStringEncoding->setText(C_GtGetText::h_GetText("String Encoding"));
+   this->mpc_Ui->pc_LabelStringEncoding->SetToolTipInformation(C_GtGetText::h_GetText("String Encoding"),
+                                                               C_GtGetText::h_GetText("ASCII: fix length.\n"
+                                                                                      "StringDelimiter: string of "
+                                                                                      "variable length which ends "
+                                                                                      "with a delimiter \"*\"."));
 
    this->mpc_Ui->pc_TextEditComment->setPlaceholderText(C_GtGetText::h_GetText("Add your comment here ..."));
 
@@ -174,6 +203,13 @@ void C_SdBueSignalPropertiesWidget::InitStaticNames(void) const
                                                  C_GtGetText::h_GetText("Multiplexer Signal"));
    this->mpc_Ui->pc_ComboBoxMuxType->setItemText(ms32_MUX_MULTIPLEXED_SIGNAL,
                                                  C_GtGetText::h_GetText("Multiplexed Signal"));
+
+   this->mpc_Ui->pc_ComboBoxStringEncoding->addItem(C_CieImportDbc::h_GetJ1939EncodingTypeString(C_OscCanSignal::
+                                                                                                 eJ1939_STR_ENC_ASCII).c_str());
+   this->mpc_Ui->pc_ComboBoxStringEncoding->addItem(C_CieImportDbc::h_GetJ1939EncodingTypeString(C_OscCanSignal::
+                                                                                                 eJ1939_STR_ENC_STRING_DELIMITER).c_str());
+
+   m_SetInitialArrayTypeComboBoxContent();
 
    //Other
    this->mpc_Ui->pc_SpinBoxLength->setSuffix(C_GtGetText::h_GetText("bit"));
@@ -474,6 +510,10 @@ void C_SdBueSignalPropertiesWidget::m_LoadFromData(void)
          m_UpdateUiForChange(eCHA_MUX_TYPE);
          m_UpdateUiForChange(eCHA_MUX_VALUE);
          m_UpdateUiForChange(eCHA_J1939_SPN);
+         m_UpdateUiForChange(eCHA_ARRAY);
+         m_UpdateUiForChange(eCHA_ARRAY_LENGTH);
+         m_UpdateUiForChange(eCHA_ARRAY_VALUE_TYPE);
+         m_UpdateUiForChange(eCHA_J1939_STRING_ENCODING);
 
          this->m_CoLoadEdsRestricitions();
       }
@@ -641,11 +681,141 @@ void C_SdBueSignalPropertiesWidget::m_HandleJ1939SpnChange(void)
 {
    this->m_HandleAnyChange(eCHA_J1939_SPN);
 }
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Handle array change
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void C_SdBueSignalPropertiesWidget::m_HandleArrayChange(void)
+{
+   this->m_HandleAnyChange(eCHA_ARRAY);
+}
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Handle array length change
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void C_SdBueSignalPropertiesWidget::m_HandleArrayLengthChange(void)
+{
+   this->m_HandleAnyChange(eCHA_ARRAY_LENGTH);
+}
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Handle array value type change
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void C_SdBueSignalPropertiesWidget::m_HandleArrayValueTypeChange(void)
+{
+   this->m_HandleAnyChange(eCHA_ARRAY_VALUE_TYPE);
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Handle string encoding change
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void C_SdBueSignalPropertiesWidget::m_HandleStringEncodingChange()
+{
+   this->m_HandleAnyChange(eCHA_J1939_STRING_ENCODING);
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Load min max
+
+   \param[in,out]  opc_Widget             Spin box
+   \param[in,out]  opc_ArrayLabel         Array label
+   \param[in]      orc_Content            Value
+   \param[in]      of64_Factor            Scaling factor
+   \param[in]      of64_Offset            Scaling offset
+   \param[in]      ou16_BitLength         Signal bit length
+   \param[in]      opc_Min                Optional minimum
+   \param[in]      opc_Max                Optional maximum
+   \param[in]      oq_AutoMinMaxActive    Auto min max active
+   \param[in]      oq_FlagIsString        Flag is string
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void C_SdBueSignalPropertiesWidget::m_LoadMinMax(C_OgeWiSpinBoxGroup * const opc_Widget, QLabel * const opc_ArrayLabel,
+                                                 const C_OscNodeDataPoolContent & orc_Content,
+                                                 const float64_t of64_Factor, const float64_t of64_Offset,
+                                                 const uint16_t ou16_BitLength,
+                                                 const C_OscNodeDataPoolContent * const opc_Min,
+                                                 const C_OscNodeDataPoolContent * const opc_Max,
+                                                 const bool oq_AutoMinMaxActive, const bool oq_FlagIsString) const
+{
+   if (oq_FlagIsString)
+   {
+      opc_ArrayLabel->setVisible(true);
+      opc_Widget->setVisible(false);
+      opc_ArrayLabel->setText("-");
+   }
+   else
+   {
+      if ((orc_Content.GetArray()) && (oq_AutoMinMaxActive))
+      {
+         QString c_Tmp;
+         opc_ArrayLabel->setVisible(true);
+         opc_Widget->setVisible(false);
+         C_SdNdeDpContentUtil::h_GetValueAsScaledString(orc_Content, of64_Factor, of64_Offset, c_Tmp, 0UL);
+         opc_ArrayLabel->setText(c_Tmp);
+      }
+      else
+      {
+         //Restrictions
+         if (oq_AutoMinMaxActive)
+         {
+            opc_Widget->setEnabled(false);
+         }
+         else
+         {
+            opc_Widget->setEnabled(true);
+         }
+         //Value
+         tgl_assert(m_LoadGeneric(opc_Widget, opc_ArrayLabel, orc_Content, of64_Factor, of64_Offset, ou16_BitLength,
+                                  opc_Min,
+                                  opc_Max) == C_NO_ERR);
+      }
+   }
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Load init
+
+   \param[in,out]  opc_Widget       Spin box
+   \param[in,out]  opc_ArrayLabel   Array label
+   \param[in]      orc_Content      Value
+   \param[in]      of64_Factor      Scaling factor
+   \param[in]      of64_Offset      Scaling offset
+   \param[in]      ou16_BitLength   Signal bit length
+   \param[in]      opc_Min          Optional minimum
+   \param[in]      opc_Max          Optional maximum
+   \param[in]      oq_FlagIsString  Flag is string
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void C_SdBueSignalPropertiesWidget::m_LoadInit(C_OgeWiSpinBoxGroup * const opc_Widget, QLabel * const opc_ArrayLabel,
+                                               const C_OscNodeDataPoolContent & orc_Content,
+                                               const float64_t of64_Factor, const float64_t of64_Offset,
+                                               const uint16_t ou16_BitLength,
+                                               const C_OscNodeDataPoolContent * const opc_Min,
+                                               const C_OscNodeDataPoolContent * const opc_Max,
+                                               const bool oq_FlagIsString) const
+{
+   this->mpc_Ui->pc_LineEditInit->setVisible(false);
+   if (oq_FlagIsString)
+   {
+      opc_ArrayLabel->setVisible(true);
+      opc_ArrayLabel->setText("-");
+      opc_Widget->setVisible(false);
+      this->mpc_Ui->pc_LineEditInit->setMaxLength(C_SdNdeDpUtil::h_GetLineEditSize(orc_Content));
+      this->mpc_Ui->pc_LineEditInit->setText(C_SdNdeDpContentUtil::h_ConvertToString(orc_Content));
+   }
+   else
+   {
+      m_LoadGeneric(opc_Widget, opc_ArrayLabel, orc_Content, of64_Factor, of64_Offset, ou16_BitLength, opc_Min,
+                    opc_Max);
+   }
+}
 
 //----------------------------------------------------------------------------------------------------------------------
 /*! \brief   Load generic content
 
    \param[in,out]  opc_Widget       Spin box
+   \param[in,out]  opc_ArrayLabel   Array label
    \param[in]      orc_Content      Value
    \param[in]      of64_Factor      Scaling factor
    \param[in]      of64_Offset      Scaling offset
@@ -659,6 +829,7 @@ void C_SdBueSignalPropertiesWidget::m_HandleJ1939SpnChange(void)
 */
 //----------------------------------------------------------------------------------------------------------------------
 int32_t C_SdBueSignalPropertiesWidget::m_LoadGeneric(C_OgeWiSpinBoxGroup * const opc_Widget,
+                                                     QLabel * const opc_ArrayLabel,
                                                      const C_OscNodeDataPoolContent & orc_Content,
                                                      const float64_t of64_Factor, const float64_t of64_Offset,
                                                      const uint16_t ou16_BitLength,
@@ -669,53 +840,98 @@ int32_t C_SdBueSignalPropertiesWidget::m_LoadGeneric(C_OgeWiSpinBoxGroup * const
 
    if (opc_Min != NULL)
    {
-      if ((orc_Content.GetType() != opc_Min->GetType()) || (opc_Min->GetArray() == true))
+      if (orc_Content.GetType() != opc_Min->GetType())
       {
          s32_Retval = C_RANGE;
       }
    }
    if (opc_Max != NULL)
    {
-      if ((orc_Content.GetType() != opc_Max->GetType()) || (opc_Max->GetArray() == true))
+      if (orc_Content.GetType() != opc_Max->GetType())
       {
          s32_Retval = C_RANGE;
       }
    }
-   if (orc_Content.GetArray() == true)
+   if (((s32_Retval == C_NO_ERR) && (opc_Widget != NULL)) && (opc_ArrayLabel != NULL))
    {
-      s32_Retval = C_RANGE;
-   }
-   if ((s32_Retval == C_NO_ERR) && (opc_Widget != NULL))
-   {
-      C_OscNodeDataPoolContent c_Min;
-      C_OscNodeDataPoolContent c_Max;
-      if (opc_Min != NULL)
+      opc_ArrayLabel->setVisible(orc_Content.GetArray());
+      opc_Widget->setVisible(orc_Content.GetArray() == false);
+      if (orc_Content.GetArray() == true)
       {
-         c_Min = *opc_Min;
+         QString c_Tmp;
+         const QFontMetrics c_FontMetrics(mc_STYLE_GUIDE_FONT_REGULAR_13);
+         C_SdNdeDpContentUtil::h_GetValuesAsScaledCombinedString(orc_Content, of64_Factor, of64_Offset, c_Tmp);
+         c_Tmp = c_FontMetrics.elidedText(c_Tmp, Qt::ElideRight, 100,
+                                          static_cast<int32_t>(Qt::TextSingleLine));
+         opc_ArrayLabel->setText(c_Tmp);
       }
       else
       {
-         c_Min.SetArray(false);
-         c_Min.SetType(orc_Content.GetType());
-         C_SdNdeDpContentUtil::h_InitMinForSignal(c_Min, ou16_BitLength);
+         C_OscNodeDataPoolContent c_Min;
+         C_OscNodeDataPoolContent c_Max;
+         if (opc_Min != NULL)
+         {
+            c_Min = *opc_Min;
+         }
+         else
+         {
+            c_Min.SetArray(false);
+            c_Min.SetType(orc_Content.GetType());
+            C_SdNdeDpContentUtil::h_InitMinForSignal(c_Min, ou16_BitLength);
+         }
+         if (opc_Max != NULL)
+         {
+            c_Max = *opc_Max;
+         }
+         else
+         {
+            c_Max.SetArray(false);
+            c_Max.SetType(orc_Content.GetType());
+            C_SdNdeDpContentUtil::h_InitMaxForSignal(c_Max, ou16_BitLength);
+         }
+         opc_Widget->Init(c_Min, c_Max, of64_Factor, of64_Offset);
+         opc_Widget->SetValue(C_SdNdeDpContentUtil::h_ConvertScaledContentToGeneric(orc_Content, of64_Factor,
+                                                                                    of64_Offset, 0UL));
       }
-      if (opc_Max != NULL)
-      {
-         c_Max = *opc_Max;
-      }
-      else
-      {
-         c_Max.SetArray(false);
-         c_Max.SetType(orc_Content.GetType());
-         C_SdNdeDpContentUtil::h_InitMaxForSignal(c_Max, ou16_BitLength);
-      }
-      opc_Widget->Init(c_Min, c_Max, of64_Factor, of64_Offset);
-      opc_Widget->SetValue(C_SdNdeDpContentUtil::h_ConvertScaledContentToGeneric(orc_Content, of64_Factor,
-                                                                                 of64_Offset, 0UL));
    }
    else
    {
       s32_Retval = C_RANGE;
+   }
+   return s32_Retval;
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Save init
+
+   \param[in]      opc_Widget    Spin box
+   \param[in,out]  orc_Content   Value
+   \param[in]      of64_Factor   Scaling factor
+   \param[in]      of64_Offset   Scaling offset
+
+   \return
+   C_NO_ERR Operation success
+   C_RANGE  Operation failure: parameter invalid
+*/
+//----------------------------------------------------------------------------------------------------------------------
+int32_t C_SdBueSignalPropertiesWidget::m_SaveInit(const opensyde_gui_elements::C_OgeWiSpinBoxGroup * const opc_Widget,
+                                                  opensyde_core::C_OscNodeDataPoolContent & orc_Content,
+                                                  const float64_t of64_Factor, const float64_t of64_Offset) const
+{
+   int32_t s32_Retval = C_NO_ERR;
+
+   orc_Content.SetArray(this->mpc_Ui->pc_CheckBoxArray->isChecked());
+   if (this->mpc_Ui->pc_CheckBoxArray->isChecked())
+   {
+      orc_Content.SetType(
+         C_SdNdeDpUtil::h_ConvertContentTypeFromComboBox(
+            static_cast<int8_t>(this->mpc_Ui->pc_ComboBoxValueType->currentIndex())));
+      C_SdNdeDpContentUtil::h_SetString(this->mpc_Ui->pc_LineEditInit->text(), orc_Content);
+   }
+   else
+   {
+      orc_Content.SetType(this->m_GetCurrentType());
+      s32_Retval = m_SaveGeneric(opc_Widget, orc_Content, of64_Factor, of64_Offset);
    }
    return s32_Retval;
 }
@@ -957,12 +1173,15 @@ void C_SdBueSignalPropertiesWidget::m_CheckMessagePosition(const bool & orq_Sign
                                              (q_ByteAlignmentStartbitConflict == false));
       C_OgeWiUtil::h_ApplyStylesheetProperty(this->mpc_Ui->pc_SpinBoxLength, "Valid",
                                              (q_PositionValid == true) && (q_ByteAlignmentLengthConflict == false));
+      C_OgeWiUtil::h_ApplyStylesheetProperty(this->mpc_Ui->pc_SpinBoxArrayLength, "Valid",
+                                             (this->mc_DataOscSignalCommon.GetArray() == false) || (
+                                                (q_PositionValid == true) && (q_ByteAlignmentLengthConflict == false)));
       if (q_PositionValid == true)
       {
          if (q_ByteAlignmentStartbitConflict == true)
          {
             const QString c_Content = C_GtGetText::h_GetText(
-               "The signal has a start bit which is not byte aligned and is not allowed for CANopen.");
+               "The signal has a start bit which is not byte aligned and this is not allowed for this type of signal.");
             this->mpc_Ui->pc_SpinBoxStartBit->SetToolTipAdditionalInfo(c_Content, C_NagToolTip::eERROR);
             this->mpc_Ui->pc_SpinBoxStartBit->ShowToolTipWhenDisabled(true);
          }
@@ -993,6 +1212,8 @@ void C_SdBueSignalPropertiesWidget::m_CheckMessagePosition(const bool & orq_Sign
          {
             this->mpc_Ui->pc_SpinBoxLength->SetToolTipAdditionalInfo("", C_NagToolTip::eDEFAULT);
             this->mpc_Ui->pc_SpinBoxLength->ShowToolTipWhenDisabled(false);
+            this->mpc_Ui->pc_SpinBoxArrayLength->SetToolTipAdditionalInfo("", C_NagToolTip::eDEFAULT);
+            this->mpc_Ui->pc_SpinBoxArrayLength->ShowToolTipWhenDisabled(false);
          }
       }
       else
@@ -1003,6 +1224,16 @@ void C_SdBueSignalPropertiesWidget::m_CheckMessagePosition(const bool & orq_Sign
          this->mpc_Ui->pc_SpinBoxLength->SetToolTipAdditionalInfo(c_Content, C_NagToolTip::eERROR);
          this->mpc_Ui->pc_SpinBoxStartBit->ShowToolTipWhenDisabled(true);
          this->mpc_Ui->pc_SpinBoxLength->ShowToolTipWhenDisabled(true);
+         if (this->mc_DataOscSignalCommon.GetArray() == true)
+         {
+            this->mpc_Ui->pc_SpinBoxArrayLength->SetToolTipAdditionalInfo(c_Content, C_NagToolTip::eERROR);
+            this->mpc_Ui->pc_SpinBoxArrayLength->ShowToolTipWhenDisabled(true);
+         }
+         else
+         {
+            this->mpc_Ui->pc_SpinBoxArrayLength->SetToolTipAdditionalInfo("", C_NagToolTip::eDEFAULT);
+            this->mpc_Ui->pc_SpinBoxArrayLength->ShowToolTipWhenDisabled(false);
+         }
       }
       if (orq_SignalErrorChange == true)
       {
@@ -1234,6 +1465,7 @@ void C_SdBueSignalPropertiesWidget::m_HandleAnyChange(const C_SdBueSignalPropert
 void C_SdBueSignalPropertiesWidget::m_ApplyNewValueFromUi(const C_SdBueSignalPropertiesWidget::E_Change oe_Change)
 {
    const C_OscCanSignal * pc_Signal;
+   const C_OscNodeDataPoolListElement * pc_OscSignalCommon;
 
    switch (oe_Change)
    {
@@ -1278,11 +1510,9 @@ void C_SdBueSignalPropertiesWidget::m_ApplyNewValueFromUi(const C_SdBueSignalPro
       break;
    case eCHA_INIT:
       this->mc_DataOscSignalCommon.c_DataSetValues.resize(1);
-      this->mc_DataOscSignalCommon.c_DataSetValues[0].SetArray(false);
-      this->mc_DataOscSignalCommon.c_DataSetValues[0].SetType(this->m_GetCurrentType());
-      m_SaveGeneric(this->mpc_Ui->pc_WidgetInit, this->mc_DataOscSignalCommon.c_DataSetValues[0],
-                    this->mc_DataOscSignalCommon.f64_Factor,
-                    this->mc_DataOscSignalCommon.f64_Offset);
+      m_SaveInit(this->mpc_Ui->pc_WidgetInit, this->mc_DataOscSignalCommon.c_DataSetValues[0],
+                 this->mc_DataOscSignalCommon.f64_Factor,
+                 this->mc_DataOscSignalCommon.f64_Offset);
       break;
    case eCHA_UNIT:
       this->mc_DataOscSignalCommon.c_Unit = this->mpc_Ui->pc_LineEditUnit->text().toStdString().c_str();
@@ -1302,6 +1532,10 @@ void C_SdBueSignalPropertiesWidget::m_ApplyNewValueFromUi(const C_SdBueSignalPro
       break;
    case eCHA_MUX_TYPE:
       this->mc_DataOscSignal.e_MultiplexerType = this->m_GetMuxType();
+      if (this->mc_DataOscSignal.e_MultiplexerType == C_OscCanSignal::eMUX_MULTIPLEXER_SIGNAL)
+      {
+         m_ApplyArrayValueToData(false);
+      }
       break;
    case eCHA_MUX_VALUE:
       this->mc_DataOscSignal.u16_MultiplexValue = static_cast<uint16_t>(this->mpc_Ui->pc_SpinBoxMuxValue->value());
@@ -1313,10 +1547,13 @@ void C_SdBueSignalPropertiesWidget::m_ApplyNewValueFromUi(const C_SdBueSignalPro
       //Data changed outside of this widgets responsibility
       //Update value from data!
       pc_Signal = C_PuiSdHandler::h_GetInstance()->GetCanSignal(this->mc_MessageId, this->mu32_SignalIndex);
-      if (pc_Signal != NULL)
+      pc_OscSignalCommon =
+         C_PuiSdHandler::h_GetInstance()->GetOscCanDataPoolListElement(this->mc_MessageId, this->mu32_SignalIndex);
+      if ((pc_Signal != NULL) && (pc_OscSignalCommon != NULL))
       {
          this->mc_DataOscSignal.u16_ComBitStart = pc_Signal->u16_ComBitStart;
          this->mc_DataOscSignal.u16_ComBitLength = pc_Signal->u16_ComBitLength;
+         this->mc_DataOscSignalCommon = *pc_OscSignalCommon;
       }
       break;
    case eCHA_J1939_SPN:
@@ -1326,8 +1563,56 @@ void C_SdBueSignalPropertiesWidget::m_ApplyNewValueFromUi(const C_SdBueSignalPro
             static_cast<uint32_t>(this->mpc_Ui->pc_SpinBoxJ1939Spn->value());
       }
       break;
+   case eCHA_ARRAY:
+      m_ApplyArrayValueToData(this->mpc_Ui->pc_CheckBoxArray->isChecked());
+      break;
+   case eCHA_ARRAY_LENGTH:
+      if (this->mc_DataOscSignalCommon.GetArray() == true)
+      {
+         this->mc_DataOscSignalCommon.SetArraySize(this->mpc_Ui->pc_SpinBoxArrayLength->value());
+      }
+      break;
+   case eCHA_ARRAY_VALUE_TYPE:
+      if (this->mc_DataOscSignalCommon.GetArray() == true)
+      {
+         this->mc_DataOscSignalCommon.q_InterpretAsString =
+            this->mpc_Ui->pc_ComboBoxValueType->currentIndex() == C_SdNdeDpUtil::hs32_COMBO_BOX_TYPE_INDEX_STRING;
+         this->mc_DataOscSignalCommon.SetType(
+            C_SdNdeDpUtil::h_ConvertContentTypeFromComboBox(
+               static_cast<int8_t>(this->mpc_Ui->pc_ComboBoxValueType->currentIndex())));
+      }
+      break;
+   case eCHA_J1939_STRING_ENCODING:
+      switch (this->mpc_Ui->pc_ComboBoxStringEncoding->currentIndex())
+      {
+      case ms32_J1939_STRING_ENCODING_INDEX_ASCII:
+         this->mc_DataOscSignal.e_J1939StringEncodingType = C_OscCanSignal::eJ1939_STR_ENC_ASCII;
+         break;
+      case ms32_J1939_STRING_ENCODING_INDEX_STRING_DELIMITER:
+         this->mc_DataOscSignal.e_J1939StringEncodingType = C_OscCanSignal::eJ1939_STR_ENC_STRING_DELIMITER;
+         break;
+      default:
+         break;
+      }
+      break;
    default:
       break;
+   }
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Apply array value to data
+
+   \param[in]  oq_IsArray  Is array
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void C_SdBueSignalPropertiesWidget::m_ApplyArrayValueToData(const bool oq_IsArray)
+{
+   this->mc_DataOscSignalCommon.SetArray(oq_IsArray);
+   this->mc_DataOscSignalCommon.q_InterpretAsString = oq_IsArray;
+   if (oq_IsArray == true)
+   {
+      this->mc_DataOscSignalCommon.SetType(C_OscNodeDataPoolContent::eSINT8);
    }
 }
 
@@ -1347,7 +1632,6 @@ void C_SdBueSignalPropertiesWidget::m_AdaptOtherValues(const C_SdBueSignalProper
                                                        QString & orc_UserNotificationText,
                                                        QString & orc_UserNotificationAdditionalInformation)
 {
-   C_OscNodeDataPoolContent::E_Type e_NewType;
    switch (oe_Change)
    {
    case eCHA_NAME:
@@ -1373,6 +1657,7 @@ void C_SdBueSignalPropertiesWidget::m_AdaptOtherValues(const C_SdBueSignalProper
    case eCHA_UNIT:
    case eCHA_COMMENT:
    case eCHA_J1939_SPN:
+   case eCHA_J1939_STRING_ENCODING:
       //No other elements affected
       break;
    case eCHA_START_BIT:
@@ -1403,183 +1688,15 @@ void C_SdBueSignalPropertiesWidget::m_AdaptOtherValues(const C_SdBueSignalProper
       this->m_HandleInitValueRange();
       orc_Changes.push_back(eCHA_INIT);
       break;
+   case eCHA_ARRAY:
+   case eCHA_ARRAY_LENGTH:
+   case eCHA_ARRAY_VALUE_TYPE:
    case eCHA_LENGTH:
-      //Dataset resize just to be on the safe
-      this->mc_DataOscSignalCommon.c_DataSetValues.resize(1);
-      //Determine new data type
-      e_NewType = this->m_GetCurrentType();
-      //Handle the actual new type
-      //Adapt types
-      this->m_InitializeDataWithPotentialNewType(e_NewType);
-      //Min
-      this->m_HandleMinValueRange();
-      orc_Changes.push_back(eCHA_MIN);
-      //Max
-      this->m_HandleMaxValueRange();
-      orc_Changes.push_back(eCHA_MAX);
-      //Init
-      this->m_HandleInitValueRange();
-      orc_Changes.push_back(eCHA_INIT);
-      //Update itself for error
-      orc_ErrorChanges.push_back(eCHA_LENGTH);
-      //Error check change
-      orc_Changes.push_back(eCHA_START_BIT);
-      //MLV update trigger
-      orc_Changes.push_back(eCHA_MLV);
-      break;
    case eCHA_MLV:
-      //Dataset resize just to be on the safe
-      this->mc_DataOscSignalCommon.c_DataSetValues.resize(1);
-      //Determine new data type
-      e_NewType = this->m_GetCurrentType();
-      //Handle the actual new type
-      //Adapt types
-      this->m_InitializeDataWithPotentialNewType(e_NewType);
-      //Min
-      this->m_HandleMinValueRange();
-      orc_Changes.push_back(eCHA_MIN);
-      //Max
-      this->m_HandleMaxValueRange();
-      orc_Changes.push_back(eCHA_MAX);
-      //Init
-      this->m_HandleInitValueRange();
-      orc_Changes.push_back(eCHA_INIT);
-      //Error check change
-      orc_Changes.push_back(eCHA_START_BIT);
-      orc_Changes.push_back(eCHA_LENGTH);
-      break;
    case eCHA_VALUE_TYPE:
-      //Dataset resize just to be on the safe
-      this->mc_DataOscSignalCommon.c_DataSetValues.resize(1);
-      //Determine new data type
-      e_NewType = this->m_GetCurrentType();
-      //This might trigger a length change
-      //Length field might change in all cases (disabled/enabled)
-      orc_Changes.push_back(eCHA_LENGTH);
-      //Handle length adaptation
-      if (e_NewType == C_OscNodeDataPoolContent::eFLOAT32)
-      {
-         this->mc_DataOscSignal.u16_ComBitLength = 32U;
-      }
-      else if (e_NewType == C_OscNodeDataPoolContent::eFLOAT64)
-      {
-         this->mc_DataOscSignal.u16_ComBitLength = 64U;
-      }
-      else
-      {
-         //No change necessary
-      }
-      //Handle the actual new type
-      //Adapt types
-      this->m_InitializeDataWithPotentialNewType(e_NewType);
-      //Min
-      this->m_HandleMinValueRange();
-      orc_Changes.push_back(eCHA_MIN);
-      //Max
-      this->m_HandleMaxValueRange();
-      orc_Changes.push_back(eCHA_MAX);
-      //Init
-      this->m_HandleInitValueRange();
-      orc_Changes.push_back(eCHA_INIT);
-      //MLV update trigger
-      orc_Changes.push_back(eCHA_MLV);
-      break;
    case eCHA_MUX_TYPE:
-      //Dataset resize just to be on the safe
-      this->mc_DataOscSignalCommon.c_DataSetValues.resize(1);
-      //Special type handling for multiplexer signals
-      //Each of MUX type might affect those fields visually even if their value stays unchanged (disabled/enabled)
-      orc_Changes.push_back(eCHA_AUTO_MIN_MAX);
-      orc_Changes.push_back(eCHA_FACTOR);
-      orc_Changes.push_back(eCHA_OFFSET);
-      orc_Changes.push_back(eCHA_UNIT);
-      orc_Changes.push_back(eCHA_LENGTH);
-      orc_Changes.push_back(eCHA_VALUE_TYPE);
-      orc_Changes.push_back(eCHA_MUX_VALUE);
-      //Error check change
-      orc_Changes.push_back(eCHA_START_BIT);
-      orc_Changes.push_back(eCHA_MUX_TYPE);
-      if (this->mc_DataOscSignal.e_MultiplexerType == C_OscCanSignal::eMUX_MULTIPLEXER_SIGNAL)
-      {
-         bool q_MessageAdapt;
-         const C_OscCanMessage * const pc_Message =
-            C_PuiSdHandler::h_GetInstance()->GetCanMessage(this->mc_MessageId);
-         float64_t f64_CurrentInitVal;
-
-         // The init value will be set to 0.0 later than the other values
-         this->mc_DataOscSignalCommon.c_DataSetValues[0].GetAnyValueAsFloat64(f64_CurrentInitVal, 0);
-
-         //Only relevant if the range gets restricted
-         orc_Changes.push_back(eCHA_MIN);
-         orc_Changes.push_back(eCHA_MAX);
-         //Restricted values
-         //lint -e{9252} If due to rounding an inaccuracy exists, it is good that the comparison fails. It will be
-         // reset.
-         if (((pc_Message != NULL) && (pc_Message->e_TxMethod == C_OscCanMessage::eTX_METHOD_ON_CHANGE)) ||
-             (this->mc_DataUiSignalCommon.q_AutoMinMaxActive == false) ||
-             (this->mc_DataOscSignalCommon.f64_Factor != 1.0) ||
-             (this->mc_DataOscSignalCommon.f64_Offset != 0.0) ||
-             (this->mc_DataOscSignalCommon.c_Unit != "") ||
-             (this->mc_DataOscSignal.u16_ComBitLength > 16U) ||
-             (this->me_DataType != C_PuiSdNodeCanUtil::eST_UNSIGNED) ||
-             (f64_CurrentInitVal != 0.0))
-         {
-            q_MessageAdapt = true;
-         }
-         else
-         {
-            q_MessageAdapt = false;
-         }
-         if (q_MessageAdapt == true)
-         {
-            orc_UserNotificationText = C_GtGetText::h_GetText(
-               "The message has been adapted to some restrictions concerning multiplexer messages and signals.");
-            orc_UserNotificationAdditionalInformation = C_GtGetText::h_GetText("Multiplexer message restrictions:\n"
-                                                                               "- Tx method may not be \"On Change\"\n"
-                                                                               "\n"
-                                                                               "Multiplexer signal restrictions:\n"
-                                                                               "- Auto min/max: active\n"
-                                                                               "- Factor: 1\n"
-                                                                               "- Offset: 0\n"
-                                                                               "- Init value: 0\n"
-                                                                               "- Unit: disabled\n"
-                                                                               "- Length: Maximum 16 bit\n"
-                                                                               "- Type: unsigned");
-         }
-         this->mc_DataUiSignalCommon.q_AutoMinMaxActive = true;
-         this->mc_DataOscSignalCommon.f64_Factor = 1.0;
-         this->mc_DataOscSignalCommon.f64_Offset = 0.0;
-         this->mc_DataOscSignalCommon.c_Unit = "";
-         if (this->mc_DataOscSignal.u16_ComBitLength > 16U)
-         {
-            this->mc_DataOscSignal.u16_ComBitLength = 16U;
-         }
-         //Type
-         this->me_DataType = C_PuiSdNodeCanUtil::eST_UNSIGNED;
-      }
-      //Determine new data type
-      e_NewType = this->m_GetCurrentType();
-      //Handle the actual new type
-      //Adapt types
-      this->m_InitializeDataWithPotentialNewType(e_NewType);
-      //Min
-      this->m_HandleMinValueRange();
-      orc_Changes.push_back(eCHA_MIN);
-      //Max
-      this->m_HandleMaxValueRange();
-      orc_Changes.push_back(eCHA_MAX);
-      //Init
-      this->m_HandleInitValueRange();
-      orc_Changes.push_back(eCHA_INIT);
-      //Multiplexer signal init value
-      if (this->mc_DataOscSignal.e_MultiplexerType == C_OscCanSignal::eMUX_MULTIPLEXER_SIGNAL)
-      {
-         //Adapt init value for multiplexer
-         // Must be set after adapting minimum and maximum
-         C_OscNodeDataPoolContentUtil::h_SetValueInContent(0.0, this->mc_DataOscSignalCommon.c_DataSetValues[0]);
-      }
-      //MLV update trigger
-      orc_Changes.push_back(eCHA_MLV);
+      m_AdaptOtherValuesToValueTypeOrLengthChange(oe_Change, orc_Changes, orc_ErrorChanges, orc_UserNotificationText,
+                                                  orc_UserNotificationAdditionalInformation);
       break;
    case eCHA_FACTOR:
    case eCHA_OFFSET:
@@ -1594,20 +1711,273 @@ void C_SdBueSignalPropertiesWidget::m_AdaptOtherValues(const C_SdBueSignalProper
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-/*! \brief  Initialize data structure with potential new type
+/*! \brief  Adapt other values to value type or length change
 
-   \param[in]  oe_Type  Expected Type
+   \param[in]      oe_Change                                   Detected UI change
+   \param[in,out]  orc_Changes                                 Requested UI changes for other fields
+   \param[in,out]  orc_ErrorChanges                            Requested error check (usually only relevant for itself)
+   \param[in,out]  orc_UserNotificationText                    User notification text
+   \param[in,out]  orc_UserNotificationAdditionalInformation   User notification additional information
 */
 //----------------------------------------------------------------------------------------------------------------------
-void C_SdBueSignalPropertiesWidget::m_InitializeDataWithPotentialNewType(const C_OscNodeDataPoolContent::E_Type oe_Type)
+void C_SdBueSignalPropertiesWidget::m_AdaptOtherValuesToValueTypeOrLengthChange(const E_Change oe_Change,
+                                                                                std::list<E_Change> & orc_Changes,
+                                                                                std::list<E_Change> & orc_ErrorChanges,
+                                                                                QString & orc_UserNotificationText,
+                                                                                QString & orc_UserNotificationAdditionalInformation)
 {
-   this->mc_DataOscSignalCommon.c_MinValue.SetArray(false);
+   C_OscNodeDataPoolContent::E_Type e_NewType;
+   //Dataset resize just to be safe
+   this->mc_DataOscSignalCommon.c_DataSetValues.resize(1);
+   if (oe_Change == eCHA_MUX_TYPE)
+   {
+      if (this->mc_DataOscSignal.e_MultiplexerType == C_OscCanSignal::eMUX_MULTIPLEXER_SIGNAL)
+      {
+         m_HandleMultiplexerSignalValueChange(orc_UserNotificationText, orc_UserNotificationAdditionalInformation);
+      }
+   }
+   //Determine new data type
+   if (this->mc_DataOscSignalCommon.GetArray())
+   {
+      e_NewType = this->mc_DataOscSignalCommon.GetType();
+   }
+   else
+   {
+      e_NewType = this->m_GetCurrentType();
+   }
+   //Handle the actual new type
+   //Adapt types
+   this->m_InitializeDataWithPotentialNewTypeOrArray(e_NewType,
+                                                     this->mc_DataOscSignalCommon.GetArray(),
+                                                     this->mc_DataOscSignalCommon.GetArraySize());
+   m_ListChangedFieldsForValueTypeOrLengthChange(oe_Change, orc_Changes, orc_ErrorChanges);
+   //Handle length adaptation
+   if (((e_NewType == C_OscNodeDataPoolContent::eFLOAT32) || (e_NewType == C_OscNodeDataPoolContent::eFLOAT64)) ||
+       (this->mc_DataOscSignalCommon.GetArray()))
+   {
+      this->mc_DataOscSignal.u16_ComBitLength = static_cast<uint16_t>(
+         (C_OscNodeDataPoolContentUtil::h_GetDataTypeSizeInByte(e_NewType) * 8UL) *
+         this->mc_DataOscSignalCommon.GetArraySize());
+   }
+   else
+   {
+      this->mc_DataOscSignal.u16_ComBitLength = std::min(static_cast<uint16_t>(64U),
+                                                         this->mc_DataOscSignal.u16_ComBitLength);
+   }
+   //Min
+   this->m_HandleMinValueRange();
+   orc_Changes.push_back(eCHA_MIN);
+   //Max
+   this->m_HandleMaxValueRange();
+   orc_Changes.push_back(eCHA_MAX);
+   //Init
+   this->m_HandleInitValueRange();
+   orc_Changes.push_back(eCHA_INIT);
+   if (oe_Change == eCHA_MUX_TYPE)
+   {
+      //Multiplexer signal init value
+      if (this->mc_DataOscSignal.e_MultiplexerType == C_OscCanSignal::eMUX_MULTIPLEXER_SIGNAL)
+      {
+         //Adapt init value for multiplexer
+         // Must be set after adapting minimum and maximum
+         C_OscNodeDataPoolContentUtil::h_SetValueInContent(0.0, this->mc_DataOscSignalCommon.c_DataSetValues[0]);
+      }
+   }
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  List changed fields for value type or length change
+
+   \param[in]      oe_Change           Detected UI change
+   \param[in,out]  orc_Changes         Requested UI changes for other fields
+   \param[in,out]  orc_ErrorChanges    Requested error check (usually only relevant for itself)
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void C_SdBueSignalPropertiesWidget::m_ListChangedFieldsForValueTypeOrLengthChange(const E_Change oe_Change,
+                                                                                  std::list<E_Change> & orc_Changes,
+                                                                                  std::list<E_Change> & orc_ErrorChanges)
+{
+   if (oe_Change == eCHA_LENGTH)
+   {
+      //Update itself for error
+      orc_ErrorChanges.push_back(eCHA_LENGTH);
+      //Error check change
+      orc_Changes.push_back(eCHA_START_BIT);
+      //MLV update trigger
+      orc_Changes.push_back(eCHA_MLV);
+   }
+   else if (oe_Change == eCHA_MLV)
+   {
+      //Error check change
+      orc_Changes.push_back(eCHA_START_BIT);
+      orc_Changes.push_back(eCHA_LENGTH);
+      orc_Changes.push_back(eCHA_ARRAY_LENGTH);
+      orc_Changes.push_back(eCHA_ARRAY_VALUE_TYPE);
+   }
+   else if (oe_Change == eCHA_VALUE_TYPE)
+   {
+      //This might trigger a length change
+      //Length field might change in all cases (disabled/enabled)
+      orc_Changes.push_back(eCHA_LENGTH);
+      //MLV update trigger
+      orc_Changes.push_back(eCHA_MLV);
+   }
+   else if (oe_Change == eCHA_ARRAY)
+   {
+      //Update
+      orc_Changes.push_back(eCHA_UNIT);
+      orc_Changes.push_back(eCHA_FACTOR);
+      orc_Changes.push_back(eCHA_OFFSET);
+      orc_Changes.push_back(eCHA_LENGTH);
+      orc_Changes.push_back(eCHA_ARRAY_LENGTH);
+      orc_Changes.push_back(eCHA_ARRAY_VALUE_TYPE);
+      orc_Changes.push_back(eCHA_MLV);
+      orc_Changes.push_back(eCHA_AUTO_MIN_MAX);
+      orc_Changes.push_back(eCHA_J1939_STRING_ENCODING);
+      //Error check change
+      orc_Changes.push_back(eCHA_START_BIT);
+   }
+   else if (oe_Change == eCHA_ARRAY_LENGTH)
+   {
+      //Update
+      orc_Changes.push_back(eCHA_LENGTH);
+      //Error check change
+      orc_Changes.push_back(eCHA_START_BIT);
+      orc_ErrorChanges.push_back(eCHA_ARRAY_LENGTH);
+      orc_Changes.push_back(eCHA_ARRAY_VALUE_TYPE);
+      orc_Changes.push_back(eCHA_MLV);
+   }
+   else if (oe_Change == eCHA_ARRAY_VALUE_TYPE)
+   {
+      //Update
+      orc_Changes.push_back(eCHA_UNIT);
+      orc_Changes.push_back(eCHA_FACTOR);
+      orc_Changes.push_back(eCHA_OFFSET);
+      orc_Changes.push_back(eCHA_LENGTH);
+      orc_Changes.push_back(eCHA_MLV);
+      //Error check change
+      orc_ErrorChanges.push_back(eCHA_ARRAY_LENGTH);
+      orc_ErrorChanges.push_back(eCHA_START_BIT);
+   }
+   else if (oe_Change == eCHA_MUX_TYPE)
+   {
+      //Special type handling for multiplexer signals
+      //Each of MUX type might affect those fields visually even if their value stays unchanged (disabled/enabled)
+      orc_Changes.push_back(eCHA_AUTO_MIN_MAX);
+      orc_Changes.push_back(eCHA_FACTOR);
+      orc_Changes.push_back(eCHA_OFFSET);
+      orc_Changes.push_back(eCHA_UNIT);
+      orc_Changes.push_back(eCHA_LENGTH);
+      orc_Changes.push_back(eCHA_VALUE_TYPE);
+      orc_Changes.push_back(eCHA_MUX_VALUE);
+      orc_Changes.push_back(eCHA_MLV);
+      orc_Changes.push_back(eCHA_ARRAY);
+      orc_Changes.push_back(eCHA_ARRAY_LENGTH);
+      orc_Changes.push_back(eCHA_ARRAY_VALUE_TYPE);
+      orc_Changes.push_back(eCHA_J1939_STRING_ENCODING);
+      //Error check change
+      orc_Changes.push_back(eCHA_START_BIT);
+      orc_Changes.push_back(eCHA_MUX_TYPE);
+   }
+   else
+   {
+   }
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Handle multiplexer signal value change
+
+   \param[in,out]  orc_UserNotificationText                    User notification text
+   \param[in,out]  orc_UserNotificationAdditionalInformation   User notification additional information
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void C_SdBueSignalPropertiesWidget::m_HandleMultiplexerSignalValueChange(QString & orc_UserNotificationText,
+                                                                         QString & orc_UserNotificationAdditionalInformation)
+{
+   bool q_MessageAdapt;
+   const C_OscCanMessage * const pc_Message =
+      C_PuiSdHandler::h_GetInstance()->GetCanMessage(this->mc_MessageId);
+   float64_t f64_CurrentInitVal;
+
+   // The init value will be set to 0.0 later than the other values
+   this->mc_DataOscSignalCommon.c_DataSetValues[0].GetAnyValueAsFloat64(f64_CurrentInitVal, 0);
+
+   //Restricted values
+   //lint -e{9252} If due to rounding an inaccuracy exists, it is good that the comparison fails. It will be
+   // reset.
+   if (((pc_Message != NULL) && (pc_Message->e_TxMethod == C_OscCanMessage::eTX_METHOD_ON_CHANGE)) ||
+       (this->mc_DataUiSignalCommon.q_AutoMinMaxActive == false) ||
+       (this->mc_DataOscSignalCommon.f64_Factor != 1.0) ||
+       (this->mc_DataOscSignalCommon.f64_Offset != 0.0) ||
+       (this->mc_DataOscSignalCommon.c_Unit != "") ||
+       (this->mc_DataOscSignal.u16_ComBitLength > 16U) ||
+       (this->me_DataType != C_PuiSdNodeCanUtil::eST_UNSIGNED) ||
+       (f64_CurrentInitVal != 0.0))
+   {
+      q_MessageAdapt = true;
+   }
+   else
+   {
+      q_MessageAdapt = false;
+   }
+   if (q_MessageAdapt == true)
+   {
+      orc_UserNotificationText = C_GtGetText::h_GetText(
+         "The message has been adapted to some restrictions concerning multiplexer messages and signals.");
+      orc_UserNotificationAdditionalInformation = C_GtGetText::h_GetText("Multiplexer message restrictions:\n"
+                                                                         "- Tx method may not be \"On Change\"\n"
+                                                                         "\n"
+                                                                         "Multiplexer signal restrictions:\n"
+                                                                         "- Auto min/max: active\n"
+                                                                         "- Factor: 1\n"
+                                                                         "- Offset: 0\n"
+                                                                         "- Init value: 0\n"
+                                                                         "- Unit: disabled\n"
+                                                                         "- Length: Maximum 16 bit\n"
+                                                                         "- Type: unsigned");
+   }
+   this->mc_DataUiSignalCommon.q_AutoMinMaxActive = true;
+   this->mc_DataOscSignalCommon.f64_Factor = 1.0;
+   this->mc_DataOscSignalCommon.f64_Offset = 0.0;
+   this->mc_DataOscSignalCommon.c_Unit = "";
+   if (this->mc_DataOscSignal.u16_ComBitLength > 16U)
+   {
+      this->mc_DataOscSignal.u16_ComBitLength = 16U;
+   }
+   //Type
+   this->me_DataType = C_PuiSdNodeCanUtil::eST_UNSIGNED;
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Initialize data structure with potential new type or array
+
+   \param[in]  oe_Type           Expected Type
+   \param[in]  oq_IsArray        Is array
+   \param[in]  ou32_ArraySize    Array size
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void C_SdBueSignalPropertiesWidget::m_InitializeDataWithPotentialNewTypeOrArray(
+   const C_OscNodeDataPoolContent::E_Type oe_Type, const bool oq_IsArray, const uint32_t ou32_ArraySize)
+{
+   this->mc_DataOscSignalCommon.c_MinValue.SetArray(oq_IsArray);
+   if (oq_IsArray)
+   {
+      this->mc_DataOscSignalCommon.c_MinValue.SetArraySize(ou32_ArraySize);
+   }
    this->mc_DataOscSignalCommon.c_MinValue.SetType(oe_Type);
 
-   this->mc_DataOscSignalCommon.c_MaxValue.SetArray(false);
+   this->mc_DataOscSignalCommon.c_MaxValue.SetArray(oq_IsArray);
+   if (oq_IsArray)
+   {
+      this->mc_DataOscSignalCommon.c_MaxValue.SetArraySize(ou32_ArraySize);
+   }
    this->mc_DataOscSignalCommon.c_MaxValue.SetType(oe_Type);
 
-   this->mc_DataOscSignalCommon.c_DataSetValues[0].SetArray(false);
+   this->mc_DataOscSignalCommon.c_DataSetValues[0].SetArray(oq_IsArray);
+   if (oq_IsArray)
+   {
+      this->mc_DataOscSignalCommon.c_DataSetValues[0].SetArraySize(ou32_ArraySize);
+   }
    this->mc_DataOscSignalCommon.c_DataSetValues[0].SetType(oe_Type);
 
    //Value (Necessary for type consistency)
@@ -1621,15 +1991,19 @@ void C_SdBueSignalPropertiesWidget::m_InitializeDataWithPotentialNewType(const C
 //----------------------------------------------------------------------------------------------------------------------
 void C_SdBueSignalPropertiesWidget::m_HandleMinValueRange()
 {
-   if (this->mc_DataUiSignalCommon.q_AutoMinMaxActive == true)
+   if ((this->mc_DataUiSignalCommon.q_AutoMinMaxActive == true) ||
+       (this->mc_DataOscSignalCommon.q_InterpretAsString == true))
    {
       C_SdNdeDpContentUtil::h_InitMinForSignal(this->mc_DataOscSignalCommon.c_MinValue,
                                                this->mc_DataOscSignal.u16_ComBitLength);
    }
    else
    {
-      C_PuiSdNodeCanUtil::h_AdaptValueToSignalLength(this->mc_DataOscSignal.u16_ComBitLength,
-                                                     this->mc_DataOscSignalCommon.c_MinValue);
+      if (this->mc_DataOscSignalCommon.GetArray() == false)
+      {
+         C_PuiSdNodeCanUtil::h_AdaptValueToSignalLength(this->mc_DataOscSignal.u16_ComBitLength,
+                                                        this->mc_DataOscSignalCommon.c_MinValue);
+      }
    }
 }
 
@@ -1639,15 +2013,19 @@ void C_SdBueSignalPropertiesWidget::m_HandleMinValueRange()
 //----------------------------------------------------------------------------------------------------------------------
 void C_SdBueSignalPropertiesWidget::m_HandleMaxValueRange()
 {
-   if (this->mc_DataUiSignalCommon.q_AutoMinMaxActive == true)
+   if ((this->mc_DataUiSignalCommon.q_AutoMinMaxActive == true) ||
+       (this->mc_DataOscSignalCommon.q_InterpretAsString == true))
    {
       C_SdNdeDpContentUtil::h_InitMaxForSignal(this->mc_DataOscSignalCommon.c_MaxValue,
                                                this->mc_DataOscSignal.u16_ComBitLength);
    }
    else
    {
-      C_PuiSdNodeCanUtil::h_AdaptValueToSignalLength(this->mc_DataOscSignal.u16_ComBitLength,
-                                                     this->mc_DataOscSignalCommon.c_MaxValue);
+      if (this->mc_DataOscSignalCommon.GetArray() == false)
+      {
+         C_PuiSdNodeCanUtil::h_AdaptValueToSignalLength(this->mc_DataOscSignal.u16_ComBitLength,
+                                                        this->mc_DataOscSignalCommon.c_MaxValue);
+      }
    }
 }
 
@@ -1657,8 +2035,11 @@ void C_SdBueSignalPropertiesWidget::m_HandleMaxValueRange()
 //----------------------------------------------------------------------------------------------------------------------
 void C_SdBueSignalPropertiesWidget::m_HandleInitValueRange(void)
 {
-   C_PuiSdNodeCanUtil::h_AdaptValueToSignalLength(this->mc_DataOscSignal.u16_ComBitLength,
-                                                  this->mc_DataOscSignalCommon.c_DataSetValues[0]);
+   if (this->mc_DataOscSignalCommon.GetArray() == false)
+   {
+      C_PuiSdNodeCanUtil::h_AdaptValueToSignalLength(this->mc_DataOscSignal.u16_ComBitLength,
+                                                     this->mc_DataOscSignalCommon.c_DataSetValues[0]);
+   }
    if (this->mc_DataOscSignalCommon.c_DataSetValues[0] < this->mc_DataOscSignalCommon.c_MinValue)
    {
       this->mc_DataOscSignalCommon.c_DataSetValues[0] = this->mc_DataOscSignalCommon.c_MinValue;
@@ -1714,6 +2095,10 @@ void C_SdBueSignalPropertiesWidget::m_UpdateOtherSignalsForChange(
    case eCHA_FACTOR:
    case eCHA_OFFSET:
    case eCHA_J1939_SPN:
+   case eCHA_ARRAY:
+   case eCHA_ARRAY_LENGTH:
+   case eCHA_ARRAY_VALUE_TYPE:
+   case eCHA_J1939_STRING_ENCODING:
       //No change necessary
       break;
    default:
@@ -1794,15 +2179,23 @@ void C_SdBueSignalPropertiesWidget::m_UpdateUiForChange(const E_Change oe_Change
       }
       else
       {
-         this->mpc_Ui->pc_SpinBoxStartBit->SetMaximumCustom(64 - 1);
+         if (q_J1939Active)
+         {
+            this->mpc_Ui->pc_SpinBoxStartBit->SetMaximumCustom(mu16_PROTOCOL_J1939_SIGNAL_BIT_START_MAX - 1);
+         }
+         else
+         {
+            this->mpc_Ui->pc_SpinBoxStartBit->SetMaximumCustom(64 - 1);
+         }
       }
       //Value
       this->mpc_Ui->pc_SpinBoxStartBit->setValue(this->mc_DataOscSignal.u16_ComBitStart);
       break;
    case eCHA_LENGTH:
       //Restrictions
-      if ((this->mc_DataOscSignalCommon.GetType() == C_OscNodeDataPoolContent::eFLOAT32) ||
-          (this->mc_DataOscSignalCommon.GetType() == C_OscNodeDataPoolContent::eFLOAT64))
+      if (((this->mc_DataOscSignalCommon.GetType() == C_OscNodeDataPoolContent::eFLOAT32) ||
+           (this->mc_DataOscSignalCommon.GetType() == C_OscNodeDataPoolContent::eFLOAT64)) ||
+          (this->mc_DataOscSignalCommon.GetArray() == true))
       {
          this->mpc_Ui->pc_SpinBoxLength->setEnabled(false);
       }
@@ -1823,7 +2216,14 @@ void C_SdBueSignalPropertiesWidget::m_UpdateUiForChange(const E_Change oe_Change
          }
          else
          {
-            this->mpc_Ui->pc_SpinBoxLength->SetMaximumCustom(64);
+            if (this->mc_DataOscSignalCommon.GetArray() == true)
+            {
+               this->mpc_Ui->pc_SpinBoxLength->SetMaximumCustom(4000);
+            }
+            else
+            {
+               this->mpc_Ui->pc_SpinBoxLength->SetMaximumCustom(64);
+            }
          }
       }
       //Value
@@ -1840,13 +2240,16 @@ void C_SdBueSignalPropertiesWidget::m_UpdateUiForChange(const E_Change oe_Change
          this->mpc_Ui->pc_WidgetInit->setEnabled(true);
       }
       //Value
-      tgl_assert(m_LoadGeneric(this->mpc_Ui->pc_WidgetInit, this->mc_DataOscSignalCommon.c_DataSetValues[0],
-                               this->mc_DataOscSignalCommon.f64_Factor, this->mc_DataOscSignalCommon.f64_Offset,
-                               this->mc_DataOscSignal.u16_ComBitLength,
-                               &this->mc_DataOscSignalCommon.c_MinValue,
-                               &this->mc_DataOscSignalCommon.c_MaxValue) == C_NO_ERR);
+      m_LoadInit(this->mpc_Ui->pc_WidgetInit, this->mpc_Ui->pc_LabelInitValueArrayValue,
+                 this->mc_DataOscSignalCommon.c_DataSetValues[0],
+                 this->mc_DataOscSignalCommon.f64_Factor, this->mc_DataOscSignalCommon.f64_Offset,
+                 this->mc_DataOscSignal.u16_ComBitLength,
+                 &this->mc_DataOscSignalCommon.c_MinValue,
+                 &this->mc_DataOscSignalCommon.c_MaxValue, this->mc_DataOscSignalCommon.q_InterpretAsString);
       break;
    case eCHA_UNIT:
+      this->mpc_Ui->pc_LabelUnitValue->setVisible(this->mc_DataOscSignalCommon.q_InterpretAsString);
+      this->mpc_Ui->pc_LineEditUnit->setVisible(this->mc_DataOscSignalCommon.q_InterpretAsString == false);
       //Restrictions
       if (this->mc_DataOscSignal.e_MultiplexerType == C_OscCanSignal::eMUX_MULTIPLEXER_SIGNAL)
       {
@@ -1905,36 +2308,20 @@ void C_SdBueSignalPropertiesWidget::m_UpdateUiForChange(const E_Change oe_Change
       }
       break;
    case eCHA_MIN:
-      //Restrictions
-      if (this->mc_DataUiSignalCommon.q_AutoMinMaxActive)
-      {
-         this->mpc_Ui->pc_WidgetMin->setEnabled(false);
-      }
-      else
-      {
-         this->mpc_Ui->pc_WidgetMin->setEnabled(true);
-      }
-      //Value
-      tgl_assert(m_LoadGeneric(this->mpc_Ui->pc_WidgetMin, this->mc_DataOscSignalCommon.c_MinValue,
-                               this->mc_DataOscSignalCommon.f64_Factor, this->mc_DataOscSignalCommon.f64_Offset,
-                               this->mc_DataOscSignal.u16_ComBitLength, NULL,
-                               &this->mc_DataOscSignalCommon.c_MaxValue) == C_NO_ERR);
+      m_LoadMinMax(this->mpc_Ui->pc_WidgetMin, this->mpc_Ui->pc_LabelMinArrayValue,
+                   this->mc_DataOscSignalCommon.c_MinValue,
+                   this->mc_DataOscSignalCommon.f64_Factor, this->mc_DataOscSignalCommon.f64_Offset,
+                   this->mc_DataOscSignal.u16_ComBitLength, NULL,
+                   &this->mc_DataOscSignalCommon.c_MaxValue, this->mc_DataUiSignalCommon.q_AutoMinMaxActive,
+                   this->mc_DataOscSignalCommon.q_InterpretAsString);
       break;
    case eCHA_MAX:
-      //Restrictions
-      if (this->mc_DataUiSignalCommon.q_AutoMinMaxActive)
-      {
-         this->mpc_Ui->pc_WidgetMax->setEnabled(false);
-      }
-      else
-      {
-         this->mpc_Ui->pc_WidgetMax->setEnabled(true);
-      }
-      //Value
-      tgl_assert(m_LoadGeneric(this->mpc_Ui->pc_WidgetMax, this->mc_DataOscSignalCommon.c_MaxValue,
-                               this->mc_DataOscSignalCommon.f64_Factor, this->mc_DataOscSignalCommon.f64_Offset,
-                               this->mc_DataOscSignal.u16_ComBitLength, &this->mc_DataOscSignalCommon.c_MinValue,
-                               NULL) == C_NO_ERR);
+      m_LoadMinMax(this->mpc_Ui->pc_WidgetMax, this->mpc_Ui->pc_LabelMaxArrayValue,
+                   this->mc_DataOscSignalCommon.c_MaxValue,
+                   this->mc_DataOscSignalCommon.f64_Factor, this->mc_DataOscSignalCommon.f64_Offset,
+                   this->mc_DataOscSignal.u16_ComBitLength, &this->mc_DataOscSignalCommon.c_MinValue,
+                   NULL, this->mc_DataUiSignalCommon.q_AutoMinMaxActive,
+                   this->mc_DataOscSignalCommon.q_InterpretAsString);
       break;
    case eCHA_AUTO_MIN_MAX:
       //Restrictions
@@ -1944,12 +2331,21 @@ void C_SdBueSignalPropertiesWidget::m_UpdateUiForChange(const E_Change oe_Change
       }
       else
       {
-         this->mpc_Ui->pc_CheckBoxAutoMinMax->setEnabled(true);
+         this->mpc_Ui->pc_CheckBoxAutoMinMax->setEnabled(this->mc_DataOscSignalCommon.q_InterpretAsString == false);
       }
       //Value
-      this->mpc_Ui->pc_CheckBoxAutoMinMax->setChecked(this->mc_DataUiSignalCommon.q_AutoMinMaxActive);
+      if (this->mc_DataOscSignalCommon.q_InterpretAsString == false)
+      {
+         this->mpc_Ui->pc_CheckBoxAutoMinMax->setChecked(this->mc_DataUiSignalCommon.q_AutoMinMaxActive);
+      }
+      else
+      {
+         this->mpc_Ui->pc_CheckBoxAutoMinMax->setChecked(false);
+      }
       break;
    case eCHA_FACTOR:
+      this->mpc_Ui->pc_LabelFactorValue->setVisible(this->mc_DataOscSignalCommon.q_InterpretAsString);
+      this->mpc_Ui->pc_DoubleSpinBoxFactor->setVisible(this->mc_DataOscSignalCommon.q_InterpretAsString == false);
       //Restrictions
       if (this->mc_DataOscSignal.e_MultiplexerType == C_OscCanSignal::eMUX_MULTIPLEXER_SIGNAL)
       {
@@ -1967,6 +2363,8 @@ void C_SdBueSignalPropertiesWidget::m_UpdateUiForChange(const E_Change oe_Change
       this->mpc_Ui->pc_DoubleSpinBoxFactor->setValue(this->mc_DataOscSignalCommon.f64_Factor);
       break;
    case eCHA_OFFSET:
+      this->mpc_Ui->pc_LabelOffsetValue->setVisible(this->mc_DataOscSignalCommon.q_InterpretAsString);
+      this->mpc_Ui->pc_DoubleSpinBoxOffset->setVisible(this->mc_DataOscSignalCommon.q_InterpretAsString == false);
       //Restrictions
       if (this->mc_DataOscSignal.e_MultiplexerType == C_OscCanSignal::eMUX_MULTIPLEXER_SIGNAL)
       {
@@ -1989,6 +2387,43 @@ void C_SdBueSignalPropertiesWidget::m_UpdateUiForChange(const E_Change oe_Change
       if (this->me_ComProtocol == C_OscCanProtocol::eJ1939)
       {
          this->mpc_Ui->pc_SpinBoxJ1939Spn->setValue(this->mc_DataOscSignal.u32_J1939SuspectParameterNumber);
+      }
+      break;
+   case eCHA_ARRAY:
+      this->mpc_Ui->pc_CheckBoxArray->setChecked(this->mc_DataOscSignalCommon.GetArray());
+      this->mpc_Ui->pc_CheckBoxArray->setVisible(this->me_ComProtocol == C_OscCanProtocol::eJ1939);
+      this->mpc_Ui->pc_CheckBoxArray->setEnabled(
+         this->mc_DataOscSignal.e_MultiplexerType != C_OscCanSignal::eMUX_MULTIPLEXER_SIGNAL);
+      break;
+   case eCHA_ARRAY_LENGTH:
+      this->mpc_Ui->pc_SpinBoxArrayLength->setValue(this->mc_DataOscSignalCommon.GetArraySize());
+      this->mpc_Ui->pc_LabelArrayLength->setVisible(this->me_ComProtocol == C_OscCanProtocol::eJ1939);
+      this->mpc_Ui->pc_SpinBoxArrayLength->setVisible(this->me_ComProtocol == C_OscCanProtocol::eJ1939);
+      this->mpc_Ui->pc_LabelArrayLength->setEnabled(this->mc_DataOscSignalCommon.GetArray());
+      this->mpc_Ui->pc_SpinBoxArrayLength->setEnabled(this->mc_DataOscSignalCommon.GetArray());
+      break;
+   case eCHA_ARRAY_VALUE_TYPE:
+      this->mpc_Ui->pc_ComboBoxValueType->setCurrentIndex(
+         C_SdNdeDpUtil::h_ConvertContentTypeToComboBox(this->mc_DataOscSignalCommon.GetType()));
+      this->mpc_Ui->pc_LabelArrayValueType->setVisible(false);
+      this->mpc_Ui->pc_ComboBoxValueType->setVisible(false);
+      break;
+   case eCHA_J1939_STRING_ENCODING:
+      this->mpc_Ui->pc_LabelStringEncoding->setVisible(this->me_ComProtocol == C_OscCanProtocol::eJ1939);
+      this->mpc_Ui->pc_ComboBoxStringEncoding->setVisible(this->me_ComProtocol == C_OscCanProtocol::eJ1939);
+      this->mpc_Ui->pc_LabelStringEncoding->setEnabled(this->mc_DataOscSignalCommon.GetArray());
+      this->mpc_Ui->pc_ComboBoxStringEncoding->setEnabled(this->mc_DataOscSignalCommon.GetArray());
+      switch (this->mc_DataOscSignal.e_J1939StringEncodingType)
+      {
+      case C_OscCanSignal::eJ1939_STR_ENC_ASCII:
+         this->mpc_Ui->pc_ComboBoxStringEncoding->setCurrentIndex(ms32_J1939_STRING_ENCODING_INDEX_ASCII);
+         break;
+      case C_OscCanSignal::eJ1939_STR_ENC_STRING_DELIMITER:
+         this->mpc_Ui->pc_ComboBoxStringEncoding->setCurrentIndex(ms32_J1939_STRING_ENCODING_INDEX_STRING_DELIMITER);
+         break;
+      default:
+         this->mpc_Ui->pc_ComboBoxByteOrder->setCurrentIndex(-1);
+         break;
       }
       break;
    default:
@@ -2025,6 +2460,14 @@ void C_SdBueSignalPropertiesWidget::m_UpdateErrorForChange(const C_SdBueSignalPr
       //Check
       m_CheckMessagePosition(false);
       break;
+   case eCHA_ARRAY_LENGTH:
+      //Check
+      m_CheckMessagePosition(false);
+      break;
+   case eCHA_ARRAY_VALUE_TYPE:
+      //Check
+      m_CheckMessagePosition(false);
+      break;
    case eCHA_MUX_VALUE:
       //Check
       m_CheckMuxValue(false);
@@ -2041,6 +2484,8 @@ void C_SdBueSignalPropertiesWidget::m_UpdateErrorForChange(const C_SdBueSignalPr
    case eCHA_OFFSET:
    case eCHA_MLV:
    case eCHA_J1939_SPN:
+   case eCHA_ARRAY:
+   case eCHA_J1939_STRING_ENCODING:
       //No check necessary
       break;
    default:
@@ -2078,6 +2523,18 @@ void C_SdBueSignalPropertiesWidget::m_SendSignalForChange(const C_SdBueSignalPro
       Q_EMIT (this->SigRecheckError(this->mc_MessageId));
       Q_EMIT (this->SigSignalPositionChanged(this->mc_MessageId));
       break;
+   case eCHA_ARRAY_LENGTH:
+      Q_EMIT (this->SigRecheckError(this->mc_MessageId));
+      Q_EMIT (this->SigSignalPositionChanged(this->mc_MessageId));
+      break;
+   case eCHA_ARRAY_VALUE_TYPE:
+      Q_EMIT (this->SigRecheckError(this->mc_MessageId));
+      Q_EMIT (this->SigSignalPositionChanged(this->mc_MessageId));
+      break;
+   case eCHA_ARRAY:
+      Q_EMIT (this->SigRecheckError(this->mc_MessageId));
+      Q_EMIT (this->SigSignalPositionChanged(this->mc_MessageId));
+      break;
    case eCHA_MUX_VALUE:
       Q_EMIT (this->SigRecheckError(this->mc_MessageId));
       break;
@@ -2093,6 +2550,7 @@ void C_SdBueSignalPropertiesWidget::m_SendSignalForChange(const C_SdBueSignalPro
    case eCHA_AUTO_MIN_MAX:
    case eCHA_FACTOR:
    case eCHA_OFFSET:
+   case eCHA_J1939_STRING_ENCODING:
       //No signal necessary
       break;
    case eCHA_MLV:
@@ -2102,6 +2560,33 @@ void C_SdBueSignalPropertiesWidget::m_SendSignalForChange(const C_SdBueSignalPro
       break;
    }
    Q_EMIT (this->SigChanged());
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Set initial array type combo box content
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void C_SdBueSignalPropertiesWidget::m_SetInitialArrayTypeComboBoxContent() const
+{
+   C_SdNdeDpUtil::h_FillContentTypeComboBox(this->mpc_Ui->pc_ComboBoxValueType);
+   this->mpc_Ui->pc_ComboBoxValueType->SetItemVisible(C_SdNdeDpUtil::h_ConvertContentTypeToComboBox(
+                                                         C_OscNodeDataPoolContent::eSINT8),
+                                                      false);
+   this->mpc_Ui->pc_ComboBoxValueType->SetItemVisible(C_SdNdeDpUtil::h_ConvertContentTypeToComboBox(
+                                                         C_OscNodeDataPoolContent::eSINT16),
+                                                      false);
+   this->mpc_Ui->pc_ComboBoxValueType->SetItemVisible(C_SdNdeDpUtil::h_ConvertContentTypeToComboBox(
+                                                         C_OscNodeDataPoolContent::eSINT32),
+                                                      false);
+   this->mpc_Ui->pc_ComboBoxValueType->SetItemVisible(C_SdNdeDpUtil::h_ConvertContentTypeToComboBox(
+                                                         C_OscNodeDataPoolContent::eSINT64),
+                                                      false);
+   this->mpc_Ui->pc_ComboBoxValueType->SetItemVisible(C_SdNdeDpUtil::h_ConvertContentTypeToComboBox(
+                                                         C_OscNodeDataPoolContent::eFLOAT32),
+                                                      false);
+   this->mpc_Ui->pc_ComboBoxValueType->SetItemVisible(C_SdNdeDpUtil::h_ConvertContentTypeToComboBox(
+                                                         C_OscNodeDataPoolContent::eFLOAT64),
+                                                      false);
 }
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -2148,6 +2633,8 @@ void C_SdBueSignalPropertiesWidget::m_ConnectAll(void) const
            &C_SdBueSignalPropertiesWidget::m_HandleMaxChange);
    connect(this->mpc_Ui->pc_WidgetInit, &C_OgeWiSpinBoxGroup::SigValueChanged, this,
            &C_SdBueSignalPropertiesWidget::m_HandleInitChange);
+   connect(this->mpc_Ui->pc_LineEditInit, &QLineEdit::textChanged, this,
+           &C_SdBueSignalPropertiesWidget::m_HandleInitChange);
    //lint -e{929} Cast required to avoid ambiguous signal of qt interface
    connect(this->mpc_Ui->pc_ComboBoxType, static_cast<void (QComboBox::*)(
                                                          int32_t)>(&C_OgeCbxText::currentIndexChanged), this,
@@ -2164,6 +2651,20 @@ void C_SdBueSignalPropertiesWidget::m_ConnectAll(void) const
    connect(this->mpc_Ui->pc_SpinBoxJ1939Spn, static_cast<void (QSpinBox::*)(
                                                             int32_t)>(&QSpinBox::valueChanged), this,
            &C_SdBueSignalPropertiesWidget::m_HandleJ1939SpnChange);
+   connect(this->mpc_Ui->pc_CheckBoxArray, &C_OgeChxProperties::toggled, this,
+           &C_SdBueSignalPropertiesWidget::m_HandleArrayChange);
+   //lint -e{929} Cast required to avoid ambiguous signal of qt interface
+   connect(this->mpc_Ui->pc_SpinBoxArrayLength, static_cast<void (QSpinBox::*)(
+                                                               int32_t)>(&QSpinBox::valueChanged), this,
+           &C_SdBueSignalPropertiesWidget::m_HandleArrayLengthChange);
+   //lint -e{929} Cast required to avoid ambiguous signal of qt interface
+   connect(this->mpc_Ui->pc_ComboBoxValueType, static_cast<void (QComboBox::*)(
+                                                              int32_t)>(&C_OgeCbxText::currentIndexChanged), this,
+           &C_SdBueSignalPropertiesWidget::m_HandleArrayValueTypeChange);
+   //lint -e{929} Cast required to avoid ambiguous signal of qt interface
+   connect(this->mpc_Ui->pc_ComboBoxStringEncoding, static_cast<void (QComboBox::*)(
+                                                                   int32_t)>(&C_OgeCbxText::currentIndexChanged), this,
+           &C_SdBueSignalPropertiesWidget::m_HandleStringEncodingChange);
 }
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -2210,6 +2711,8 @@ void C_SdBueSignalPropertiesWidget::m_DisconnectAll(void) const
               &C_SdBueSignalPropertiesWidget::m_HandleMaxChange);
    disconnect(this->mpc_Ui->pc_WidgetInit, &C_OgeWiSpinBoxGroup::SigValueChanged, this,
               &C_SdBueSignalPropertiesWidget::m_HandleInitChange);
+   disconnect(this->mpc_Ui->pc_LineEditInit, &QLineEdit::textChanged, this,
+              &C_SdBueSignalPropertiesWidget::m_HandleInitChange);
    //lint -e{929} Cast required to avoid ambiguous signal of qt interface
    disconnect(this->mpc_Ui->pc_ComboBoxType, static_cast<void (QComboBox::*)(
                                                             int32_t)>(&C_OgeCbxText::currentIndexChanged), this,
@@ -2226,4 +2729,18 @@ void C_SdBueSignalPropertiesWidget::m_DisconnectAll(void) const
    disconnect(this->mpc_Ui->pc_SpinBoxJ1939Spn, static_cast<void (QSpinBox::*)(
                                                                int32_t)>(&QSpinBox::valueChanged), this,
               &C_SdBueSignalPropertiesWidget::m_HandleJ1939SpnChange);
+   disconnect(this->mpc_Ui->pc_CheckBoxArray, &C_OgeChxProperties::toggled, this,
+              &C_SdBueSignalPropertiesWidget::m_HandleArrayChange);
+   //lint -e{929} Cast required to avoid ambiguous signal of qt interface
+   disconnect(this->mpc_Ui->pc_SpinBoxArrayLength, static_cast<void (QSpinBox::*)(
+                                                                  int32_t)>(&QSpinBox::valueChanged), this,
+              &C_SdBueSignalPropertiesWidget::m_HandleArrayLengthChange);
+   //lint -e{929} Cast required to avoid ambiguous signal of qt interface
+   disconnect(this->mpc_Ui->pc_ComboBoxValueType, static_cast<void (QComboBox::*)(
+                                                                 int32_t)>(&C_OgeCbxText::currentIndexChanged), this,
+              &C_SdBueSignalPropertiesWidget::m_HandleArrayValueTypeChange);
+   //lint -e{929} Cast required to avoid ambiguous signal of qt interface
+   disconnect(this->mpc_Ui->pc_ComboBoxStringEncoding, static_cast<void (QComboBox::*)(
+                                                                      int32_t)>(&C_OgeCbxText::currentIndexChanged), this,
+              &C_SdBueSignalPropertiesWidget::m_HandleStringEncodingChange);
 }

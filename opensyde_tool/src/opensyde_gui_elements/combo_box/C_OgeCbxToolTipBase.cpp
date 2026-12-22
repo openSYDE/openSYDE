@@ -120,6 +120,37 @@ bool C_OgeCbxToolTipBase::event(QEvent * const opc_Event)
 }
 
 //----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Get item state
+
+   \param[in]  os32_Index  Index
+
+   \return
+   Flags
+
+   \retval   True    Item enabled
+   \retval   False   Item disabled
+*/
+//----------------------------------------------------------------------------------------------------------------------
+bool C_OgeCbxToolTipBase::GetItemState(const int32_t os32_Index) const
+{
+   bool q_Retval = true;
+
+   if (os32_Index < this->count())
+   {
+      QStandardItemModel * const pc_Model = dynamic_cast<QStandardItemModel * const>(this->model());
+      if (pc_Model != NULL)
+      {
+         QStandardItem * const pc_Item = pc_Model->item(os32_Index);
+         if (pc_Item != NULL)
+         {
+            q_Retval = pc_Item->flags().testFlag(Qt::ItemIsEnabled);
+         }
+      }
+   }
+   return q_Retval;
+}
+
+//----------------------------------------------------------------------------------------------------------------------
 /*! \brief  Set item at index as disabled
 
    \param[in] os32_Index Index to disable

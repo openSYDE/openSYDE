@@ -339,8 +339,7 @@ bool C_SdNdeDbSelectDataPools::m_IsCommDatapoolSelectionValid(void)
          C_GtGetText::h_GetText("There is more than one Datapool selected for the following protocol type(s): "));
       C_OgeWiCustomMessage c_Message(this, C_OgeWiCustomMessage::eERROR);
       c_Message.SetHeading(C_GtGetText::h_GetText("COMM Datapool selection"));
-      c_Message.SetDescription(C_GtGetText::h_GetText("Select only one COMM Datapool for each of Layer 2, "
-                                                      "ECeS and ECoS."));
+      c_Message.SetDescription(C_GtGetText::h_GetText("Select only one COMM Datapool for each protocol type."));
       c_Message.SetDetails(c_Details);
       c_Message.SetCustomMinHeight(230, 270);
       c_Message.Execute();

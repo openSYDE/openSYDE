@@ -81,11 +81,13 @@ public:
 
    void CalcHash(uint32_t & oru32_HashValue) const;
 
+   stw::scl::C_SclString GetDeviceVariantName(void) const;
    std::vector<C_OscNodeApplication> GetHexApplications(void) const;
    int32_t GetDataPoolIndex(const C_OscNodeDataPool::E_Type oe_DataPoolType,
                             const uint32_t ou32_DataPoolTypeIndex) const;
    int32_t GetDataPoolTypeIndex(const uint32_t ou32_DataPoolIndex) const;
    uint32_t GetDataPoolCount(const stw::opensyde_core::C_OscNodeDataPool::E_Type oe_DataPoolType) const;
+   uint32_t GetComInterfaceCount(const C_OscSystemBus::E_Type oe_BusType) const;
 
    static bool h_CompareNameGreater(const C_OscNode & orc_Node1, const C_OscNode & orc_Node2);
    uint32_t GetListsSize(void) const;
@@ -155,6 +157,7 @@ public:
    ///< C_OscNode::c_DeviceType).
    ///< Simply put: When the device type of multi-cpu device is needed:
    ///< "C_OscNode::pc_DeviceDefinition->c_DeviceName" will do the trick.
+   stw::scl::C_SclString c_VariantType;        ///< Node device variant type, default ""
    C_OscNodeProperties c_Properties;           ///< General node properties
    std::vector<C_OscNodeDataPool> c_DataPools; ///< All datapools assigned to this node, expected type order:
    ///< DIAG, NVM then COM
@@ -169,7 +172,7 @@ public:
    std::map<uint8_t, C_OscCanOpenManagerInfo> c_CanOpenManagers; ///< CANopen managers grouped by their
    ///< according CAN interface ID
    std::vector<C_OscDataLoggerJob> c_DataLoggerJobs; ///< Data logger jobs
-   C_OscXappProperties c_XappProperties;             ///< X-App properties
+   C_OscXappProperties c_XappProperties;             ///< X.App properties
 
    //constraints imposed by openSYDE protocol:
    static const uint32_t hu32_MAX_NUMBER_OF_DATA_POOLS_PER_NODE = 32U;

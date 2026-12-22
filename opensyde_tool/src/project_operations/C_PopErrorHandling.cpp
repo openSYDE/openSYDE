@@ -49,16 +49,16 @@ using namespace stw::opensyde_gui_elements;
 //----------------------------------------------------------------------------------------------------------------------
 /*! \brief   Load with error handling
 
-   \param[in]  ors32_Err                        Load error
-   \param[in]  orc_Path                         path of project to load
-   \param[in]  opc_Parent                       parent widget
-   \param[in]  ou16_SystemDefinitionVersion     System definition version
-   \param[in]  orc_ErrorDetailsMissingDevices   if C_OVERFLOW contains types of all missing devices
+   \param[in]  ors32_Err                     Load error
+   \param[in]  orc_Path                      path of project to load
+   \param[in]  opc_Parent                    parent widget
+   \param[in]  ou16_SystemDefinitionVersion  System definition version
+   \param[in]  orc_ErrorInfo                 System load error details
 */
 //----------------------------------------------------------------------------------------------------------------------
 void C_PopErrorHandling::h_ProjectLoadErr(const int32_t & ors32_Err, const QString & orc_Path,
                                           QWidget * const opc_Parent, const uint16_t ou16_SystemDefinitionVersion,
-                                          const std::vector<stw::scl::C_SclString> & orc_ErrorDetailsMissingDevices)
+                                          const C_OscSystemLoadErrorInfo & orc_ErrorInfo)
 {
    if (ors32_Err == C_WARN)
    {
@@ -74,7 +74,7 @@ void C_PopErrorHandling::h_ProjectLoadErr(const int32_t & ors32_Err, const QStri
       C_OgeWiCustomMessage c_Message(opc_Parent, C_OgeWiCustomMessage::eERROR);
       c_Message.SetHeading(C_GtGetText::h_GetText("Project load"));
       c_Description = C_GtGetText::h_GetText("Failed to load project: ") + orc_Path;
-      c_Message.SetCustomMinHeight(250, 425);
+      c_Message.SetCustomMinHeight(275, 425);
 
       switch (ors32_Err)
       {
@@ -97,20 +97,28 @@ void C_PopErrorHandling::h_ProjectLoadErr(const int32_t & ors32_Err, const QStri
          break;
       case C_COM:
          c_Details = C_GtGetText::h_GetText("List of not found nodes in the toolbox:");
-         for (const auto & rc_Device : orc_ErrorDetailsMissingDevices)
+         for (uint32_t u32_ItDevice = 0UL; u32_ItDevice < orc_ErrorInfo.c_ErrorsMissingDevices.size(); ++u32_ItDevice)
          {
-            if (c_UniqueDeviceNames.emplace(rc_Device.c_str()).second)
+            const C_OscSystemLoadErrorInfo::C_MissingDevice & rc_MissingDevice =
+               orc_ErrorInfo.c_ErrorsMissingDevices[u32_ItDevice];
+            if (c_UniqueDeviceNames.emplace(rc_MissingDevice.c_DeviceType.c_str()).second)
             {
                c_Details += C_GtGetText::h_GetText("<br/> - ");
-               c_Details += rc_Device.c_str();
+               c_Details += rc_MissingDevice.c_DeviceType.c_str();
+               if (rc_MissingDevice.c_VariantType.IsEmpty() == false)
+               {
+                  c_Details += C_GtGetText::h_GetText(" (variant name: ");
+                  c_Details += rc_MissingDevice.c_VariantType.c_str();
+                  c_Details += C_GtGetText::h_GetText(")");
+               }
             }
          }
          c_Description += C_GtGetText::h_GetText(
             "<br/><br/>The project contains nodes which are not part of the toolbox.");
-         c_Details += "<br/><br/>Possible reasons: <br/>";
-         c_Details +=
+         c_Details += C_GtGetText::h_GetText("<br/><br/>Possible reasons: <br/>");
+         c_Details += C_GtGetText::h_GetText(
             " - User nodes are used in the project. If yes: Add these missing user nodes in the toolbox and retry. <br/>"
-            " - Project was created with newer version. If yes: Use a newer version of openSYDE where these nodes are supported. <br/>";
+            " - Project was created with newer version. If yes: Use a newer version of openSYDE where these nodes are supported. <br/>");
          break;
       case C_BUSY:
          c_Details = C_GtGetText::h_GetText("Problems with cleaning up temporary folders.");
@@ -143,6 +151,29 @@ void C_PopErrorHandling::h_ProjectLoadErr(const int32_t & ors32_Err, const QStri
          c_Message.SetDescription(C_GtGetText::h_GetText("Loading an older project version. On the next save the "
                                                          "project is updated to the new project version."));
          c_Message.SetCustomMinHeight(180, 180);
+         c_Message.Execute();
+      }
+
+      //Warn if system definition does not match device definition
+      if (orc_ErrorInfo.c_ErrorsDevDefCheck.GetCount() > 0U)
+      {
+         QString c_Details = C_GtGetText::h_GetText("The following missmatches were detected:");
+         C_OgeWiCustomMessage c_Message(opc_Parent, C_OgeWiCustomMessage::eWARNING);
+         c_Message.SetHeading(C_GtGetText::h_GetText("Project Load"));
+         c_Message.SetDescription(
+            C_GtGetText::h_GetText("The loaded project contains node(s) with communication interface configuration "
+                                   "that differs from device definition."));
+         for (uint32_t u32_Index = 0U; u32_Index < orc_ErrorInfo.c_ErrorsDevDefCheck.GetCount(); ++u32_Index)
+         {
+            c_Details += C_GtGetText::h_GetText("<br/> - ");
+            c_Details += orc_ErrorInfo.c_ErrorsDevDefCheck.Strings[u32_Index].c_str();
+         }
+         c_Details += "<br/><br/>";
+         c_Details += C_GtGetText::h_GetText("Note: Update the device definition to the correct version to "
+                                             "resolve this issue. If the affected device definition is provided by STW, "
+                                             "please contact STW Support.");
+         c_Message.SetDetails(c_Details);
+         c_Message.SetCustomMinHeight(250, 425);
          c_Message.Execute();
       }
    }

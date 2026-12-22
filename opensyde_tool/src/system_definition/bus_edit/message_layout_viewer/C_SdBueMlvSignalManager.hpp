@@ -60,6 +60,8 @@ public:
       eIAM_RESIZERIGHT_INTEL,
       eIAM_RESIZELEFT_MOTOROLA,
       eIAM_RESIZERIGHT_MOTOROLA,
+      eIAM_RESIZETOP,
+      eIAM_RESIZEBOTTOM,
       eIAM_MOVE
    };
 
@@ -69,8 +71,7 @@ public:
                            QObject * const opc_Parent = NULL);
    ~C_SdBueMlvSignalManager() override;
 
-   void LoadSignal(const uint32_t ou32_SignalIndex, const C_SignalItemColors & orc_ColorConfiguration,
-                   const bool oq_Resizeable);
+   void LoadSignal(const uint32_t ou32_SignalIndex, const C_SignalItemColors & orc_ColorConfiguration);
    void SetColorConfiguration(const C_SignalItemColors & orc_ColorConfiguration);
    void SetName(const QString & orc_Name);
    bool SetStartBit(const uint16_t ou16_Position);
@@ -88,6 +89,7 @@ public:
    uint32_t GetSignalIndex(void) const;
    C_SignalItemColors GetColorConfiguration(void) const;
    E_InterActionMode GetInteractionMode(const QPointF & orc_MousePos) const;
+   bool IsArrayType(void) const;
 
    bool IsHovered(void) const;
    void GenerateHint(void) override;
@@ -124,6 +126,10 @@ private:
 
    stw::opensyde_gui_logic::C_PuiSdNodeCanMessageSyncManager * const mpc_MessageSyncManager;
 
+   static const int16_t mhs16_MAX_LENGTH_SIGNAL;
+   static const int16_t mhs16_MAX_LENGTH_MULTIPLEXER_SIGNAL;
+   static const int16_t mhs16_MAX_LENGTH_ARRAY_SIGNAL;
+
    // identification information about the message
    const stw::opensyde_core::C_OscCanMessageIdentificationIndices mc_MessageId;
    uint16_t mu16_MaximumCountBits;
@@ -134,15 +140,16 @@ private:
 
    QString mc_Name;
    bool mq_MultiplexerSignal;
+   bool mq_ArrayType;
    C_SignalItemColors mc_ColorConfiguration;
    uint16_t mu16_LastBit;
    stw::opensyde_core::C_OscCanSignal mc_Signal;
    stw::opensyde_gui_logic::C_PuiSdNodeCanSignal mc_UiSignal;
    bool mq_Resizeable;
+   bool mq_ByteAlignedResizeable;
    bool mq_Hovered;
+   bool mq_Selected;
    const float64_t mf64_Space;
-   const int16_t ms16_MaximumLength;
-   const int16_t ms16_MaximumLengthMultiplexer;
 };
 
 /* -- Extern Global Variables --------------------------------------------------------------------------------------- */

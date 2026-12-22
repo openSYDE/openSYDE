@@ -173,7 +173,10 @@ void C_SdBueMessageRxTimeoutConfig::InitStaticNames(void) const
    this->mpc_Ui->pc_LabelTimeoutModeDescription->SetToolTipInformation(
       C_GtGetText::h_GetText("Timeout Mode"),
       C_GtGetText::h_GetText("Available modes for receive timeout: "
-                             "\nAuto: Auto calculation of timeout value (3x Cycle Time + 10ms)"
+                             "\nAuto: Auto calculation of timeout value"
+                             "\n   Default: 3x Cycle Time + 10ms"
+                             "\n   J1939 CMDT: (15ms x number of messages used by transport protocol) + 80ms"
+                             "\n   J1939 BAM: Cycle Time + (10ms x number of messages used by transport protocol)"
                              "\nCustom: Manually set timeout value"
                              "\nDisabled: Timeout monitoring deactivated (only with Tx Method: On Event)"));
 

@@ -614,14 +614,7 @@ QVariant C_CamGenTableModel::data(const QModelIndex & orc_Index, const int32_t o
             switch (e_Col) //lint !e788 //not all columns explicitly handled
             {
             case eID:
-               if (pc_Message->GetExtended())
-               {
-                  c_Retval = C_Uti::h_GetValueAsHex(0x1FFFFFFFULL);
-               }
-               else
-               {
-                  c_Retval = C_Uti::h_GetValueAsHex(0x7FFULL);
-               }
+               c_Retval = C_Uti::h_GetValueAsHex(0x1FFFFFFFULL);
                break;
             case eDLC:
                c_Retval = 8;
@@ -781,6 +774,11 @@ bool C_CamGenTableModel::setData(const QModelIndex & orc_Index, const QVariant &
                   Q_EMIT (this->SigUpdateMessageDlc(u32_Index));
                   //lint -e{1793} Qt example
                   Q_EMIT (this->dataChanged(c_Temp, c_Temp, QVector<int32_t>() << os32_Role));
+               }
+
+               if (e_Col == eID)
+               {
+                  m_UpdateExtendedFlag(orc_Index, u32_Index, u32_Value);
                }
             }
          }
@@ -1317,19 +1315,55 @@ void C_CamGenTableModel::m_SpecialXtdFlagSetHandling(const int32_t os32_Row, con
    {
       constexpr C_CamProMessageData::E_GenericUint32DataSelector e_SELECTOR_ID =
          C_CamProMessageData::eGUIDS_ID;
-      constexpr uint32_t u32_NEW_VAL = 0x0UL;
+      constexpr uint32_t u32_NEW_VAL = 0x7FFUL;
       tgl_assert(C_CamProHandler::h_GetInstance()->SetMessageUint32Value(ou32_Index, e_SELECTOR_ID,
                                                                          u32_NEW_VAL) == C_NO_ERR);
       //Message
       Q_EMIT (this->SigReport(stw::opensyde_gui_elements::C_OgeWiCustomMessage::eWARNING,
                               C_GtGetText::h_GetText("Check Message ID"),
                               C_GtGetText::h_GetText(
-                                 "XTD flag is disabled, message ID is invalid and is reset to \"0\"")));
+                                 "XTD flag is disabled, message ID is invalid and is reset to \"0x7FF\"")));
 
       //lint -e{1793} Qt example
       Q_EMIT (this->dataChanged(this->index(os32_Row, s32_Col),
                                 this->index(os32_Row, s32_Col),
                                 QVector<int32_t>() << os32_Role));
+   }
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Update xtd flag set handling
+
+   \param[in]       orc_Index            Index at which the changed to be done
+   \param[in]       ou32_MessageIndex    Message index
+   \param[in]       ou32_MessageId       Message Id
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void C_CamGenTableModel::m_UpdateExtendedFlag(const QModelIndex & orc_Index, const uint32_t ou32_MessageIndex,
+                                              const uint32_t ou32_MessageId)
+{
+   const bool q_Extended = (ou32_MessageId > 0x7FFU);
+
+   tgl_assert(
+      C_CamProHandler::h_GetInstance()->SetMessageBoolValue(
+         ou32_MessageIndex,
+         C_CamProMessageData::eGBODS_EXTENDED,
+         q_Extended) == C_NO_ERR);
+
+   const int32_t s32_XtdColumn =
+      C_CamGenTableModel::h_EnumToColumn(eXTD);
+
+   const QModelIndex c_XtdIndex =
+      orc_Index.sibling(orc_Index.row(), s32_XtdColumn);
+
+   if (c_XtdIndex.isValid() == true)
+   {
+      // lint -e{1793} Qt example
+      Q_EMIT (this->dataChanged(
+                 c_XtdIndex,
+                 c_XtdIndex,
+                 QVector<int32_t>() <<
+                    static_cast<int32_t>(Qt::CheckStateRole)));
    }
 }
 

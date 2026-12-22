@@ -12,6 +12,7 @@
 /* -- Includes ------------------------------------------------------------------------------------------------------ */
 #include "precomp_headers.hpp"
 
+#include <cmath>
 #include <limits>
 #include <QTimer>
 #include <QSpinBox>
@@ -25,9 +26,9 @@
 #include "C_SdBueMessagePropertiesWidget.hpp"
 #include "C_GtGetText.hpp"
 #include "C_OscUtils.hpp"
-#include "C_OscCanUtil.hpp"
 #include "C_PuiSdHandler.hpp"
 #include "TglUtils.hpp"
+#include "C_PuiSdUtil.hpp"
 #include "ui_C_SdBueMessagePropertiesWidget.h"
 #include "C_OgeWiUtil.hpp"
 #include "C_SdUtil.hpp"
@@ -145,7 +146,6 @@ C_SdBueMessagePropertiesWidget::C_SdBueMessagePropertiesWidget(QWidget * const o
    this->mpc_Ui->pc_GroupBoxCriticalMessage->setVisible(false);
 
    //Ui restriction
-   this->mpc_Ui->pc_SpinBoxDlc->SetMaximumCustom(8);
    this->mpc_Ui->pc_SpinBoxLater->SetMinimumCustom(1);
    this->mpc_Ui->pc_SpinBoxLater->SetMaximumCustom(50000);
    this->mpc_Ui->pc_SpinBoxEarly->SetMinimumCustom(1);
@@ -236,6 +236,7 @@ void C_SdBueMessagePropertiesWidget::InitStaticNames(void) const
    this->mpc_Ui->pc_LabelJ1939DestAddr->setText(C_GtGetText::h_GetText("Destination Address:"));
    this->mpc_Ui->pc_LabelJ1939Format->setText(C_GtGetText::h_GetText("Format:"));
    this->mpc_Ui->pc_LabelJ1939EdpDp->setText(C_GtGetText::h_GetText("EDP and DP:"));
+   this->mpc_Ui->pc_LabelJ1939Tp->setText(C_GtGetText::h_GetText("Transport Protocol"));
 
    this->mpc_Ui->pc_TextEditComment->setPlaceholderText(C_GtGetText::h_GetText("Add your comment here ..."));
    pc_LineEdit = new C_OgeLeComboBox(this->mpc_Ui->pc_ComboBoxTransmitterNode);
@@ -329,6 +330,13 @@ void C_SdBueMessagePropertiesWidget::InitStaticNames(void) const
       C_GtGetText::h_GetText("SYNC Number"),
       C_GtGetText::h_GetText(
          "Defined number of PDO SYNC messages necessary for sending the PDO."));
+
+   this->mpc_Ui->pc_LabelJ1939Tp->SetToolTipInformation(
+      C_GtGetText::h_GetText("Transport Protocol"),
+      C_GtGetText::h_GetText(
+         "Only relevant if DLC is greater than 8.\n"
+         "CMDT: when PDU = 1\n"
+         "BAM: when PDU = 2\n"));
 }
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -428,23 +436,30 @@ void C_SdBueMessagePropertiesWidget::m_LoadFromData(void)
          //Dlc
          this->mpc_Ui->pc_SpinBoxDlc->setValue(pc_Message->u16_Dlc);
 
+         this->m_UpdateJ1939TpRelatedInfo();
+
          //Tx method
          this->mpc_Ui->pc_ComboBoxTxMethod->setCurrentIndex(mh_TxMethodToIndex(pc_Message->e_TxMethod));
 
          if (pc_Message->e_TxMethod == C_OscCanMessage::eTX_METHOD_ON_EVENT)
          {
-            this->mpc_Ui->pc_WidgetReceiver->SetRxTimeoutPreconditions(true, true);
+            this->mpc_Ui->pc_WidgetReceiver->SetRxTimeoutPreconditions(true, true,
+                                                                       m_GetCurrentAutoReceiveTimeoutValue());
             // No configurable cycle time
             u32_UsedCylceTime = 0U;
          }
          else
          {
             u32_UsedCylceTime = pc_Message->u32_CycleTimeMs;
-            this->mpc_Ui->pc_WidgetReceiver->SetRxTimeoutPreconditions(false, q_CanOpenActive);
+            this->mpc_Ui->pc_WidgetReceiver->SetRxTimeoutPreconditions(false, q_CanOpenActive,
+                                                                       m_GetCurrentAutoReceiveTimeoutValue());
          }
-         this->mpc_Ui->pc_ComboBoxTxMethod->SetItemState(ms32_TX_TYPE_INDEX_ON_CHANGE,
-                                                         (this->me_ComProtocol != C_OscCanProtocol::eCAN_OPEN) &&
-                                                         (pc_Message->IsMultiplexed() == false));
+         if (this->me_ComProtocol != C_OscCanProtocol::eJ1939)
+         {
+            this->mpc_Ui->pc_ComboBoxTxMethod->SetItemState(ms32_TX_TYPE_INDEX_ON_CHANGE,
+                                                            (this->me_ComProtocol != C_OscCanProtocol::eCAN_OPEN) &&
+                                                            (pc_Message->IsMultiplexed() == false));
+         }
 
          //Cycle time
          this->mq_CoEventTimerDisabled = false;
@@ -469,16 +484,16 @@ void C_SdBueMessagePropertiesWidget::m_LoadFromData(void)
          {
             // In case of PDO SYNC TX method an other base value for the calculation for the automatic timeout mode is
             // necessary
-            this->mpc_Ui->pc_WidgetReceiver->SetLastKnownCycleTimeValue(this->m_GetCoPdoSyncTxMethodCycleEquivalent());
+            m_UpdateWidgetReceiverLastKnownCycleTimeValue(this->m_GetCoPdoSyncTxMethodCycleEquivalent());
          }
          else if (pc_Message->e_TxMethod != C_OscCanMessage::eTX_METHOD_ON_EVENT)
          {
-            this->mpc_Ui->pc_WidgetReceiver->SetLastKnownCycleTimeValue(static_cast<int32_t>(u32_UsedCylceTime));
+            m_UpdateWidgetReceiverLastKnownCycleTimeValue(static_cast<int32_t>(u32_UsedCylceTime));
          }
          else
          {
             // In case of on Event the receive timeout need the default cycle time for correct calculations
-            this->mpc_Ui->pc_WidgetReceiver->SetLastKnownCycleTimeValue(mu32_DEFAULT_CYCLE_TIME);
+            m_UpdateWidgetReceiverLastKnownCycleTimeValue(mu32_DEFAULT_CYCLE_TIME);
          }
 
          //Delay time
@@ -707,7 +722,7 @@ void C_SdBueMessagePropertiesWidget::m_OnTxMethodChange(const int32_t & ors32_St
       q_CycleTimeVisible = true;
 
       //Handle timeout section
-      this->mpc_Ui->pc_WidgetReceiver->SetRxTimeoutPreconditions(false, false);
+      this->mpc_Ui->pc_WidgetReceiver->SetRxTimeoutPreconditions(false, false, m_GetCurrentAutoReceiveTimeoutValue());
       break;
    case ms32_TX_TYPE_INDEX_ON_CHANGE:
    case ms32_TX_TYPE_INDEX_CAN_OPEN_TYPE_254: // CANopen variant have same configuration parameters
@@ -716,23 +731,26 @@ void C_SdBueMessagePropertiesWidget::m_OnTxMethodChange(const int32_t & ors32_St
 
       //Handle timeout section
       this->mpc_Ui->pc_WidgetReceiver->SetRxTimeoutPreconditions(false,
-                                                                 this->me_ComProtocol == C_OscCanProtocol::eCAN_OPEN);
+                                                                 this->me_ComProtocol == C_OscCanProtocol::eCAN_OPEN,
+                                                                 m_GetCurrentAutoReceiveTimeoutValue());
       break;
    case ms32_TX_TYPE_INDEX_CAN_OPEN_TYPE_0: // CANopen variant have same configuration parameters
       //Handle timeout section
       this->mpc_Ui->pc_WidgetReceiver->SetRxTimeoutPreconditions(false,
-                                                                 this->me_ComProtocol == C_OscCanProtocol::eCAN_OPEN);
+                                                                 this->me_ComProtocol == C_OscCanProtocol::eCAN_OPEN,
+                                                                 m_GetCurrentAutoReceiveTimeoutValue());
       break;
    case ms32_TX_TYPE_INDEX_CAN_OPEN_TYPE_1_TO_240: // CANopen variant have same configuration parameters
       q_CoSyncNumberVisible = true;
 
       //Handle timeout section
       this->mpc_Ui->pc_WidgetReceiver->SetRxTimeoutPreconditions(false,
-                                                                 this->me_ComProtocol == C_OscCanProtocol::eCAN_OPEN);
+                                                                 this->me_ComProtocol == C_OscCanProtocol::eCAN_OPEN,
+                                                                 m_GetCurrentAutoReceiveTimeoutValue());
       break;
    default:
       //Handle timeout section
-      this->mpc_Ui->pc_WidgetReceiver->SetRxTimeoutPreconditions(true, true);
+      this->mpc_Ui->pc_WidgetReceiver->SetRxTimeoutPreconditions(true, true, m_GetCurrentAutoReceiveTimeoutValue());
       break;
    }
 
@@ -867,6 +885,7 @@ void C_SdBueMessagePropertiesWidget::m_DelayedNameUpdateTrigger()
 void C_SdBueMessagePropertiesWidget::m_OnIdChanged(void)
 {
    this->m_UpdateJ1939PgInfo();
+   this->m_UpdateJ1939TpRelatedInfo();
    m_OnPropertiesChanged();
    m_CheckMessageId();
    QTimer::singleShot(0, this, &C_SdBueMessagePropertiesWidget::m_DelayedNameUpdateTrigger);
@@ -973,6 +992,7 @@ void C_SdBueMessagePropertiesWidget::m_OnDlcChanged(void)
 {
    if (this->mq_IdIsValid)
    {
+      this->m_UpdateJ1939TpRelatedInfo();
       m_OnPropertiesChanged();
       Q_EMIT this->SigMessageDlcChanged(this->mc_MessageId);
       Q_EMIT this->SigRecheckError();
@@ -986,17 +1006,7 @@ void C_SdBueMessagePropertiesWidget::m_OnDlcChanged(void)
 void C_SdBueMessagePropertiesWidget::m_OnCycleTimeChanged(void)
 {
    m_OnPropertiesChanged();
-
-   if (this->mpc_Ui->pc_ComboBoxTxMethod->currentIndex() != ms32_TX_TYPE_INDEX_SPONTANEOUS)
-   {
-      // Only in case of Tx Method on Event the SpinBox value is not usable for sure
-      this->mpc_Ui->pc_WidgetReceiver->SetLastKnownCycleTimeValue(
-         static_cast<uint32_t>(this->mpc_Ui->pc_SpinBoxCycleTime->value()));
-   }
-   else
-   {
-      this->mpc_Ui->pc_WidgetReceiver->SetLastKnownCycleTimeValue(mu32_DEFAULT_CYCLE_TIME);
-   }
+   m_UpdateReceiverLastKnownCycleTimeValue();
 }
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -1031,7 +1041,7 @@ void C_SdBueMessagePropertiesWidget::m_OnCoPdoSyncNumberChanged(void)
    m_OnPropertiesChanged();
 
    // The automatic timeout base must be updated
-   this->mpc_Ui->pc_WidgetReceiver->SetLastKnownCycleTimeValue(this->m_GetCoPdoSyncTxMethodCycleEquivalent());
+   m_UpdateWidgetReceiverLastKnownCycleTimeValue(this->m_GetCoPdoSyncTxMethodCycleEquivalent());
 
    m_CheckTxMethod();
    Q_EMIT this->SigRecheckError();
@@ -1111,16 +1121,21 @@ void C_SdBueMessagePropertiesWidget::m_OnPropertiesChanged(void)
                   // In case of change from on event with no valid cycle times, set cycle time values to default
                   this->mpc_Ui->pc_SpinBoxCycleTime->setValue(mu32_DEFAULT_CYCLE_TIME);
                   this->mpc_Ui->pc_SpinBoxLater->setValue(mu32_DEFAULT_CYCLE_TIME);
-                  this->mpc_Ui->pc_WidgetReceiver->SetLastKnownCycleTimeValue(
-                     static_cast<int32_t>(mu32_DEFAULT_CYCLE_TIME));
+                  if (this->me_ComProtocol == C_OscCanProtocol::eJ1939)
+                  {
+                     this->m_UpdateReceiverLastKnownCycleTimeValue();
+                  }
+                  else
+                  {
+                     m_UpdateWidgetReceiverLastKnownCycleTimeValue(static_cast<int32_t>(mu32_DEFAULT_CYCLE_TIME));
+                  }
                }
                else if (e_CurrentTxMethod == C_OscCanMessage::eTX_METHOD_ON_EVENT)
                {
                   // In case of change to on event with no valid cycle times, set cycle time values to 0
                   this->mpc_Ui->pc_SpinBoxCycleTime->setValue(0);
                   this->mpc_Ui->pc_SpinBoxLater->setValue(0);
-                  this->mpc_Ui->pc_WidgetReceiver->SetLastKnownCycleTimeValue(
-                     static_cast<int32_t>(mu32_DEFAULT_CYCLE_TIME));
+                  m_UpdateWidgetReceiverLastKnownCycleTimeValue(static_cast<int32_t>(mu32_DEFAULT_CYCLE_TIME));
                }
                else
                {
@@ -1132,12 +1147,11 @@ void C_SdBueMessagePropertiesWidget::m_OnPropertiesChanged(void)
                   if ((e_CurrentTxMethod == C_OscCanMessage::eTX_METHOD_CAN_OPEN_TYPE_0) ||
                       (e_CurrentTxMethod == C_OscCanMessage::eTX_METHOD_CAN_OPEN_TYPE_1_TO_240))
                   {
-                     this->mpc_Ui->pc_WidgetReceiver->SetLastKnownCycleTimeValue(
-                        this->m_GetCoPdoSyncTxMethodCycleEquivalent());
+                     m_UpdateWidgetReceiverLastKnownCycleTimeValue(this->m_GetCoPdoSyncTxMethodCycleEquivalent());
                   }
                   else
                   {
-                     this->mpc_Ui->pc_WidgetReceiver->SetLastKnownCycleTimeValue(
+                     m_UpdateWidgetReceiverLastKnownCycleTimeValue(
                         static_cast<uint32_t>(this->mpc_Ui->pc_SpinBoxLater->value()));
                   }
                }
@@ -1248,7 +1262,7 @@ void C_SdBueMessagePropertiesWidget::m_OnDirectionChanged(void)
                   const uint32_t u32_OhterDatapoolIndex = this->mc_NodeDatapoolIndexes[u32_Counter];
                   if (this->mc_MessageId.u32_DatapoolIndex != u32_OhterDatapoolIndex)
                   {
-                     const uint32_t u32_DefaultReceiveTimeoutValue = this->m_GetDefaultTimeout();
+                     const uint32_t u32_DefaultReceiveTimeoutValue = this->m_GetCurrentAutoReceiveTimeoutValue();
                      tgl_assert(this->mpc_MessageSyncManager->AddCanMessageRx(this->mc_MessageId,
                                                                               this->mu32_NodeIndex,
                                                                               this->mu32_InterfaceIndex,
@@ -1440,7 +1454,7 @@ void C_SdBueMessagePropertiesWidget::m_OnRxChanged(const uint32_t ou32_NodeIndex
          {
             if (oq_Checked == true)
             {
-               const uint32_t u32_DefaultReceiveTimeoutValue = this->m_GetDefaultTimeout();
+               const uint32_t u32_DefaultReceiveTimeoutValue = this->m_GetCurrentAutoReceiveTimeoutValue();
                tgl_assert(this->mpc_MessageSyncManager->AddCanMessageRx(this->mc_MessageId, ou32_NodeIndex,
                                                                         ou32_InterfaceIndex,
                                                                         ou32_DatapoolIndex) == C_NO_ERR);
@@ -1980,7 +1994,7 @@ void C_SdBueMessagePropertiesWidget::m_UpdateRxAfterTxSelection(
             {
                //Add default
                c_ReceiveTimeoutModes.push_back(C_PuiSdNodeCanMessage::eRX_TIMEOUT_MODE_AUTO);
-               c_ReceiveTimeoutValues.push_back(this->m_GetDefaultTimeout());
+               c_ReceiveTimeoutValues.push_back(this->m_GetCurrentAutoReceiveTimeoutValue());
             }
          }
       }
@@ -2065,7 +2079,8 @@ void C_SdBueMessagePropertiesWidget::m_UpdateRxAfterTxSelection(
                                                    c_RxInterfaceIndexes,
                                                    c_RxDatapoolIndexes,
                                                    c_RxReceiveTimeoutModes, c_RxReceiveTimeoutValues,
-                                                   q_CanOpenActive, c_TooltipText);
+                                                   q_CanOpenActive, c_TooltipText,
+                                                   m_GetCurrentAutoReceiveTimeoutValue());
 
          q_TxSelected = true;
       }
@@ -2120,7 +2135,8 @@ void C_SdBueMessagePropertiesWidget::m_UpdateRxAfterTxSelection(
                                                    this->mc_BusInterfaceIndexes,
                                                    this->mc_BusDatapoolIndexes,
                                                    c_ReceiveTimeoutModes, c_ReceiveTimeoutValues,
-                                                   q_CanOpenActive, c_TooltipText);
+                                                   q_CanOpenActive, c_TooltipText,
+                                                   m_GetCurrentAutoReceiveTimeoutValue());
       }
    }
 
@@ -2434,7 +2450,7 @@ void C_SdBueMessagePropertiesWidget::m_NodeModeDirectionChanged(const bool oq_Di
                   {
                      //Add default
                      c_ReceiveTimeoutModes.push_back(C_PuiSdNodeCanMessage::eRX_TIMEOUT_MODE_AUTO);
-                     c_ReceiveTimeoutValues.push_back(this->m_GetDefaultTimeout());
+                     c_ReceiveTimeoutValues.push_back(this->m_GetCurrentAutoReceiveTimeoutValue());
                   }
                }
 
@@ -2442,7 +2458,7 @@ void C_SdBueMessagePropertiesWidget::m_NodeModeDirectionChanged(const bool oq_Di
                                                          c_InterfaceIndexes,
                                                          this->mc_NodeDatapoolIndexes,
                                                          c_ReceiveTimeoutModes, c_ReceiveTimeoutValues, false,
-                                                         QString());
+                                                         QString(), m_GetCurrentAutoReceiveTimeoutValue());
 
                this->mpc_Ui->pc_WidgetReceiver->SetModeSingleNode(true);
 
@@ -2546,32 +2562,6 @@ void C_SdBueMessagePropertiesWidget::m_NodeModeTransmitDatapoolChanged(void)
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-/*! \brief   Returns the default timeout value
-
-   \return
-   Default timeout value
-*/
-//----------------------------------------------------------------------------------------------------------------------
-uint32_t C_SdBueMessagePropertiesWidget::m_GetDefaultTimeout(void) const
-{
-   uint32_t u32_Return;
-
-   if (this->mpc_Ui->pc_ComboBoxTxMethod->currentIndex() != ms32_TX_TYPE_INDEX_SPONTANEOUS)
-   {
-      // Only in case of Tx Method on Event the SpinBox value is not usable for sure
-      u32_Return = static_cast<uint32_t>(this->mpc_Ui->pc_SpinBoxCycleTime->value());
-   }
-   else
-   {
-      u32_Return = mu32_DEFAULT_CYCLE_TIME;
-   }
-
-   u32_Return = (u32_Return * 3UL) + 10UL;
-
-   return u32_Return;
-}
-
-//----------------------------------------------------------------------------------------------------------------------
 /*! \brief   Returns the cycle time base for  automatic timeout value in case of CANopen PDO SYNC TX method
 
    \return
@@ -2625,7 +2615,8 @@ void C_SdBueMessagePropertiesWidget::m_OnEditJ1939PgPropertiesClicked(void)
 {
    const QPointer<C_OgePopUpDialog> c_PopUp = new C_OgePopUpDialog(this, this);
    C_SdBueJ1939PgPropertiesDialog * const pc_AddDialog = new C_SdBueJ1939PgPropertiesDialog(
-      this->mpc_Ui->pc_SpinBoxId->value(), *c_PopUp, this->mpc_Ui->pc_LineEditName->text());
+      this->mpc_Ui->pc_SpinBoxId->value(),
+      static_cast<uint16_t>(this->mpc_Ui->pc_SpinBoxDlc->value()), *c_PopUp, this->mpc_Ui->pc_LineEditName->text());
 
    //Resize
    const QSize c_SIZE(600, 456);
@@ -2640,6 +2631,7 @@ void C_SdBueMessagePropertiesWidget::m_OnEditJ1939PgPropertiesClicked(void)
       this->mpc_Ui->pc_SpinBoxId->setValue(pc_AddDialog->GetNewCanId());
       this->mpc_Ui->pc_SpinBoxId->textFromValue(this->mpc_Ui->pc_SpinBoxId->value());
       this->m_UpdateJ1939PgInfo();
+      this->m_UpdateJ1939TpRelatedInfo();
    }
 
    if (c_PopUp != NULL)
@@ -2658,9 +2650,10 @@ void C_SdBueMessagePropertiesWidget::m_UpdateJ1939PgInfo(void)
    if (this->me_ComProtocol == C_OscCanProtocol::eJ1939)
    {
       const uint32_t u32_Id = static_cast<uint32_t>(this->mpc_Ui->pc_SpinBoxId->value());
+      const uint16_t u16_Dlc = static_cast<uint16_t>(this->mpc_Ui->pc_SpinBoxDlc->value());
       C_OscCanUtilJ1939PgInfo c_PgInfo;
 
-      C_OscCanUtil::h_GetJ1939PgInfoFromCanId(u32_Id, c_PgInfo);
+      C_OscCanUtil::h_GetJ1939PgInfoFromCanIdAndDlc(u32_Id, u16_Dlc, c_PgInfo);
 
       const uint32_t u32_VisiblePgn = C_OscCanUtil::h_GetVisiblePgn(c_PgInfo.u32_Pgn);
 
@@ -2699,6 +2692,224 @@ void C_SdBueMessagePropertiesWidget::m_UpdateJ1939PgInfo(void)
          this->mpc_Ui->pc_LabelJ1939EdpDpValue->setText(C_GtGetText::h_GetText("11 (ISO 11992-4)"));
       }
    }
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Update J1939 TP related info
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void C_SdBueMessagePropertiesWidget::m_UpdateJ1939TpRelatedInfo()
+{
+   const C_OscCanUtilJ1939PgInfo::E_J1939TransportProtocol e_TransportProtocol = m_GetCurrentJ1939TransportProtocol();
+
+   if (this->me_ComProtocol == C_OscCanProtocol::eJ1939)
+   {
+      m_UpdateJ1939TpLabel(e_TransportProtocol);
+   }
+   m_UpdateJ1939TxMethodWithTp(e_TransportProtocol);
+   m_UpdateMinimumCycleTimeWithTp(e_TransportProtocol);
+   m_UpdateReceiverLastKnownCycleTimeValue();
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Get current j1939 transport protocol
+
+   \return
+   Current j1939 transport protocol
+*/
+//----------------------------------------------------------------------------------------------------------------------
+C_OscCanUtilJ1939PgInfo::E_J1939TransportProtocol C_SdBueMessagePropertiesWidget::m_GetCurrentJ1939TransportProtocol(
+   void) const
+{
+   C_OscCanUtilJ1939PgInfo::E_J1939TransportProtocol e_TransportProtocol = C_OscCanUtilJ1939PgInfo::eJTP_NONE;
+
+   if (this->me_ComProtocol == C_OscCanProtocol::eJ1939)
+   {
+      C_OscCanUtilJ1939PgInfo c_PgInfo;
+      const uint32_t u32_Id = static_cast<uint32_t>(this->mpc_Ui->pc_SpinBoxId->value());
+      const uint16_t u16_Dlc = static_cast<uint16_t>(this->mpc_Ui->pc_SpinBoxDlc->value());
+      C_OscCanUtil::h_GetJ1939PgInfoFromCanIdAndDlc(u32_Id, u16_Dlc, c_PgInfo);
+      e_TransportProtocol = c_PgInfo.e_TransportProtocol;
+   }
+   return e_TransportProtocol;
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Update J1939 TP label
+
+   \param[in]  oe_J1939TransportProtocol  J1939 transport protocol
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void C_SdBueMessagePropertiesWidget::m_UpdateJ1939TpLabel(
+   const C_OscCanUtilJ1939PgInfo::E_J1939TransportProtocol oe_J1939TransportProtocol)
+{
+   if (this->me_ComProtocol == C_OscCanProtocol::eJ1939)
+   {
+      QString c_Text;
+      switch (oe_J1939TransportProtocol)
+      {
+      case C_OscCanUtilJ1939PgInfo::eJTP_BAM:
+         c_Text = C_GtGetText::h_GetText("BAM (PDU 2)");
+         break;
+      case C_OscCanUtilJ1939PgInfo::eJTP_CMDT:
+         c_Text = C_GtGetText::h_GetText("CMDT (PDU 1)");
+         break;
+      case C_OscCanUtilJ1939PgInfo::eJTP_NONE:
+      default:
+         c_Text = C_GtGetText::h_GetText("-");
+         break;
+      }
+      this->mpc_Ui->pc_LabelJ1939TpValue->setText(c_Text);
+   }
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Update J1939 TX method with TP
+
+   \param[in]  oe_J1939TransportProtocol  J1939 transport protocol
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void C_SdBueMessagePropertiesWidget::m_UpdateJ1939TxMethodWithTp(
+   const C_OscCanUtilJ1939PgInfo::E_J1939TransportProtocol oe_J1939TransportProtocol)
+{
+   bool q_ComboBoxCyclicEnabled;
+   bool q_ComboBoxOnChangeEnabled;
+
+   C_SdUtil::h_GetTxMethodEnabledStateByJ1939TransportProtocol(this->me_ComProtocol, oe_J1939TransportProtocol,
+                                                               q_ComboBoxCyclicEnabled,
+                                                               q_ComboBoxOnChangeEnabled);
+
+   this->mpc_Ui->pc_ComboBoxTxMethod->SetItemState(ms32_TX_TYPE_INDEX_CYCLIC, q_ComboBoxCyclicEnabled);
+   this->mpc_Ui->pc_ComboBoxTxMethod->SetItemState(ms32_TX_TYPE_INDEX_ON_CHANGE, q_ComboBoxOnChangeEnabled);
+   if (this->mpc_Ui->pc_ComboBoxTxMethod->GetItemState(this->mpc_Ui->pc_ComboBoxTxMethod->currentIndex()) == false)
+   {
+      for (int32_t s32_It = 0; s32_It < this->mpc_Ui->pc_ComboBoxTxMethod->count(); ++s32_It)
+      {
+         if (this->mpc_Ui->pc_ComboBoxTxMethod->GetItemState(s32_It))
+         {
+            this->mpc_Ui->pc_ComboBoxTxMethod->setCurrentIndex(s32_It);
+         }
+      }
+   }
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Update minimum cycle time with TP
+
+   \param[in]  oe_J1939TransportProtocol  J1939 transport protocol
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void C_SdBueMessagePropertiesWidget::m_UpdateMinimumCycleTimeWithTp(
+   const C_OscCanUtilJ1939PgInfo::E_J1939TransportProtocol oe_J1939TransportProtocol)
+{
+   if (this->me_ComProtocol == C_OscCanProtocol::eJ1939)
+   {
+      const int32_t s32_NumMessagesTp = m_GetCurrentNumberOfMessagesInTransportProtocol();
+
+      switch (oe_J1939TransportProtocol)
+      {
+      case C_OscCanUtilJ1939PgInfo::eJTP_BAM:
+         this->mpc_Ui->pc_SpinBoxCycleTime->SetMinimumCustom((s32_NumMessagesTp + 1) * 50);
+         break;
+      case C_OscCanUtilJ1939PgInfo::eJTP_CMDT:
+         this->mpc_Ui->pc_SpinBoxCycleTime->SetMinimumCustom((s32_NumMessagesTp * 5) + 30);
+         break;
+      case C_OscCanUtilJ1939PgInfo::eJTP_NONE:
+      default:
+         this->mpc_Ui->pc_SpinBoxCycleTime->SetMinimumCustom(1);
+         break;
+      }
+   }
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Get current number of messages in transport protocol
+
+   \return
+   Current number of messages in transport protocol
+*/
+//----------------------------------------------------------------------------------------------------------------------
+uint32_t C_SdBueMessagePropertiesWidget::m_GetCurrentNumberOfMessagesInTransportProtocol(void) const
+{
+   const uint16_t u16_Dlc = static_cast<uint16_t>(this->mpc_Ui->pc_SpinBoxDlc->value());
+
+   return C_PuiSdUtil::h_GetNumberOfMessagesInTransportProtocol(u16_Dlc);
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Update widget receiver last known cycle time value
+
+   \param[in]  ou32_CycleTimeValue  Cycle time value
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void C_SdBueMessagePropertiesWidget::m_UpdateWidgetReceiverLastKnownCycleTimeValue(const uint32_t ou32_CycleTimeValue)
+{
+   const uint32_t u32_AutoReceiveTimeoutValue = m_GetAutoReceiveTimeoutValueFromCycleTimeValue(ou32_CycleTimeValue);
+
+   this->mpc_Ui->pc_WidgetReceiver->SetLastKnownCycleTimeValue(ou32_CycleTimeValue, u32_AutoReceiveTimeoutValue);
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Get current auto receive timeout value
+
+   \return
+   Current auto receive timeout value
+*/
+//----------------------------------------------------------------------------------------------------------------------
+uint32_t C_SdBueMessagePropertiesWidget::m_GetCurrentAutoReceiveTimeoutValue(void) const
+{
+   return m_GetAutoReceiveTimeoutValueFromCycleTimeValue(m_GetCurrentCycleTimeValue());
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Get current cycle time value
+
+   \return
+   Current cycle time value
+*/
+//----------------------------------------------------------------------------------------------------------------------
+uint32_t C_SdBueMessagePropertiesWidget::m_GetCurrentCycleTimeValue(void) const
+{
+   uint32_t u32_CycleTimeValue;
+
+   if (this->mpc_Ui->pc_ComboBoxTxMethod->currentIndex() != ms32_TX_TYPE_INDEX_SPONTANEOUS)
+   {
+      // Only in case of Tx Method on Event the SpinBox value is not usable for sure
+      u32_CycleTimeValue = static_cast<uint32_t>(this->mpc_Ui->pc_SpinBoxCycleTime->value());
+   }
+   else
+   {
+      u32_CycleTimeValue = mu32_DEFAULT_CYCLE_TIME;
+   }
+   return u32_CycleTimeValue;
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Update receiver last known cycle time value
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void C_SdBueMessagePropertiesWidget::m_UpdateReceiverLastKnownCycleTimeValue()
+{
+   m_UpdateWidgetReceiverLastKnownCycleTimeValue(m_GetCurrentCycleTimeValue());
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Get auto receive timeout value from cycle time value
+
+   \param[in]  ou32_CycleTimeValue  Cycle time value
+
+   \return
+   Auto receive timeout value from cycle time value
+*/
+//----------------------------------------------------------------------------------------------------------------------
+uint32_t C_SdBueMessagePropertiesWidget::m_GetAutoReceiveTimeoutValueFromCycleTimeValue(
+   const uint32_t ou32_CycleTimeValue) const
+{
+   const uint16_t u16_Dlc = static_cast<uint16_t>(this->mpc_Ui->pc_SpinBoxDlc->value());
+   const uint32_t u32_Id = static_cast<uint32_t>(this->mpc_Ui->pc_SpinBoxId->value());
+
+   return C_PuiSdUtil::h_GetMessageAutoTimeoutTimeForAllProtocols(ou32_CycleTimeValue, u32_Id, u16_Dlc,
+                                                                  this->me_ComProtocol);
 }
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -2813,6 +3024,7 @@ void C_SdBueMessagePropertiesWidget::SetComProtocol(const C_OscCanProtocol::E_Ty
    this->mpc_Ui->pc_ComboBoxTxMethod->SetItemVisible(ms32_TX_TYPE_INDEX_CYCLIC, !q_CanOpenActive);
    this->mpc_Ui->pc_ComboBoxTxMethod->SetItemVisible(ms32_TX_TYPE_INDEX_ON_CHANGE, !q_CanOpenActive);
    this->mpc_Ui->pc_ComboBoxTxMethod->SetItemVisible(ms32_TX_TYPE_INDEX_SPONTANEOUS, !q_CanOpenActive);
+
    this->mpc_Ui->pc_ComboBoxTxMethod->SetItemVisible(ms32_TX_TYPE_INDEX_CAN_OPEN_TYPE_0, q_CanOpenActive);
    this->mpc_Ui->pc_ComboBoxTxMethod->SetItemVisible(ms32_TX_TYPE_INDEX_CAN_OPEN_TYPE_1_TO_240, q_CanOpenActive);
    this->mpc_Ui->pc_ComboBoxTxMethod->SetItemVisible(ms32_TX_TYPE_INDEX_CAN_OPEN_TYPE_254, q_CanOpenActive);
@@ -2820,6 +3032,8 @@ void C_SdBueMessagePropertiesWidget::SetComProtocol(const C_OscCanProtocol::E_Ty
 
    this->mpc_Ui->pc_PushButtonJ1939OpenDialog->setVisible(q_J1939Active);
    this->mpc_Ui->pc_FrameJ1939PgInfo->setVisible(q_J1939Active);
+   this->mpc_Ui->pc_LabelJ1939Tp->setVisible(q_J1939Active);
+   this->mpc_Ui->pc_LabelJ1939TpValue->setVisible(q_J1939Active);
    // Resetting the mode in case of a protocol change in any case
    this->mpc_Ui->pc_WidgetReceiver->SetExclusiveMode(false);
 
@@ -2927,6 +3141,8 @@ void C_SdBueMessagePropertiesWidget::SetComProtocol(const C_OscCanProtocol::E_Ty
 
       //Dlc
       this->mpc_Ui->pc_SpinBoxDlc->setEnabled(false);
+      this->mpc_Ui->pc_SpinBoxDlc->SetMinimumCustom(8);
+      this->mpc_Ui->pc_SpinBoxDlc->SetMaximumCustom(8);
       this->mpc_Ui->pc_SpinBoxDlc->setValue(8);
 
       //Tx method
@@ -2941,6 +3157,8 @@ void C_SdBueMessagePropertiesWidget::SetComProtocol(const C_OscCanProtocol::E_Ty
 
       //Dlc
       this->mpc_Ui->pc_SpinBoxDlc->setEnabled(true);
+      this->mpc_Ui->pc_SpinBoxDlc->SetMinimumCustom(0);
+      this->mpc_Ui->pc_SpinBoxDlc->SetMaximumCustom(8);
 
       //Tx method
       this->mpc_Ui->pc_ComboBoxTxMethod->setEnabled(false);
@@ -2962,6 +3180,8 @@ void C_SdBueMessagePropertiesWidget::SetComProtocol(const C_OscCanProtocol::E_Ty
 
       //Dlc
       this->mpc_Ui->pc_SpinBoxDlc->setEnabled(false);
+      this->mpc_Ui->pc_SpinBoxDlc->SetMinimumCustom(0);
+      this->mpc_Ui->pc_SpinBoxDlc->SetMaximumCustom(8);
 
       //Tx method
       this->mpc_Ui->pc_ComboBoxTxMethod->setEnabled(true);
@@ -2974,8 +3194,9 @@ void C_SdBueMessagePropertiesWidget::SetComProtocol(const C_OscCanProtocol::E_Ty
       this->mpc_Ui->pc_CheckBoxExtendedType->setChecked(true);
 
       //Dlc
-      this->mpc_Ui->pc_SpinBoxDlc->setEnabled(false);
-      this->mpc_Ui->pc_SpinBoxDlc->setValue(8);
+      this->mpc_Ui->pc_SpinBoxDlc->setEnabled(true);
+      this->mpc_Ui->pc_SpinBoxDlc->SetMinimumCustom(8);
+      this->mpc_Ui->pc_SpinBoxDlc->SetMaximumCustom(1785);
 
       //Tx method
       this->mpc_Ui->pc_ComboBoxTxMethod->setEnabled(true);
@@ -2990,6 +3211,8 @@ void C_SdBueMessagePropertiesWidget::SetComProtocol(const C_OscCanProtocol::E_Ty
 
       //Dlc
       this->mpc_Ui->pc_SpinBoxDlc->setEnabled(true);
+      this->mpc_Ui->pc_SpinBoxDlc->SetMinimumCustom(0);
+      this->mpc_Ui->pc_SpinBoxDlc->SetMaximumCustom(8);
 
       //Tx method
       this->mpc_Ui->pc_ComboBoxTxMethod->setEnabled(true);

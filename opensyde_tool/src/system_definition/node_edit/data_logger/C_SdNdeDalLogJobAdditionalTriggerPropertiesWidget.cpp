@@ -150,9 +150,7 @@ void C_SdNdeDalLogJobAdditionalTriggerPropertiesWidget::InitStaticNames() const
                                                           C_GtGetText::h_GetText(
                                                              "Threshold for configured data element to reach to trigger logging"));
 
-   this->mpc_Ui->pc_LabelExpertView->SetForegroundColor(4);
-   this->mpc_Ui->pc_LabelExpertView->SetFontPixel(12, false, false);
-   this->mpc_Ui->pc_LabelExpertView->setText(C_GtGetText::h_GetText("Expert View"));
+   this->mpc_Ui->pc_ChkBoxExpertView->setText(C_GtGetText::h_GetText("Expert View"));
    this->mpc_Ui->pc_LabelCondition->setText(C_GtGetText::h_GetText("Condition"));
    this->mpc_Ui->pc_PubEdit->setText(C_GtGetText::h_GetText("Edit"));
    this->mpc_Ui->pc_PushButtonDataElement->setText("");
@@ -187,7 +185,6 @@ void C_SdNdeDalLogJobAdditionalTriggerPropertiesWidget::SetNodeDataLoggerJob(con
          if (rc_Expert.q_Enable == true)
          {
             this->me_ConnectState = eCS_CONNECTED;
-            this->mpc_Ui->pc_PbExpertView->SetSvg("://images/ToggleOnMsgTransmission.svg");
             if ((rc_Expert.c_TriggerConfiguration.IsEmpty() == true) || (rc_Expert.c_TriggerConfiguration == " "))
             {
                this->mpc_Ui->pc_LabelConditionExp->setText("Empty condition");
@@ -202,13 +199,12 @@ void C_SdNdeDalLogJobAdditionalTriggerPropertiesWidget::SetNodeDataLoggerJob(con
          else
          {
             this->me_ConnectState = eCS_DISCONNECTED;
-            this->mpc_Ui->pc_PbExpertView->SetSvg("://images/ToggleOffMsgTransmission.svg");
             this->mpc_Ui->pc_WidgetCondition->setVisible(false);
             this->mpc_Ui->pc_DataWidget->setVisible(true);
          }
       }
    }
-   this->mpc_Ui->pc_PbExpertView->update();
+   this->mpc_Ui->pc_ChkBoxExpertView->update();
    this->Reload();
 }
 
@@ -229,6 +225,8 @@ void C_SdNdeDalLogJobAdditionalTriggerPropertiesWidget::Reload()
       //Set content first
       this->mpc_Ui->pc_ChkBoxAdditionalTrigger->setChecked(
          pc_DataLoggerJob->c_Properties.c_AdditionalTriggerProperties.q_Enable);
+      this->mpc_Ui->pc_ChkBoxExpertView->setChecked(
+         pc_DataLoggerJob->c_Properties.c_AdditionalTriggerProperties.c_ExpertMode.q_Enable);
       m_InitDataElement(pc_DataLoggerJob->c_Properties.c_AdditionalTriggerProperties.c_ElementId);
       m_SetOperation(pc_DataLoggerJob->c_Properties.c_AdditionalTriggerProperties.c_Operation.c_str());
       m_InitThreshold(pc_DataLoggerJob->c_Properties.c_AdditionalTriggerProperties.c_ElementId,
@@ -589,7 +587,7 @@ void C_SdNdeDalLogJobAdditionalTriggerPropertiesWidget::m_DisconnectChangeTrigge
               this, &C_SdNdeDalLogJobAdditionalTriggerPropertiesWidget::Save);
    disconnect(this->mpc_Ui->pc_LineEditThreshold, &QLineEdit::textChanged,
               this, &C_SdNdeDalLogJobAdditionalTriggerPropertiesWidget::Save);
-   disconnect(this->mpc_Ui->pc_PbExpertView, &QPushButton::clicked, this,
+   disconnect(this->mpc_Ui->pc_ChkBoxExpertView, &C_OgeChxProperties::toggled, this,
               &C_SdNdeDalLogJobAdditionalTriggerPropertiesWidget::m_ToggleExpertView);
    disconnect(this->mpc_Ui->pc_PubEdit, &QPushButton::clicked, this,
               &C_SdNdeDalLogJobAdditionalTriggerPropertiesWidget::m_OnEditClicked);
@@ -612,7 +610,7 @@ void C_SdNdeDalLogJobAdditionalTriggerPropertiesWidget::m_ReconnectChangeTrigger
            this, &C_SdNdeDalLogJobAdditionalTriggerPropertiesWidget::Save);
    connect(this->mpc_Ui->pc_LineEditThreshold, &QLineEdit::textChanged,
            this, &C_SdNdeDalLogJobAdditionalTriggerPropertiesWidget::Save);
-   connect(this->mpc_Ui->pc_PbExpertView, &QPushButton::clicked, this,
+   connect(this->mpc_Ui->pc_ChkBoxExpertView, &C_OgeChxProperties::toggled, this,
            &C_SdNdeDalLogJobAdditionalTriggerPropertiesWidget::m_ToggleExpertView);
    connect(this->mpc_Ui->pc_PubEdit, &QPushButton::clicked, this,
            &C_SdNdeDalLogJobAdditionalTriggerPropertiesWidget::m_OnEditClicked);
@@ -767,7 +765,6 @@ void C_SdNdeDalLogJobAdditionalTriggerPropertiesWidget::m_ToggleExpertView()
    if (this->me_ConnectState == eCS_DISCONNECTED)
    {
       this->me_ConnectState = eCS_CONNECTED;
-      this->mpc_Ui->pc_PbExpertView->SetSvg("://images/ToggleOnMsgTransmission.svg");
 
       // copy simple condition to expert condition
       m_ApplyTriggerConditionToExpertView();
@@ -821,18 +818,35 @@ void C_SdNdeDalLogJobAdditionalTriggerPropertiesWidget::m_ToggleExpertView()
 
                q_ToggleView = true;
             }
+            else if (e_ReturnMessageBox == C_OgeWiCustomMessage::eNO)
+            {
+               this->m_DisconnectChangeTriggers();
+               this->mpc_Ui->pc_ChkBoxExpertView->setChecked(true);
+               this->m_ReconnectChangeTriggers();
+               q_ToggleView = false;
+            }
+            else
+            {
+               // Keep the current view for any unsupported message-box result.
+               q_ToggleView = false;
+            }
          }
 
          if (q_ToggleView == true)
          {
             this->me_ConnectState = eCS_DISCONNECTED;
-            this->mpc_Ui->pc_PbExpertView->SetSvg("://images/ToggleOffMsgTransmission.svg");
             this->mpc_Ui->pc_WidgetCondition->setVisible(false);
             this->mpc_Ui->pc_DataWidget->setVisible(true);
          }
+         else
+         {
+            this->me_ConnectState = eCS_CONNECTED;
+            this->mpc_Ui->pc_WidgetCondition->setVisible(true);
+            this->mpc_Ui->pc_DataWidget->setVisible(false);
+         }
       }
    }
-   this->mpc_Ui->pc_PbExpertView->update();
+   this->mpc_Ui->pc_ChkBoxExpertView->update();
    this->Save();
 }
 //----------------------------------------------------------------------------------------------------------------------

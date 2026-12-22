@@ -49,8 +49,11 @@ private:
                               std::string * const opc_ErrorDetails);
    static bool mh_CheckTokens(const uint32_t ou32_NodeIndex, const std::vector<data::monitor::Token> & orc_Tokens,
                               std::string * const opc_ErrorDetails);
+   static std::vector<std::string> mh_GetComponentsWithoutMultiCpu(
+      const std::vector<std::string> & orc_ChannelComponents, std::string & orc_MultiCpuInfo);
    static bool mh_CheckChannel(const uint32_t ou32_NodeIndex, const std::vector<std::string> & orc_ChannelComponents,
                                std::string * const opc_ErrorDetails);
+   static bool mh_CompareNodeName(const stw::scl::C_SclString & orc_NodeName, const std::string & orc_NameComponent);
    static bool mh_CheckChannelDatapool(const stw::opensyde_core::C_OscNode & orc_Node,
                                        const std::vector<std::string> & orc_ChannelComponents,
                                        std::string * const opc_ErrorDetails,

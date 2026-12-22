@@ -17,6 +17,7 @@
 #include "C_PuiBsElements.hpp"
 #include "C_PuiSdTextElementBus.hpp"
 #include "C_OscSystemDefinition.hpp"
+#include "C_OscSystemLoadErrorInfo.hpp"
 #include "C_PuiSdSharedDatapools.hpp"
 #include "C_SdTopologyDataSnapshot.hpp"
 #include "C_PuiSdLastKnownHalElementId.hpp"
@@ -37,7 +38,7 @@ class C_PuiSdHandlerData :
 
 public:
    int32_t LoadFromFile(const stw::scl::C_SclString & orc_Path, uint16_t * const opu16_FileVersion,
-                        std::vector<stw::scl::C_SclString> * const opc_ErrorDetailsMissingDevices);
+                        stw::opensyde_core::C_OscSystemLoadErrorInfo * const opc_ErrorInfo);
    int32_t SaveToFile(const stw::scl::C_SclString & orc_Path, const bool oq_UseDeprecatedFileFormatV2,
                       const bool oq_UpdateInternalState = true);
    bool HasHashChanged(void) const;

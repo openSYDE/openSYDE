@@ -12,11 +12,13 @@
 /* -- Includes ------------------------------------------------------------------------------------------------------ */
 #include "TglUtils.hpp"
 
+#include "C_Uti.hpp"
 #include "TglUtils.hpp"
 #include "constants.hpp"
 #include "C_GtGetText.hpp"
 #include "C_PuiSdHandler.hpp"
 #include "C_PuiSdUtil.hpp"
+#include "C_OscLoggingHandler.hpp"
 #include "C_OgeWiCustomMessage.hpp"
 
 #include "C_SyvUpNodePropertiesDialog.hpp"
@@ -373,6 +375,7 @@ void C_SyvUpNodePropertiesDialog::mh_InitDataBlockTableForNode(const C_GiSvSubNo
             const std::vector<C_OscNodeApplication> c_HexApps = orc_Node.GetHexApplications();
             if (c_HexApps.size() > 0)
             {
+               mh_HandleNonMatchingTargetDataBlocksWarning(orc_NodeInfo, c_NewContent);
                if (c_HexApps.size() == orc_NodeInfo.GetHexFileInfosCount())
                {
                   for (uint32_t u32_ItFile = 0; u32_ItFile < orc_NodeInfo.GetHexFileInfosCount();
@@ -1652,4 +1655,30 @@ QString C_SyvUpNodePropertiesDialog::mh_GetSuSequenceNodePreconditionString(cons
    }
 
    return c_Text;
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Handle non matching target data blocks warning
+
+   \param[in]      orc_NodeInfo     Node info
+   \param[in,out]  orc_NewContent   New content
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void C_SyvUpNodePropertiesDialog::mh_HandleNonMatchingTargetDataBlocksWarning(const C_GiSvSubNodeData & orc_NodeInfo,
+                                                                              QString & orc_NewContent)
+{
+   const std::list<stw::scl::C_SclString> c_NonMatchingTargetDataBlocks =
+      orc_NodeInfo.GetNonMatchingTargetDataBlocks();
+
+   if (c_NonMatchingTargetDataBlocks.size() > 0UL)
+   {
+      orc_NewContent += "<p>";
+      orc_NewContent +=
+         static_cast<QString>(C_GtGetText::h_GetText(
+                                 "Warning: applications found that could not be matched, for more details see %1."))
+         .arg(C_Uti::h_GetLink(C_GtGetText::h_GetText("log file"), mc_STYLE_GUIDE_COLOR_LINK,
+                               C_OscLoggingHandler
+                               ::h_GetCompleteLogFileLocation().c_str()));
+      orc_NewContent += "</p>";
+   }
 }

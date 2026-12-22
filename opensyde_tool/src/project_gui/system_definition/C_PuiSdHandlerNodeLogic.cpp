@@ -454,10 +454,10 @@ int32_t C_PuiSdHandlerNodeLogic::SetNodeCodeExportSettings(const uint32_t ou32_I
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-/*! \brief  Set node property X-App support and handle dependencies
+/*! \brief  Set node property X.App support and handle dependencies
 
    \param[in]  ou32_NodeIndex    Node index
-   \param[in]  oq_XappSupport    New property X-App support
+   \param[in]  oq_XappSupport    New property X.App support
 
    \return
    C_NO_ERR Operation success

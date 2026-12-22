@@ -46,5 +46,6 @@ C_OgeTebLabel::C_OgeTebLabel(QWidget * const opc_Parent) :
    Qt::TextInteractionFlags c_NewFlags;
    c_NewFlags.setFlag(Qt::LinksAccessibleByKeyboard, true);
    c_NewFlags.setFlag(Qt::LinksAccessibleByMouse, true);
+   c_NewFlags.setFlag(Qt::TextSelectableByMouse, true);
    this->setTextInteractionFlags(c_NewFlags);
 }

@@ -12,9 +12,10 @@
 /* -- Includes ------------------------------------------------------------------------------------------------------ */
 #include "precomp_headers.hpp"
 
+#include <QMimeData>
+
 #include "C_GtGetText.hpp"
 #include "C_CamProHandler.hpp"
-
 #include "C_CamGenMessagesWidget.hpp"
 #include "ui_C_CamGenMessagesWidget.h"
 
@@ -81,6 +82,8 @@ C_CamGenMessagesWidget::C_CamGenMessagesWidget(QWidget * const opc_Parent) :
            &C_CamGenMessagesWidget::SigRegisterCyclicMessage);
    connect(this->mpc_Ui->pc_TableView, &C_CamGenTableView::SigAutoProtocolSupport, this,
            &C_CamGenMessagesWidget::SigAutoProtocolSupport);
+
+   this->setAcceptDrops(true);
 }
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -206,6 +209,98 @@ void C_CamGenMessagesWidget::TriggerModelUpdateCyclicMessage(const uint32_t ou32
 void C_CamGenMessagesWidget::TriggerMessageReload()
 {
    this->mpc_Ui->pc_TableView->TriggerMessageReload();
+}
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Function call to add trace message to message generator
+ *
+   \param[in]       oc_CanMsgId     List of selected message CanId's
+   \param[in]       oc_CanMsgXtd     List of selected CanMessage has extended format
+   \param[in]       oc_CanMsgDlc     List of selected message DLC
+   \param[in]       oc_CanMsgRtr     List of selected message RTR
+   \param[in]       oc_CanMsgData    List of selected message Data
+
+   \return
+   Emit an signal
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void C_CamGenMessagesWidget::AddTraceMessage(const QList<int32_t> oc_CanMsgId, const QList<uint8_t> oc_CanMsgXtd,
+                                             const QList<uint8_t> oc_CanMsgDlc, const QList<uint8_t> oc_CanMsgRtr,
+                                             const QList<QList<uint8_t> > oc_CanMsgData)
+{
+   this->mpc_Ui->pc_TableView->AddTraceMessage(oc_CanMsgId, oc_CanMsgXtd, oc_CanMsgDlc, oc_CanMsgRtr, oc_CanMsgData);
+}
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Overridden drag enter event slot
+
+   Here accepts (MimeData Format) qabstractitemmodeldatalist item from C_CamMetTreeView class
+
+   \param[in,out]  opc_Event  Event identification and information
+
+   \return
+   void
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void C_CamGenMessagesWidget::dragEnterEvent(QDragEnterEvent * const opc_Event)
+{
+   const QMimeData * const pc_MimeData = opc_Event->mimeData();
+
+   if (pc_MimeData->hasFormat("application/x-qabstractitemmodeldatalist"))
+   {
+      opc_Event->setAccepted(true);
+   }
+   else
+   {
+      opc_Event->setAccepted(false);
+   }
+}
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Overridden drag move event slot
+
+   Here accepts (MimeData Format) qabstractitemmodeldatalist item from C_CamMetTreeView class
+
+   \param[in,out]  opc_Event  Event identification and information
+
+   \return
+   void
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void C_CamGenMessagesWidget::dragMoveEvent(QDragMoveEvent * const opc_Event)
+{
+   const QMimeData * const pc_MimeData = opc_Event->mimeData();
+
+   if (pc_MimeData->hasFormat("application/x-qabstractitemmodeldatalist"))
+   {
+      opc_Event->setAccepted(true);
+   }
+   else
+   {
+      opc_Event->setAccepted(false);
+   }
+}
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Overridden drop event slot
+
+   Here accepts (MimeData Format) qabstractitemmodeldatalist item from C_CamMetTreeView class
+
+   \param[in,out]  opc_Event  Event identification and information
+
+   \return
+   void
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void C_CamGenMessagesWidget::dropEvent(QDropEvent * const opc_Event)
+{
+   const QMimeData * const pc_MimeData = opc_Event->mimeData();
+
+   if (pc_MimeData->hasFormat("application/x-qabstractitemmodeldatalist"))
+   {
+      opc_Event->setAccepted(true);
+      Q_EMIT C_CamGenMessagesWidget::SigSendMsgDroppedToMessageGeneratorWidget();
+   }
+   else
+   {
+      opc_Event->setAccepted(false);
+   }
 }
 
 //----------------------------------------------------------------------------------------------------------------------

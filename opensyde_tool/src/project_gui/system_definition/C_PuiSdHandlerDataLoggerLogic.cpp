@@ -405,7 +405,7 @@ int32_t C_PuiSdHandlerDataLoggerLogic::SetDataLoggerAdditionalTriggerExpertModeS
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-/*! \brief  Set X-app interface
+/*! \brief  Set X.App interface
 
    \param[in]  ou32_NodeIndex                Node index
    \param[in]  oe_ConnectedInterfaceType     Connected interface type

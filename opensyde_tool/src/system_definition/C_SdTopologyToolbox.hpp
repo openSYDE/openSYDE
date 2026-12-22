@@ -68,7 +68,11 @@ private:
 
    void m_FillToolboxDynamic(void);
    void m_FillToolboxStatic(void);
-   void m_FillToolboxWithDynamicNodes(const stw::opensyde_core::C_OscDeviceDefinition & orc_Device);
+   void m_FillToolboxWithDynamicNodes(const stw::opensyde_core::C_OscDeviceDefinition & orc_Device,
+                                      const bool oq_MultipleVariants);
+   bool m_HandleDeviceVariant(const stw::opensyde_core::C_OscDeviceDefinition & orc_Device);
+   void m_AppendDeviceVariantToToolTip(QListWidgetItem * const opc_Item, const QString & orc_VariantName,
+                                       const QString & orc_VariantDescription);
    void m_IconClearAllClicked(void);
    void m_ErrorHandlingUserFeedback(const QStringList & orc_Errors, const int32_t & ors32_AddDeviceCount,
                                     const int32_t & ors32_DeviceCount);

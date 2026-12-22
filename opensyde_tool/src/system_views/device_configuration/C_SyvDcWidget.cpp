@@ -3163,6 +3163,6 @@ void C_SyvDcWidget::m_InformUserAfterScan(const QString & orc_Text)
 
    c_Message.SetHeading(C_GtGetText::h_GetText("Device configuration"));
    c_Message.SetDescription(orc_Text);
-   c_Message.SetCustomMinHeight(180, 180);
+   c_Message.SetCustomMinHeight(200, 200);
    c_Message.Execute();
 }

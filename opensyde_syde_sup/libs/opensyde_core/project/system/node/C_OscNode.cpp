@@ -70,6 +70,7 @@ void C_OscNode::Initialize(void)
    pc_DeviceDefinition = NULL;
    u32_SubDeviceIndex = 0UL;
    c_DeviceType = "Custom";
+   c_VariantType = "";
    c_Properties.Initialize();
    c_DataPools.resize(0);
    q_DatapoolAutoNvmStartAddress = true;
@@ -828,6 +829,7 @@ void C_OscNode::CalcHash(uint32_t & oru32_HashValue) const
    uint32_t u32_Counter;
 
    stw::scl::C_SclChecksums::CalcCRC32(this->c_DeviceType.c_str(), this->c_DeviceType.Length(), oru32_HashValue);
+   stw::scl::C_SclChecksums::CalcCRC32(this->c_VariantType.c_str(), this->c_VariantType.Length(), oru32_HashValue);
    stw::scl::C_SclChecksums::CalcCRC32(&this->q_DatapoolAutoNvmStartAddress,
                                        sizeof(this->q_DatapoolAutoNvmStartAddress),
                                        oru32_HashValue);
@@ -863,6 +865,27 @@ void C_OscNode::CalcHash(uint32_t & oru32_HashValue) const
       this->c_DataLoggerJobs[u32_Counter].CalcHash(oru32_HashValue);
    }
    this->c_XappProperties.CalcHash(oru32_HashValue);
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Get device variant name
+
+   \return
+   Device variant name
+*/
+//----------------------------------------------------------------------------------------------------------------------
+stw::scl::C_SclString C_OscNode::GetDeviceVariantName(void) const
+{
+   stw::scl::C_SclString c_Retval;
+   if (this->c_VariantType == "")
+   {
+      c_Retval = "Default";
+   }
+   else
+   {
+      c_Retval = this->c_VariantType;
+   }
+   return c_Retval;
 }
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -978,6 +1001,31 @@ uint32_t C_OscNode::GetDataPoolCount(const C_OscNodeDataPool::E_Type oe_DataPool
          ++u32_Retval;
       }
    }
+   return u32_Retval;
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Get number of COMM interfaces of specified type
+
+   \param[in]  oe_BusType  Bus type
+
+   \return
+   Number of COMM interfaces of specified type
+*/
+//----------------------------------------------------------------------------------------------------------------------
+uint32_t stw::opensyde_core::C_OscNode::GetComInterfaceCount(const C_OscSystemBus::E_Type oe_BusType) const
+{
+   uint32_t u32_Retval = 0U;
+   uint32_t u32_Index;
+
+   for (u32_Index = 0U; u32_Index < this->c_Properties.c_ComInterfaces.size(); ++u32_Index)
+   {
+      if (this->c_Properties.c_ComInterfaces[u32_Index].e_InterfaceType == oe_BusType)
+      {
+         ++u32_Retval;
+      }
+   }
+
    return u32_Retval;
 }
 

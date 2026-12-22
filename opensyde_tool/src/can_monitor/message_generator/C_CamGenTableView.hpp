@@ -45,6 +45,9 @@ public:
    void DeleteMessage(void);
    void MoveMessageUp(void);
    void MoveMessageDown(void);
+   void AddTraceMessage(const QList<int32_t> oc_CanMsgId, const QList<uint8_t> oc_CanMsgXtd,
+                        const QList<uint8_t> oc_CanMsgDlc, const QList<uint8_t> oc_CanMsgRtr,
+                        const QList<QList<uint8_t> > oc_CanMsgData);
 
    void SetCurrentColumnWidths(const std::vector<int32_t> & orc_ColumnWidths);
    std::vector<int32_t> GetCurrentColumnWidths(void) const;

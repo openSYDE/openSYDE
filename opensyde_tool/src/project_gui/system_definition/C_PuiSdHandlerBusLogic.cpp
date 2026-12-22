@@ -2820,7 +2820,7 @@ QString C_PuiSdHandlerBusLogic::GetCanMessageDisplayName(const C_OscCanMessageId
       if ((oq_ToolTip == false) && (orc_MessageId.e_ComProtocol  == C_OscCanProtocol::eJ1939))
       {
          C_OscCanUtilJ1939PgInfo c_PgInfo;
-         C_OscCanUtil::h_GetJ1939PgInfoFromCanId(pc_MessageData->u32_CanId, c_PgInfo);
+         C_OscCanUtil::h_GetJ1939PgInfoFromCanIdAndDlc(pc_MessageData->u32_CanId, pc_MessageData->u16_Dlc, c_PgInfo);
 
          const uint32_t u32_VisiblePgn = C_OscCanUtil::h_GetVisiblePgn(c_PgInfo.u32_Pgn);
          c_Retval = static_cast<QString>("PGN %1  %2").arg(u32_VisiblePgn).arg(c_Retval);

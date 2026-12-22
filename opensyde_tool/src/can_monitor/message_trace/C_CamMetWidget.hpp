@@ -84,7 +84,11 @@ public:
 
    void SetCanBitrate(const int32_t os32_Value);
    void AddFilterData(const QList<int32_t> oc_CanMsgId, const QList<uint8_t> oc_CanMsgXtd);
+   void AddToMessageGeneratorWidget(const QList<int32_t> oc_CanMsgId, const QList<uint8_t> oc_CanMsgXtd,
+                                    const QList<uint8_t> oc_CanMsgDlc, const QList<uint8_t> oc_CanMsgRtr,
+                                    const QList<QList<uint8_t> > oc_CanMsgData);
    void CanFilterMsgDropped(void);
+   void MsgDroppedToMessageGenerator(void);
 
 Q_SIGNALS:
    void SigStartLogging(void);
@@ -92,8 +96,12 @@ Q_SIGNALS:
    void SigContinueLogging(void);
    void SigStopLogging(void);
    void SigEmitAddFilterToParentWidget(const QList<int32_t> oc_CanMsgId, const QList<uint8_t> oc_CanMsgXtd);
+   void SigEmitAddToMessageGeneratorWidget(const QList<int32_t> oc_CanMsgId, const QList<uint8_t> oc_CanMsgXtd,
+                                           const QList<uint8_t> oc_CanMsgDlc, const QList<uint8_t> oc_CanMsgRtr,
+                                           const QList<QList<uint8_t> > oc_CanMsgData);
    void SigSendCanMsgDroppedToChildrenWidget(void);
    void SigClearData(void);
+   void SigSendMsgDroppedToMessageGeneratorWidget(void);
 
    // Values of os32_Result:
    // C_NO_ERR    required data from file successfully stored in orc_Definition and DBC file added to interpretation

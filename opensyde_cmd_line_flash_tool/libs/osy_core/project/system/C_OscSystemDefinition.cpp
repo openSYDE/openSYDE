@@ -1658,6 +1658,7 @@ void C_OscSystemDefinition::AddNode(C_OscNode & orc_Node, const stw::scl::C_SclS
 
    orc_Node.pc_DeviceDefinition = C_OscSystemDefinition::hc_Devices.LookForDevice(c_SubDeviceName,
                                                                                   orc_MainDeviceName,
+                                                                                  orc_Node.c_VariantType,
                                                                                   orc_Node.u32_SubDeviceIndex);
    tgl_assert(orc_Node.pc_DeviceDefinition != NULL);
    this->c_Nodes.push_back(orc_Node);
@@ -1847,6 +1848,29 @@ int32_t C_OscSystemDefinition::GetNodeSquadIndexWithNodeIndex(const uint32_t ou3
    }
 
    return s32_Return;
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Set last loaded file path
+
+   \param[in]  orc_Value   Value
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void C_OscSystemDefinition::SetLastLoadedFilePath(const stw::scl::C_SclString & orc_Value)
+{
+   this->mc_LastLoadedFilePath = orc_Value;
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Get last loaded file path
+
+   \return
+   Last loaded file path
+*/
+//----------------------------------------------------------------------------------------------------------------------
+C_SclString C_OscSystemDefinition::GetLastLoadedFilePath(void) const
+{
+   return this->mc_LastLoadedFilePath;
 }
 
 //----------------------------------------------------------------------------------------------------------------------

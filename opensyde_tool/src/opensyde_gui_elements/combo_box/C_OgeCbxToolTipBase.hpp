@@ -34,6 +34,8 @@ public:
 
    bool event(QEvent * const opc_Event) override;
 
+   bool GetItemState(const int32_t os32_Index) const;
+
    void SetItemState(const int32_t os32_Index, const bool oq_Status) const;
    void SetItemVisible(const int32_t os32_Index, const bool oq_Visible) const;
 

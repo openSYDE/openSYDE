@@ -1,9 +1,9 @@
 //----------------------------------------------------------------------------------------------------------------------
 /*!
    \file
-   \brief       X-app properties filer
+   \brief       X.App properties filer
 
-   X-app properties filer
+   X.App properties filer
 
    \copyright   Copyright 2025 Sensor-Technik Wiedemann GmbH. All rights reserved.
 */
@@ -36,7 +36,7 @@ const uint16_t C_OscXappPropertiesFiler::mhu16_FILE_VERSION_1 = 1;
 /* -- Implementation ------------------------------------------------------------------------------------------------ */
 
 //----------------------------------------------------------------------------------------------------------------------
-/*! \brief  Load X-App properties file
+/*! \brief  Load X.App properties file
 
    \param[out]  orc_XappProperties  Data storage
    \param[in]   orc_FilePath        File path
@@ -51,7 +51,7 @@ int32_t C_OscXappPropertiesFiler::h_LoadXappPropertiesFile(C_OscXappProperties &
 {
    C_OscXmlParserLog c_XmlParser;
 
-   c_XmlParser.SetLogHeading("Loading X-App properties");
+   c_XmlParser.SetLogHeading("Loading X.App properties");
    int32_t s32_Retval = C_OscSystemFilerUtil::h_GetParserForExistingFile(c_XmlParser, orc_FilePath,
                                                                          "opensyde-x-app-properties");
 
@@ -59,7 +59,7 @@ int32_t C_OscXappPropertiesFiler::h_LoadXappPropertiesFile(C_OscXappProperties &
    if (s32_Retval == C_NO_ERR)
    {
       s32_Retval = C_OscSystemFilerUtil::h_CheckVersion(c_XmlParser, mhu16_FILE_VERSION_1, "file-version",
-                                                        "Loading X-App properties");
+                                                        "Loading X.App properties");
    }
    if (s32_Retval == C_NO_ERR)
    {
@@ -74,7 +74,7 @@ int32_t C_OscXappPropertiesFiler::h_LoadXappPropertiesFile(C_OscXappProperties &
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-/*! \brief  Load X-App properties
+/*! \brief  Load X.App properties
 
    \param[out]     orc_XappProperties  data storage
    \param[in,out]  orc_XmlParser       XML with node active
@@ -111,7 +111,7 @@ int32_t C_OscXappPropertiesFiler::h_LoadXappProperties(C_OscXappProperties & orc
          s32_Retval = C_OscXappPropertiesFiler::h_LoadCommInterfaceId(orc_XappProperties.e_ConnectedInterfaceType,
                                                                       orc_XappProperties.u8_ConnectedInterfaceNumber,
                                                                       orc_XmlParser, "connected-interface",
-                                                                      "Loading X-App properties");
+                                                                      "Loading X.App properties");
          tgl_assert(orc_XmlParser.SelectNodeParent() == "properties");
       }
    }
@@ -120,7 +120,7 @@ int32_t C_OscXappPropertiesFiler::h_LoadXappProperties(C_OscXappProperties & orc
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-/*! \brief  Save X-App properties file
+/*! \brief  Save X.App properties file
 
    \param[in]      orc_XappProperties  data storage
    \param[in,out]  orc_FilePath        File path for xml
@@ -162,7 +162,7 @@ int32_t C_OscXappPropertiesFiler::h_SaveXappPropertiesFile(const C_OscXappProper
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-/*! \brief  Save X-App properties
+/*! \brief  Save X.App properties
 
    \param[in]      orc_XappProperties  data storage
    \param[in,out]  orc_XmlParser       XML with node active

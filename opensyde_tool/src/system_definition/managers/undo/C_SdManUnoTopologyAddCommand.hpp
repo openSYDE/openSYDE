@@ -43,7 +43,9 @@ public:
 
    C_SdManUnoTopologyAddCommand(QGraphicsScene * const opc_Scene, const std::vector<uint64_t> & orc_Ids,
                                 const E_ElementType & ore_Type, const QPointF & orc_NewPos,
-                                const QString & orc_AdditionalInformation = "", QUndoCommand * const opc_Parent = NULL,
+                                const QString & orc_AdditionalInformation = "",
+                                const QString & orc_OptionalNodeDeviceVariantName = "",
+                                QUndoCommand * const opc_Parent = NULL,
                                 const bool & orq_ForceUseAdditionalInformation = false);
    C_SdManUnoTopologyAddCommand(QGraphicsScene * const opc_Scene, const std::vector<uint64_t> & orc_Ids,
                                 const E_ElementType & ore_Type, const QPointF & orc_NewPos,
@@ -60,6 +62,7 @@ private:
    const E_ElementType me_Type;
    const QPointF mc_NewPos;
    const QString mc_AdditionalInformation;
+   const QString mc_NodeDeviceVariantName;
    const uint64_t mu64_BusConnectorNodeId;
    const uint64_t mu64_BusConnectorBusId;
    const uint8_t mu8_InterfaceNumber;

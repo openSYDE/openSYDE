@@ -132,22 +132,24 @@ void C_SdManUnoTopologyManager::DoDelete(const QList<QGraphicsItem *> & orc_Item
 //----------------------------------------------------------------------------------------------------------------------
 /*! \brief   Add one element
 
-   \param[in]  ore_Type                   Type
-   \param[in]  oru64_UniqueId             Unique ID
-   \param[in]  orc_NewPos                 Position
-   \param[in]  orc_AdditionalInformation  Additional string information
+   \param[in]  ore_Type                            Type
+   \param[in]  oru64_UniqueId                      Unique ID
+   \param[in]  orc_NewPos                          Position
+   \param[in]  orc_AdditionalInformation           Additional string information
+   \param[in]  orc_OptionalNodeDeviceVariantName   Optional node device variant name
 */
 //----------------------------------------------------------------------------------------------------------------------
 void C_SdManUnoTopologyManager::DoAddGeneric(const C_SdManUnoTopologyAddCommand::E_ElementType & ore_Type,
                                              const uint64_t & oru64_UniqueId, const QPointF & orc_NewPos,
-                                             const QString & orc_AdditionalInformation)
+                                             const QString & orc_AdditionalInformation,
+                                             const QString & orc_OptionalNodeDeviceVariantName)
 {
    vector<uint64_t> c_Ids;
    C_SdManUnoTopologyAddCommand * pc_AddCommand;
 
    c_Ids.push_back(oru64_UniqueId);
    pc_AddCommand = new C_SdManUnoTopologyAddCommand(this->mpc_Scene, c_Ids, ore_Type, orc_NewPos,
-                                                    orc_AdditionalInformation);
+                                                    orc_AdditionalInformation, orc_OptionalNodeDeviceVariantName);
    connect(pc_AddCommand,
            &C_SdManUnoTopologyAddDeleteBaseCommand::SigErrorChange, this, &C_SdManUnoTopologyManager::m_OnErrorChange);
    this->DoPush(pc_AddCommand);
@@ -253,7 +255,7 @@ void C_SdManUnoTopologyManager::DoAddNodeToNodeConnectionAndCreateNewBus(
       c_Ids.push_back(orc_FourUniqueIds[0]);
       c_Ids.push_back(orc_FourUniqueIds[1]);
       pc_TmpAddCmd = new C_SdManUnoTopologyAddCommand(this->mpc_Scene, c_Ids, e_ElementType, orc_BusPosition,
-                                                      orc_BusName,
+                                                      orc_BusName, "",
                                                       pc_UndoCommand, true);
       connect(pc_TmpAddCmd,
               &C_SdManUnoTopologyAddDeleteBaseCommand::SigErrorChange, this,

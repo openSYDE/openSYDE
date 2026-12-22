@@ -98,6 +98,7 @@ public:
    QString GetLastKnownServiceProjectPath(void) const;
    QString GetLastKnownRamViewProjectPath(void) const;
    QString GetLastKnownJ1939CatalogPath(void) const;
+   bool GetLastKnownJ1939LookUpSpnStringLength(void) const;
    QString GetLastKnownCsvExportPath(void) const;
    QString GetLastKnownAddPemFilePath(void) const;
    QStringList GetLastKnownUpdatePemFilePaths(void) const;
@@ -169,6 +170,7 @@ public:
    void SetLastKnownServiceProjectPath(const QString & orc_NewPath);
    void SetLastKnownRamViewProjectPath(const QString & orc_NewPath);
    void SetLastKnownJ1939CatalogPath(const QString & orc_NewPath);
+   void SetLastKnownJ1939LookUpSpnStringLength(const bool oq_Value);
    void SetLastKnownCsvExportPath(const QString & orc_NewPath);
    void SetLastKnownAddPemFilePath(const QString & orc_NewPath);
    void SetLastKnownUpdatePemFilePaths(const QStringList & orc_PemFilePaths);
@@ -343,6 +345,7 @@ private:
    QString mc_LastKnownServiceProjectPath;               ///< History of last known service project path
    QString mc_LastKnownRamViewProjectPath;               ///< History of last known RAMView project import path
    QString mc_LastKnownJ1939CatalogPath;                 ///< History of last known J1939 catalog import path
+   bool mq_LastKnownJ1939LookUpSpnStringLength;          ///< History of last known J1939 look up SPN string length
    QString mc_LastKnownCsvExportPath;                    ///< History of last known CSV export path
    QString mc_LastKnownPrivateKeyPath;                   ///< History of last known private key path (PEM file for
    ///< secure update)

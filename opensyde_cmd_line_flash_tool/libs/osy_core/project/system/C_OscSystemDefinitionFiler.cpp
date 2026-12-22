@@ -55,21 +55,21 @@ using namespace stw::scl;
    skip unnecessary content (oq_SkipContent) and to load only given node (opc_ExpectedNodeName),
    as alternative to list of active nodes, are supported.
 
-   \param[out]     orc_SystemDefinition            Pointer to storage
-   \param[in]      orc_PathSystemDefinition        Path to system definition
-   \param[in]      orc_PathDeviceDefinitions       Path to device definition description file
-   \param[in]      oq_UseDeviceDefinitions         Flag for using device definitions, if the flag is false
-                                                   orc_PathDeviceDefinitions can be an empty string.
-                                                   It is highly recommended to use the device definitions.
-                                                   Purpose for not using the device definition is when only read
-                                                   access to a part of the system definition is necessary.
-   \param[in,out]  opu16_ReadFileVersion           Optional storage for read file version (only use in C_NO_ERR case)
-   \param[in]      opc_NodesToLoad                 (Optional parameter) only load content of nodes which are active in sysdef
-   \param[in]      oq_SkipContent                  (Optional parameter) skip content when not needed (datapools, halc etc.)
-                                                   (default = false)
-   \param[in]      opc_ExpectedNodeName            (Optional parameter) only load node content of given node. Parameter is
-                                                   used if no node index is available to fill opc_NodesToLoad parameter.
-   \param[in,out]  opc_ErrorDetailsMissingDevices  (Optional parameter) if C_OVERFLOW contains types of all missing devices
+   \param[out]     orc_SystemDefinition         Pointer to storage
+   \param[in]      orc_PathSystemDefinition     Path to system definition
+   \param[in]      orc_PathDeviceDefinitions    Path to device definition description file
+   \param[in]      oq_UseDeviceDefinitions      Flag for using device definitions, if the flag is false
+                                                orc_PathDeviceDefinitions can be an empty string.
+                                                It is highly recommended to use the device definitions.
+                                                Purpose for not using the device definition is when only read
+                                                access to a part of the system definition is necessary.
+   \param[in,out]  opu16_ReadFileVersion        Optional storage for read file version (only use in C_NO_ERR case)
+   \param[in]      opc_NodesToLoad              (Optional parameter) only load content of nodes which are active in sysdef
+   \param[in]      oq_SkipContent               (Optional parameter) skip content when not needed (datapools, halc etc.)
+                                                (default = false)
+   \param[in]      opc_ExpectedNodeName         (Optional parameter) only load node content of given node. Parameter is
+                                                used if no node index is available to fill opc_NodesToLoad parameter.
+   \param[in,out]  opc_ErrorInfo                Optional storage for system load error details
 
    \return
    C_NO_ERR    data read
@@ -88,7 +88,7 @@ int32_t C_OscSystemDefinitionFiler::h_LoadSystemDefinitionFile(C_OscSystemDefini
                                                                const std::vector<uint8_t> * const opc_NodesToLoad,
                                                                const bool oq_SkipContent,
                                                                const stw::scl::C_SclString * const opc_ExpectedNodeName,
-                                                               std::vector<C_SclString> * const opc_ErrorDetailsMissingDevices)
+                                                               C_OscSystemLoadErrorInfo * const opc_ErrorInfo)
 {
    int32_t s32_Retval = C_NO_ERR;
 
@@ -102,7 +102,11 @@ int32_t C_OscSystemDefinitionFiler::h_LoadSystemDefinitionFile(C_OscSystemDefini
          s32_Retval = h_LoadSystemDefinition(orc_SystemDefinition, c_XmlParser, orc_PathDeviceDefinitions,
                                              orc_PathSystemDefinition, oq_UseDeviceDefinitions,
                                              opu16_ReadFileVersion, opc_NodesToLoad, oq_SkipContent,
-                                             opc_ExpectedNodeName, opc_ErrorDetailsMissingDevices);
+                                             opc_ExpectedNodeName, opc_ErrorInfo);
+         if (s32_Retval == C_NO_ERR)
+         {
+            orc_SystemDefinition.SetLastLoadedFilePath(orc_PathSystemDefinition);
+         }
       }
       else
       {
@@ -196,20 +200,20 @@ int32_t C_OscSystemDefinitionFiler::h_SaveSystemDefinitionFile(const C_OscSystem
     The caller is responsible to provide a static life-time of orc_DeviceDefinitions.
     Otherwise the "device definition" pointers in C_OscNode will point to invalid data.
 
-   \param[out]     orc_Nodes                       data storage
-   \param[in,out]  orc_XmlParser                   XML with "nodes" active
-   \param[in]      orc_DeviceDefinitions           List of known devices (must contain all device types used by nodes)
-   \param[in]      orc_BasePath                    Base path
-   \param[in]      oq_UseDeviceDefinitions         Flag for using device definitions
-   \param[in]      oq_UseFileInterface             Flag for switching between multiple file and single file interface
-                                                   True: Assume content is split over multiple files
-                                                   False: Assume all relevant content is in this file
-   \param[in]      opc_NodesToLoad                 (Optional parameter) only load content of nodes which are active in sysdef
-   \param[in]      oq_SkipContent                  (Optional parameter) skip content when not needed (datapools, halc etc.)
-                                                   (default = false)
-   \param[in]      opc_ExpectedNodeName            (Optional parameter) only load node content of given node. Parameter is
-                                                   used if no node index is available to fill opc_NodesToLoad parameter.
-   \param[in,out]  opc_ErrorDetailsMissingDevices  (Optional parameter) if C_OVERFLOW contains types of all missing devices
+   \param[out]     orc_Nodes                 data storage
+   \param[in,out]  orc_XmlParser             XML with "nodes" active
+   \param[in]      orc_DeviceDefinitions     List of known devices (must contain all device types used by nodes)
+   \param[in]      orc_BasePath              Base path
+   \param[in]      oq_UseDeviceDefinitions   Flag for using device definitions
+   \param[in]      oq_UseFileInterface       Flag for switching between multiple file and single file interface
+                                             True: Assume content is split over multiple files
+                                             False: Assume all relevant content is in this file
+   \param[in]      opc_NodesToLoad           (Optional parameter) only load content of nodes which are active in sysdef
+   \param[in]      oq_SkipContent            (Optional parameter) skip content when not needed (datapools, halc etc.)
+                                             (default = false)
+   \param[in]      opc_ExpectedNodeName      (Optional parameter) only load node content of given node. Parameter is
+                                             used if no node index is available to fill opc_NodesToLoad parameter.
+   \param[in,out]  opc_ErrorInfo             Optional storage for system load error details
 
    \return
    C_NO_ERR    no error
@@ -224,7 +228,7 @@ int32_t C_OscSystemDefinitionFiler::h_LoadNodes(std::vector<C_OscNode> & orc_Nod
                                                 const std::vector<uint8_t> * const opc_NodesToLoad,
                                                 const bool oq_SkipContent,
                                                 const stw::scl::C_SclString * const opc_ExpectedNodeName,
-                                                std::vector<stw::scl::C_SclString> * const opc_ErrorDetailsMissingDevices)
+                                                C_OscSystemLoadErrorInfo * const opc_ErrorInfo)
 
 {
    int32_t s32_Retval = C_NO_ERR;
@@ -352,6 +356,7 @@ int32_t C_OscSystemDefinitionFiler::h_LoadNodes(std::vector<C_OscNode> & orc_Nod
             {
                const C_OscDeviceDefinition * const pc_Device =
                   orc_DeviceDefinitions.LookForDevice(c_SubDeviceName, c_MainDeviceName,
+                                                      orc_Nodes[u32_NodeIndex].c_VariantType,
                                                       orc_Nodes[u32_NodeIndex].u32_SubDeviceIndex);
                if (pc_Device == NULL)
                {
@@ -359,14 +364,19 @@ int32_t C_OscSystemDefinitionFiler::h_LoadNodes(std::vector<C_OscNode> & orc_Nod
                   osc_write_log_error("Loading System Definition",
                                       "System Definition contains node \"" + orc_Nodes[u32_NodeIndex].c_Properties.c_Name +
                                       "\" of device type \"" +
-                                      orc_Nodes[u32_NodeIndex].c_DeviceType + "\" which is not a known device.");
-                  if (opc_ErrorDetailsMissingDevices == NULL)
+                                      orc_Nodes[u32_NodeIndex].c_DeviceType + "\" (variant name: " +
+                                      orc_Nodes[u32_NodeIndex].GetDeviceVariantName() +
+                                      ") which is not a known device.");
+                  if (opc_ErrorInfo == NULL)
                   {
                      break;
                   }
                   else
                   {
-                     opc_ErrorDetailsMissingDevices->push_back(orc_Nodes[u32_NodeIndex].c_DeviceType);
+                     C_OscSystemLoadErrorInfo::C_MissingDevice c_MissingDevice;
+                     c_MissingDevice.c_DeviceType = orc_Nodes[u32_NodeIndex].c_DeviceType;
+                     c_MissingDevice.c_VariantType = orc_Nodes[u32_NodeIndex].GetDeviceVariantName();
+                     opc_ErrorInfo->c_ErrorsMissingDevices.push_back(c_MissingDevice);
                   }
                }
                else
@@ -548,18 +558,18 @@ void C_OscSystemDefinitionFiler::h_SaveBuses(const std::vector<C_OscSystemBus> &
    * Load system definition
    * for each node set a pointer to the used device definition
 
-   \param[out]     orc_SystemDefinition            Pointer to storage
-   \param[in,out]  orc_XmlParser                   XML with default state
-   \param[in]      orc_PathDeviceDefinitions       Path to device definition description file
-   \param[in]      orc_BasePath                    Base path
-   \param[in]      oq_UseDeviceDefinitions         Flag for using device definitions
-   \param[in,out]  opu16_ReadFileVersion           Optional storage for read file version (only use in C_NO_ERR case)
-   \param[in]      opc_NodesToLoad                 (Optional parameter) only load content of nodes which are active in sysdef
-   \param[in]      oq_SkipContent                  (Optional parameter) skip content when not needed (datapools, halc etc.)
-                                                   (default = false)
-   \param[in]      opc_ExpectedNodeName            (Optional parameter) only load node content of given node. Parameter is
-                                                   used if no node index is available to fill opc_NodesToLoad parameter.
-   \param[in,out]  opc_ErrorDetailsMissingDevices  (Optional parameter) if C_OVERFLOW contains types of all missing devices
+   \param[out]     orc_SystemDefinition         Pointer to storage
+   \param[in,out]  orc_XmlParser                XML with default state
+   \param[in]      orc_PathDeviceDefinitions    Path to device definition description file
+   \param[in]      orc_BasePath                 Base path
+   \param[in]      oq_UseDeviceDefinitions      Flag for using device definitions
+   \param[in,out]  opu16_ReadFileVersion        Optional storage for read file version (only use in C_NO_ERR case)
+   \param[in]      opc_NodesToLoad              (Optional parameter) only load content of nodes which are active in sysdef
+   \param[in]      oq_SkipContent               (Optional parameter) skip content when not needed (datapools, halc etc.)
+                                                (default = false)
+   \param[in]      opc_ExpectedNodeName         (Optional parameter) only load node content of given node. Parameter is
+                                                used if no node index is available to fill opc_NodesToLoad parameter.
+   \param[in,out]  opc_ErrorInfo                Optional storage for system load error details
 
    \return
    C_NO_ERR    data read
@@ -577,7 +587,7 @@ int32_t C_OscSystemDefinitionFiler::h_LoadSystemDefinition(C_OscSystemDefinition
                                                            const std::vector<uint8_t> * const opc_NodesToLoad,
                                                            const bool oq_SkipContent,
                                                            const stw::scl::C_SclString * const opc_ExpectedNodeName,
-                                                           std::vector<C_SclString> * const opc_ErrorDetailsMissingDevices)
+                                                           C_OscSystemLoadErrorInfo * const opc_ErrorInfo)
 {
    int32_t s32_Retval = C_NO_ERR;
 
@@ -590,6 +600,13 @@ int32_t C_OscSystemDefinitionFiler::h_LoadSystemDefinition(C_OscSystemDefinition
       {
          osc_write_log_error("Loading System Definition", "Could not load Device definitions.");
          s32_Retval = C_CONFIG;
+      }
+      else
+      {
+         const stw::scl::C_SclString c_Folder = TglExtractFilePath(orc_PathDeviceDefinitions);
+         const stw::scl::C_SclString c_UserFilePath = c_Folder + "user_devices.ini";
+         // Optional
+         C_OscSystemDefinition::hc_Devices.LoadFromFile(c_UserFilePath, true, NULL);
       }
    }
 
@@ -611,15 +628,14 @@ int32_t C_OscSystemDefinitionFiler::h_LoadSystemDefinition(C_OscSystemDefinition
          }
          catch (...)
          {
-            osc_write_log_error("Loading System Definition", "\"file-version\" could not be converted to a number.");
+            osc_write_log_error("Loading System Definition", "\"file-version\" could not be converted to a number: " +
+                                orc_XmlParser.GetNodeContent());
             s32_Retval = C_CONFIG;
          }
 
          //is the file version one we know ?
          if (s32_Retval == C_NO_ERR)
          {
-            osc_write_log_info("Loading System Definition", "Value of \"file-version\": " +
-                               C_SclString::IntToStr(u16_FileVersion));
             //Check which loader needs to be used
             if ((u16_FileVersion == hu16_FILE_VERSION_1) || (u16_FileVersion == hu16_FILE_VERSION_2))
             {
@@ -632,7 +648,8 @@ int32_t C_OscSystemDefinitionFiler::h_LoadSystemDefinition(C_OscSystemDefinition
             else
             {
                osc_write_log_error("Loading System Definition",
-                                   "Version defined by \"file-version\" is not supported.");
+                                   "Version defined by \"file-version\" is not supported: "  +
+                                   C_SclString::IntToStr(u16_FileVersion));
                s32_Retval = C_CONFIG;
             }
          }
@@ -656,7 +673,7 @@ int32_t C_OscSystemDefinitionFiler::h_LoadSystemDefinition(C_OscSystemDefinition
             s32_Retval = C_OscSystemDefinitionFilerV2::h_LoadSystemDefinition(orc_SystemDefinition, orc_XmlParser,
                                                                               orc_PathDeviceDefinitions,
                                                                               oq_UseDeviceDefinitions,
-                                                                              opc_ErrorDetailsMissingDevices);
+                                                                              opc_ErrorInfo);
          }
          if (q_UseV3Filer)
          {
@@ -681,7 +698,7 @@ int32_t C_OscSystemDefinitionFiler::h_LoadSystemDefinition(C_OscSystemDefinition
                   s32_Retval = h_LoadNodes(orc_SystemDefinition.c_Nodes, orc_XmlParser,
                                            C_OscSystemDefinition::hc_Devices, orc_BasePath, oq_UseDeviceDefinitions,
                                            true, opc_NodesToLoad, oq_SkipContent, opc_ExpectedNodeName,
-                                           opc_ErrorDetailsMissingDevices);
+                                           opc_ErrorInfo);
                   if (s32_Retval == C_NO_ERR)
                   {
                      //Return
@@ -722,6 +739,13 @@ int32_t C_OscSystemDefinitionFiler::h_LoadSystemDefinition(C_OscSystemDefinition
       osc_write_log_error("Loading System Definition", "Could not find \"opensyde-system-definition\" node.");
       s32_Retval = C_CONFIG;
    }
+
+   // Check loaded system definition nodes against device definitions
+   if (oq_UseDeviceDefinitions == true)
+   {
+      h_CheckSysDefAgainstDevDef(orc_SystemDefinition, opc_ErrorInfo);
+   }
+
    return s32_Retval;
 }
 
@@ -798,6 +822,49 @@ void C_OscSystemDefinitionFiler::h_SplitDeviceType(const C_SclString & orc_Compl
    {
       orc_MainType = "";
       orc_SubType = orc_CompleteType;
+   }
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Check system definition content agains device definition if available
+
+   Check if number and type of COMM interfaces of each node matches its device definition
+
+   \param[in]   orc_SystemDefinition   System definition to check
+   \param[out]  opc_ErrorInfo          Storage for device definition check error details if any
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void stw::opensyde_core::C_OscSystemDefinitionFiler::h_CheckSysDefAgainstDevDef(
+   const C_OscSystemDefinition & orc_SystemDefinition, C_OscSystemLoadErrorInfo * const opc_ErrorInfo)
+{
+   for (uint32_t u32_NodeIndex = 0U; u32_NodeIndex < orc_SystemDefinition.c_Nodes.size(); ++u32_NodeIndex)
+   {
+      const C_OscNode & rc_Node = orc_SystemDefinition.c_Nodes[u32_NodeIndex];
+      if (rc_Node.pc_DeviceDefinition != NULL)
+      {
+         if ((rc_Node.GetComInterfaceCount(C_OscSystemBus::eCAN) != rc_Node.pc_DeviceDefinition->u8_NumCanBusses) ||
+             (rc_Node.GetComInterfaceCount(C_OscSystemBus::eETHERNET) !=
+              rc_Node.pc_DeviceDefinition->u8_NumEthernetBusses))
+         {
+            C_SclString c_Error;
+            c_Error.PrintFormatted(
+               "Node \"%s\" of device type \"%s\" (variant name \"%s\"): device definition CAN: %u, Ethernet: %u; "
+               "system definition CAN: %u, Ethernet: %u.",
+               rc_Node.c_Properties.c_Name.c_str(), rc_Node.c_DeviceType.c_str(),
+               rc_Node.GetDeviceVariantName().c_str(),
+               static_cast<uint32_t>(rc_Node.pc_DeviceDefinition->u8_NumCanBusses),
+               static_cast<uint32_t>(rc_Node.pc_DeviceDefinition->u8_NumEthernetBusses),
+               rc_Node.GetComInterfaceCount(C_OscSystemBus::eCAN),
+               rc_Node.GetComInterfaceCount(C_OscSystemBus::eETHERNET));
+            osc_write_log_error("Loading System Definition",
+                                "System Definition contains node with invalid communication interface configuration: " +
+                                c_Error);
+            if (opc_ErrorInfo != NULL)
+            {
+               opc_ErrorInfo->c_ErrorsDevDefCheck.Append(c_Error);
+            }
+         }
+      }
    }
 }
 

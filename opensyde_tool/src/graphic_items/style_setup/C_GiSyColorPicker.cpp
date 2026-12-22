@@ -189,7 +189,9 @@ void C_GiSyColorPicker::resizeEvent(QResizeEvent * const opc_Event)
    for (int32_t s32_VerticalValue = 0; s32_VerticalValue < (height() - (frameWidth() * 2)); s32_VerticalValue++)
    {
       //lint -e{9016,9114}  See Qt documentation for interface
-      const int32_t * const ps32_End = ps32_Pixel + (width() - (frameWidth() * 2));
+      const int32_t * const ps32_End = ps32_Pixel +
+                                       (static_cast<std::ptrdiff_t>(width()) -
+                                        (static_cast<std::ptrdiff_t>(frameWidth()) * 2));
       int32_t s32_HorizontalValue = 0;
       //lint -e{946}  operator is necessary for painting the brightness
       while (ps32_Pixel < ps32_End)

@@ -215,6 +215,16 @@ C_CamMainWindow::C_CamMainWindow(QWidget * const opc_Parent) :
    connect(this->mpc_Ui->pc_GeneratorWidget, &C_CamGenWidget::SigAutoProtocolSupport, this,
            &C_CamMainWindow::m_UpdateAutoSupportProtocol);
 
+   connect(this->mpc_Ui->pc_TraceWidget, &C_CamMetWidget::SigEmitAddToMessageGeneratorWidget, this,
+           &C_CamMainWindow::m_AddToMessageGenerator);
+   connect(this, &C_CamMainWindow::SigEmitAddToMessageGenerator, this->mpc_Ui->pc_GeneratorWidget,
+           &C_CamGenWidget::AddTraceMessage);
+   connect(this->mpc_Ui->pc_GeneratorWidget, &C_CamGenWidget::SigSendMsgDroppedToMessageGeneratorWidget, this,
+           &C_CamMainWindow::MsgDroppedToMessageGenerator);
+
+   connect(this, &C_CamMainWindow::SigSendMsgDroppedToMessageGeneratorWidget, this->mpc_Ui->pc_TraceWidget,
+           &C_CamMetWidget::MsgDroppedToMessageGenerator);
+
    this->m_LoadUserSettings();
 }
 
@@ -262,6 +272,18 @@ void C_CamMainWindow::CanFilterMsgDropped()
 {
    Q_EMIT SigSendCanMsgDroppedToChildrenWidget();
 }
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Function call of connect mechanism from child widget constructor. Used to pass MsgDroppedToMessageGenerator
+   Information to child widget
+
+   \return
+   Emit a signal
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void C_CamMainWindow::MsgDroppedToMessageGenerator()
+{
+   Q_EMIT SigSendMsgDroppedToMessageGeneratorWidget();
+}
 
 //----------------------------------------------------------------------------------------------------------------------
 /*! \brief  Function call of connect mechanism from constructor. Received QList of selected messages
@@ -277,6 +299,27 @@ void C_CamMainWindow::CanFilterMsgDropped()
 void C_CamMainWindow::m_AddFilterData(const QList<int32_t> oc_CanMsgId, const QList<uint8_t> oc_CanMsgXtd)
 {
    Q_EMIT C_CamMainWindow::SigEmitAddFilterToChildWidget(oc_CanMsgId, oc_CanMsgXtd);
+}
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Function call of connect mechanism from constructor. Received QList of selected messages
+ *   Can Id's  and IsCanMsgExtended data from child widget
+
+   \param[in]       oc_CanMsgId     List of selected message CanId's
+   \param[in]       oc_CanMsgXtd     List of selected CanMessage has extended format
+   \param[in]       oc_CanMsgDlc     List of selected message DLC
+   \param[in]       oc_CanMsgRtr     List of selected message RTR
+   \param[in]       oc_CanMsgData    List of selected message Data
+
+   \return
+   Emit an signal which will be caught in constructor
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void C_CamMainWindow::m_AddToMessageGenerator(const QList<int32_t> oc_CanMsgId, const QList<uint8_t> oc_CanMsgXtd,
+                                              const QList<uint8_t> oc_CanMsgDlc, const QList<uint8_t> oc_CanMsgRtr,
+                                              const QList<QList<uint8_t> > oc_CanMsgData)
+{
+   Q_EMIT C_CamMainWindow::SigEmitAddToMessageGenerator(oc_CanMsgId, oc_CanMsgXtd, oc_CanMsgDlc, oc_CanMsgRtr,
+                                                        oc_CanMsgData);
 }
 
 //----------------------------------------------------------------------------------------------------------------------

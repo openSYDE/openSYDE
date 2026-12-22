@@ -31,11 +31,11 @@ class C_SdBueMlvBorderItem :
    public C_SdBueMlvBaseItem
 {
 public:
-   C_SdBueMlvBorderItem(const QString & orc_Title = "", const uint8_t ou8_Index = 0U,
+   C_SdBueMlvBorderItem(const QString & orc_Title = "", const uint16_t ou16_Index = 0U,
                         QGraphicsItem * const opc_Parent = NULL);
    ~C_SdBueMlvBorderItem() override;
 
-   void SetIndex(const uint8_t ou8_Index);
+   void SetIndex(const uint16_t ou16_Index);
    void SetActive(const bool oq_Active);
 
 private:

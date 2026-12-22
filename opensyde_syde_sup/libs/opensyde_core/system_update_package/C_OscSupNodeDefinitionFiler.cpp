@@ -25,6 +25,7 @@
 using namespace stw::tgl;
 using namespace stw::errors;
 using namespace stw::opensyde_core;
+using namespace stw::scl;
 
 /* -- Module Global Constants --------------------------------------------------------------------------------------- */
 static const uint16_t mu16_FILE_VERSION_1 = 1U;
@@ -701,21 +702,20 @@ int32_t C_OscSupNodeDefinitionFiler::mh_CheckFileVersion(const bool oq_UseMinorV
       catch (...)
       {
          osc_write_log_error("Loading secure update collection definition",
-                             "\"file-version\" could not be converted to a number.");
+                             "\"file-version\" could not be converted to a number: " + orc_XmlParser.GetNodeContent());
          s32_Retval = C_CONFIG;
       }
 
       //is the file version one we know ?
       if (s32_Retval == C_NO_ERR)
       {
-         osc_write_log_info("Loading secure update collection definition", "Value of \"file-version\": " +
-                            stw::scl::C_SclString::IntToStr(u16_FileVersion));
          //Check file version
          if (((oq_UseMinorVersion1 == false) && (u16_FileVersion != 1U)) ||
              ((oq_UseMinorVersion1 == true) && (u16_FileVersion != 0x101U)))
          {
             osc_write_log_error("Loading secure update collection definition",
-                                "Version defined by \"file-version\" is not supported.");
+                                "Version defined by \"file-version\" is not supported: "  +
+                                C_SclString::IntToStr(u16_FileVersion));
             s32_Retval = C_CONFIG;
          }
       }

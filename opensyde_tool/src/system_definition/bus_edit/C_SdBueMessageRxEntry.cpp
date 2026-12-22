@@ -121,16 +121,17 @@ void C_SdBueMessageRxEntry::InitStaticNames(void) const
 //----------------------------------------------------------------------------------------------------------------------
 /*! \brief   Init
 
-   \param[in]  orc_EntryName              Entry name
-   \param[in]  ou32_NodeIndex             Node index (ID)
-   \param[in]  ou32_InterfaceIndex        Interface Index (ID)
-   \param[in]  orc_ReceiveTimeoutModes    Mode whether to use auto receive timeout, custom or disabled for
-                                          each Rx messages associated to each Datapool
-   \param[in]  orc_ReceiveTimeoutValues   Receive timeout values for each Rx messages associated to each Datapool
-   \param[in]  orc_DatapoolIndexes        All Datapool indexes the Rx message is associated to
-   \param[in]  orc_DatapoolNames          All Datapool names the Rx message is associated to
-   \param[in]  oq_NodeLayer               Flag if Entry represents an entire node or a specific Datapool
-   \param[in]  oq_ReadOnly                Flag if elements shall be read only
+   \param[in]  orc_EntryName                 Entry name
+   \param[in]  ou32_NodeIndex                Node index (ID)
+   \param[in]  ou32_InterfaceIndex           Interface Index (ID)
+   \param[in]  orc_ReceiveTimeoutModes       Mode whether to use auto receive timeout, custom or disabled for
+                                             each Rx messages associated to each Datapool
+   \param[in]  orc_ReceiveTimeoutValues      Receive timeout values for each Rx messages associated to each Datapool
+   \param[in]  orc_DatapoolIndexes           All Datapool indexes the Rx message is associated to
+   \param[in]  orc_DatapoolNames             All Datapool names the Rx message is associated to
+   \param[in]  oq_NodeLayer                  Flag if Entry represents an entire node or a specific Datapool
+   \param[in]  oq_ReadOnly                   Flag if elements shall be read only
+   \param[in]  ou32_AutoReceiveTimeoutValue  Auto receive timeout value
 */
 //----------------------------------------------------------------------------------------------------------------------
 void C_SdBueMessageRxEntry::Init(const QString & orc_EntryName, const uint32_t ou32_NodeIndex,
@@ -139,7 +140,7 @@ void C_SdBueMessageRxEntry::Init(const QString & orc_EntryName, const uint32_t o
                                  const std::vector<uint32_t> & orc_ReceiveTimeoutValues,
                                  const std::vector<uint32_t> & orc_DatapoolIndexes,
                                  const std::vector<QString> & orc_DatapoolNames, const bool oq_NodeLayer,
-                                 const bool oq_ReadOnly)
+                                 const bool oq_ReadOnly, const uint32_t ou32_AutoReceiveTimeoutValue)
 {
    const uint32_t u32_NumEntries = static_cast<uint32_t>(orc_DatapoolIndexes.size());
 
@@ -214,9 +215,10 @@ void C_SdBueMessageRxEntry::Init(const QString & orc_EntryName, const uint32_t o
 
          pc_Entry->Init(orc_EntryName, this->mu32_NodeIndex, this->mu32_InterfaceIndex,
                         c_ReceiveTimeoutModes, c_ReceiveTimeoutValues, c_NodeDatapoolIndexes,
-                        c_NodeDatapoolNames, false, oq_ReadOnly);
-         pc_Entry->SetLastKnownCycleTimeValue(this->mu32_LastKnownCycleTimeValue);
-         pc_Entry->SetRxTimeoutPreconditions(this->mq_TxMethodOnEvent, this->mq_DisableOptionPossible);
+                        c_NodeDatapoolNames, false, oq_ReadOnly, ou32_AutoReceiveTimeoutValue);
+         pc_Entry->SetLastKnownCycleTimeValue(this->mu32_LastKnownCycleTimeValue, ou32_AutoReceiveTimeoutValue);
+         pc_Entry->SetRxTimeoutPreconditions(this->mq_TxMethodOnEvent, this->mq_DisableOptionPossible,
+                                             ou32_AutoReceiveTimeoutValue);
          pc_Entry->SetRxTimeoutConfigurationReadOnly(this->mq_TimeoutConfigurationReadOnly);
          this->mpc_Ui->pc_VerticalLayout->insertWidget(this->mpc_Ui->pc_VerticalLayout->count() - 1, pc_Entry);
          this->mc_Entries.push_back(pc_Entry);
@@ -229,14 +231,16 @@ void C_SdBueMessageRxEntry::Init(const QString & orc_EntryName, const uint32_t o
 //----------------------------------------------------------------------------------------------------------------------
 /*! \brief   Update last known cycle time value
 
-   \param[in]  ou32_Value  Last known cycle time value
+   \param[in]  ou32_Value                    Last known cycle time value
+   \param[in]  ou32_AutoReceiveTimeoutValue  Auto receive timeout value
 */
 //----------------------------------------------------------------------------------------------------------------------
-void C_SdBueMessageRxEntry::SetLastKnownCycleTimeValue(const uint32_t ou32_Value)
+void C_SdBueMessageRxEntry::SetLastKnownCycleTimeValue(const uint32_t ou32_Value,
+                                                       const uint32_t ou32_AutoReceiveTimeoutValue)
 {
    this->mu32_LastKnownCycleTimeValue = ou32_Value;
 
-   this->mu32_AutoReceiveTimeoutValue = (this->mu32_LastKnownCycleTimeValue * 3UL) + 10UL;
+   this->mu32_AutoReceiveTimeoutValue = ou32_AutoReceiveTimeoutValue;
    //limit to a maximum of 65535 so it can fit into 16bit:
    if (this->mu32_AutoReceiveTimeoutValue > 65535U)
    {
@@ -261,7 +265,7 @@ void C_SdBueMessageRxEntry::SetLastKnownCycleTimeValue(const uint32_t ou32_Value
 
          if (pc_Entry != NULL)
          {
-            pc_Entry->SetLastKnownCycleTimeValue(ou32_Value);
+            pc_Entry->SetLastKnownCycleTimeValue(ou32_Value, ou32_AutoReceiveTimeoutValue);
          }
       }
    }
@@ -270,12 +274,14 @@ void C_SdBueMessageRxEntry::SetLastKnownCycleTimeValue(const uint32_t ou32_Value
 //----------------------------------------------------------------------------------------------------------------------
 /*! \brief   Set flags of Tx method
 
-   \param[in]  oq_TxMethodOnEvent              Flag if Tx message mode is on event
-   \param[in]  oq_DisableOptionPossible        Flag if timeout option disable is available
+   \param[in]  oq_TxMethodOnEvent            Flag if Tx message mode is on event
+   \param[in]  oq_DisableOptionPossible      Flag if timeout option disable is available
+   \param[in]  ou32_AutoReceiveTimeoutValue  Auto receive timeout value
 */
 //----------------------------------------------------------------------------------------------------------------------
 void C_SdBueMessageRxEntry::SetRxTimeoutPreconditions(const bool oq_TxMethodOnEvent,
-                                                      const bool oq_DisableOptionPossible)
+                                                      const bool oq_DisableOptionPossible,
+                                                      const uint32_t ou32_AutoReceiveTimeoutValue)
 {
    if ((this->mq_TimeoutConfigurationReadOnly == false) &&
        (oq_TxMethodOnEvent == false) &&
@@ -286,7 +292,7 @@ void C_SdBueMessageRxEntry::SetRxTimeoutPreconditions(const bool oq_TxMethodOnEv
       // Disabled state is not possible anymore
       // Set default values
       this->me_ReceiveTimeoutMode = C_PuiSdNodeCanMessage::eRX_TIMEOUT_MODE_AUTO;
-      this->SetLastKnownCycleTimeValue(100U);
+      this->SetLastKnownCycleTimeValue(100U, ou32_AutoReceiveTimeoutValue);
       this->m_UpdateTimeoutLink();
    }
 
@@ -305,7 +311,8 @@ void C_SdBueMessageRxEntry::SetRxTimeoutPreconditions(const bool oq_TxMethodOnEv
 
          if (pc_Entry != NULL)
          {
-            pc_Entry->SetRxTimeoutPreconditions(oq_TxMethodOnEvent, oq_DisableOptionPossible);
+            pc_Entry->SetRxTimeoutPreconditions(oq_TxMethodOnEvent, oq_DisableOptionPossible,
+                                                ou32_AutoReceiveTimeoutValue);
          }
       }
    }

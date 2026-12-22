@@ -122,29 +122,25 @@ const QColor mc_STYLE_GUIDE_COLOR_CH4 = QColor(140, 140, 141);
 const QString mc_STYLESHEET_GUIDE_COLOR_0 = "rgb(255, 255, 255)";
 const QString mc_STYLESHEET_GUIDE_COLOR_3 = "rgb(42, 42, 91)";
 const QString mc_STYLESHEET_GUIDE_COLOR_4 = "rgb(57, 57, 109)";
-const QString mc_STYLESHEET_GUIDE_COLOR_8 = "rgb(130, 130, 143)";
 const QString mc_STYLESHEET_GUIDE_COLOR_10 = "rgb(206, 206, 217)";
 const QString mc_STYLESHEET_GUIDE_COLOR_11 = "rgb(237, 237, 242)";
-const QString mc_STYLESHEET_GUIDE_COLOR_12 = "rgb(250, 250, 250)";
-const QString mc_STYLESHEET_GUIDE_COLOR_24 = "rgb(230, 58, 63)";
 const QString mc_STYLESHEET_GUIDE_COLOR_LINK = "rgb(57, 57, 109)";
 
 //Style guide fonts (design studio)
-const QFont mc_STYLE_GUIDE_FONT_REGULAR_7  = QFont("Segoe UI", 7);
+const QFont mc_STYLE_GUIDE_FONT_REGULAR_7   = QFont("Segoe UI", 7);
 const QFont mc_STYLE_GUIDE_FONT_REGULAR_10  = QFont("Segoe UI", 10);
 const QFont mc_STYLE_GUIDE_FONT_REGULAR_11  = QFont("Segoe UI", 11);
 const QFont mc_STYLE_GUIDE_FONT_REGULAR_12  = QFont("Segoe UI", 12);
 const QFont mc_STYLE_GUIDE_FONT_REGULAR_13  = QFont("Segoe UI", 13);
 const QFont mc_STYLE_GUIDE_FONT_SEMIBOLD_13 = QFont("Segoe UI", 13, static_cast<int32_t>(QFont::DemiBold));
 const QFont mc_STYLE_GUIDE_FONT_REGULAR_14  = QFont("Segoe UI", 14);
+const QFont mc_STYLE_GUIDE_FONT_BOLD_14     = QFont("Segoe UI", 14, static_cast<int32_t>(QFont::Bold));
 const QFont mc_STYLE_GUIDE_FONT_SEMIBOLD_14 = QFont("Segoe UI", 14, static_cast<int32_t>(QFont::DemiBold));
 const QFont mc_STYLE_GUIDE_FONT_REGULAR_15  = QFont("Segoe UI", 15);
 const QFont mc_STYLE_GUIDE_FONT_REGULAR_16  = QFont("Segoe UI", 16);
-const QFont mc_STYLE_GUIDE_FONT_REGULAR_16_ITALIC  = QFont("Segoe UI", 16, -1, true);
+const QFont mc_STYLE_GUIDE_FONT_REGULAR_16_ITALIC = QFont("Segoe UI", 16, -1, true);
 const QFont mc_STYLE_GUIDE_FONT_SEMIBOLD_16 = QFont("Segoe UI", 16, static_cast<int32_t>(QFont::DemiBold));
-const QFont mc_STYLE_GUIDE_FONT_BOLD_16 = QFont("Segoe UI", 16, static_cast<int32_t>(QFont::Bold));
 const QFont mc_STYLE_GUIDE_FONT_REGULAR_18  = QFont("Segoe UI", 18);
-const QFont mc_STYLE_GUIDE_FONT_BOLD_18 = QFont("Segoe UI", 18, static_cast<int32_t>(QFont::Bold));
 const QFont mc_STYLE_GUIDE_FONT_REGULAR_20  = QFont("Segoe UI", 20);
 const QFont mc_STYLE_GUIDE_FONT_REGULAR_23  = QFont("Segoe UI", 23);
 const QFont mc_STYLE_GUIDE_FONT_SEMIBOLD_24 = QFont("Segoe UI", 24, static_cast<int32_t>(QFont::DemiBold));
@@ -181,6 +177,9 @@ const uint32_t mu32_PROTOCOL_ECOS_MESSAGE_ID_MIN = 0x101U;
 const uint32_t mu32_PROTOCOL_ECOS_MESSAGE_ID_MAX = 0x17FU;
 const uint32_t mu32_PROTOCOL_ECES_SIGNALCOUNT_MAX = 48U;
 const uint16_t mu16_SIGNAL_BIT_MAX = 64U;
+const uint16_t mu16_PROTOCOL_J1939_SIGNAL_BIT_START_MAX = 14280U;
+//Data pool element types
+const uint32_t mu32_NODE_DATA_POOL_ELEMENT_STRING_SIZE_MAX = 500U;
 //Data set restrictions
 const uint32_t mu32_NODE_DATA_SET_PER_LIST_MAX = 16U;
 
@@ -205,6 +204,8 @@ const QSize mc_ICON_SIZE_16 = QSize(16, 16);
 // Paths
 const QString mc_DLL_PATH_PEAK = "STW_dlls\\stwpeak2\\stwpeak2_64.dll";
 const QString mc_DLL_PATH_VECTOR = "STW_dlls\\stwvec\\stwvec64.dll";
+const QString mc_DEVICES_PATH = "../devices/devices.ini";
+const QString mc_USER_DEVICES_PATH = "../devices/user_devices.ini";
 
 // Identifier of update package subsections or items
 const uint32_t mu32_UPDATE_PACKAGE_NODE_SECTION_TYPE_DATABLOCK = 0U;
@@ -213,7 +214,7 @@ const uint32_t mu32_UPDATE_PACKAGE_NODE_SECTION_TYPE_FILE = 2U;
 const uint32_t mu32_UPDATE_PACKAGE_NODE_SECTION_TYPE_PEM = 3U;
 
 // Highest known generated code structure version
-const uint16_t mu16_HIGHEST_KNOWN_CODE_STRUCTURE_VERSION = 6U;
+const uint16_t mu16_HIGHEST_KNOWN_CODE_STRUCTURE_VERSION = 7U;
 
 // File check interval (for  Update package file check)
 const uint32_t mu32_FILE_CHECK_INTERVAL = 500U;

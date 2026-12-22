@@ -186,6 +186,18 @@ int32_t C_OscDeviceDefinitionFiler::mh_Load(C_OscDeviceDefinition & orc_DeviceDe
    {
       orc_DeviceDefinition.c_ImagePath = orc_Parser.GetNodeContent();
       orc_Parser.SelectNodeParent(); //back to parent ...
+      c_Text = orc_Parser.SelectNodeChild("variant-name");
+      if (c_Text == "variant-name")
+      {
+         orc_DeviceDefinition.c_VariantName = orc_Parser.GetNodeContent();
+         orc_Parser.SelectNodeParent(); //back to parent ...
+      }
+      c_Text = orc_Parser.SelectNodeChild("variant-description");
+      if (c_Text == "variant-description")
+      {
+         orc_DeviceDefinition.c_VariantDescription = orc_Parser.GetNodeContent();
+         orc_Parser.SelectNodeParent(); //back to parent ...
+      }
       c_Text = orc_Parser.SelectNodeChild("bus-systems-available");
       if (c_Text != "bus-systems-available")
       {
@@ -1291,16 +1303,14 @@ int32_t C_OscDeviceDefinitionFiler::h_Load(C_OscDeviceDefinition & orc_DeviceDef
                catch (...)
                {
                   osc_write_log_error("Loading device definition",
-                                      "\"file-version\" could not be converted to a number.");
+                                      "\"file-version\" could not be converted to a number: " +
+                                      c_Xml.GetNodeContent());
                   s32_Return = C_CONFIG;
                }
 
                //is the file version one we know ?
                if (s32_Return == C_NO_ERR)
                {
-                  osc_write_log_info("Loading device definition", "Value of \"file-version\": " +
-                                     C_SclString::IntToStr(u16_FileVersion));
-
                   //Return
                   c_Xml.SelectNodeParent();
                   //Check file version
@@ -1315,7 +1325,8 @@ int32_t C_OscDeviceDefinitionFiler::h_Load(C_OscDeviceDefinition & orc_DeviceDef
                   else
                   {
                      osc_write_log_error("Loading device definition",
-                                         "Version defined by \"file-version\" is not supported.");
+                                         "Version defined by \"file-version\" is not supported: "  +
+                                         C_SclString::IntToStr(u16_FileVersion));
                      s32_Return = C_CONFIG;
                   }
                }
@@ -1385,6 +1396,8 @@ int32_t C_OscDeviceDefinitionFiler::h_Save(const C_OscDeviceDefinition & orc_Dev
       c_Xml.CreateNodeChild("device-name-alias", orc_DeviceDefinition.c_DeviceNameAlias);
       c_Xml.CreateNodeChild("device-description", orc_DeviceDefinition.c_DeviceDescription);
       c_Xml.CreateNodeChild("image", orc_DeviceDefinition.c_ImagePath);
+      c_Xml.CreateNodeChild("variant-name", orc_DeviceDefinition.c_VariantName);
+      c_Xml.CreateNodeChild("variant-description", orc_DeviceDefinition.c_VariantDescription);
       c_Xml.CreateAndSelectNodeChild("bus-systems-available");
       c_Xml.SetAttributeUint32("can", orc_DeviceDefinition.u8_NumCanBusses);
       c_Xml.SetAttributeUint32("ethernet", orc_DeviceDefinition.u8_NumEthernetBusses);

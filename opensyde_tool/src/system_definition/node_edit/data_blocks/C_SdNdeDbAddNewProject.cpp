@@ -451,6 +451,10 @@ void C_SdNdeDbAddNewProject::m_OkClicked(void)
          {
             q_Continue = true;
          }
+         if (q_Continue)
+         {
+            q_Continue = m_CheckSameDeviceButDifferentVariant();
+         }
       }
 
       if ((q_Continue == true) && (q_ValidTsp == true))
@@ -907,6 +911,14 @@ void C_SdNdeDbAddNewProject::m_AddV3TopSection(QString & orc_Content) const
    orc_Content += "</tr>";
    orc_Content += "<tr>";
    orc_Content += C_SdNdeDbAddNewProject::mhc_START_TD;
+   orc_Content += C_GtGetText::h_GetText("Variant Name: ");
+   orc_Content += "</td>";
+   orc_Content += C_SdNdeDbAddNewProject::mhc_CONTINUE_TD;
+   orc_Content += this->mc_Tsp.GetDeviceVariantName().c_str();
+   orc_Content += "</td>";
+   orc_Content += "</tr>";
+   orc_Content += "<tr>";
+   orc_Content += C_SdNdeDbAddNewProject::mhc_START_TD;
    orc_Content += C_GtGetText::h_GetText("Description: ");
    orc_Content += "</td>";
    orc_Content += C_SdNdeDbAddNewProject::mhc_CONTINUE_TD;
@@ -1041,4 +1053,47 @@ void C_SdNdeDbAddNewProject::m_ApplyV2PathAdaptationToV3()
                                         rc_App.c_ProjectPath.c_str());
       rc_App.c_ProjectPath = c_ProjectPath.toStdString().c_str();
    }
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Check same device but different variant
+
+   \return
+   Flags
+
+   \retval   True    Continue
+   \retval   False   Dont continue
+*/
+//----------------------------------------------------------------------------------------------------------------------
+bool C_SdNdeDbAddNewProject::m_CheckSameDeviceButDifferentVariant(void)
+{
+   bool q_Continue = true;
+
+   if (this->q_IsVersion3 == true)
+   {
+      const C_OscNode * const pc_Core = C_PuiSdHandler::h_GetInstance()->GetOscNodeConst(this->mu32_NodeIndex);
+      if (pc_Core != NULL)
+      {
+         if (this->mc_Tsp.c_VariantName != pc_Core->c_VariantType)
+         {
+            C_OgeWiCustomMessage c_Message(this);
+            const QString c_Description =
+               static_cast<QString>(C_GtGetText::h_GetText(
+                                       "The openSYDE Target Support Package variant \"%1\" does not match the "
+                                       "variant \"%2\" of this node. TSP import is not possible."))
+               .arg(this->mc_Tsp.GetDeviceVariantName().c_str()).arg(pc_Core->GetDeviceVariantName().c_str());
+
+            c_Message.SetHeading(C_GtGetText::h_GetText("Import TSP"));
+
+            c_Message.SetCustomMinHeight(180, 180);
+            c_Message.SetCustomMinWidth(650);
+            c_Message.SetType(C_OgeWiCustomMessage::eERROR);
+            c_Message.SetCustomMinHeight(180, 300);
+            c_Message.SetDescription(c_Description);
+            c_Message.Execute();
+            q_Continue = false;
+         }
+      }
+   }
+   return q_Continue;
 }

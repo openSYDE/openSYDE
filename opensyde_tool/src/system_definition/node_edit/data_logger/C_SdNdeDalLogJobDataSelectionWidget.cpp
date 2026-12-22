@@ -172,6 +172,8 @@ void C_SdNdeDalLogJobDataSelectionWidget::InitStaticNames() const
    this->mpc_Ui->pc_LabelLoggingData->setText(C_GtGetText::h_GetText("Logging Data"));
    this->mpc_Ui->pc_LabelSelection->setText(C_GtGetText::h_GetText("No selected element"));
    this->mpc_Ui->pc_LabelNoMessages->setText(C_GtGetText::h_GetText("No data elements to display."));
+   this->mpc_Ui->pc_LabCount->setText(static_cast<QString>(C_GtGetText::h_GetText("(%1)")).arg(this->mc_DataElements.
+                                                                                               size()));
 }
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -294,6 +296,8 @@ void C_SdNdeDalLogJobDataSelectionWidget::m_UpdateUi() const
       this->mpc_Ui->pc_LabelSelection->setVisible(false);
       this->mpc_Ui->pc_LabelNoMessages->setVisible(true);
    }
+   this->mpc_Ui->pc_LabCount->setText(static_cast<QString>(C_GtGetText::h_GetText("(%1)")).arg(this->mc_DataElements.
+                                                                                               size()));
 }
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -336,6 +340,8 @@ void C_SdNdeDalLogJobDataSelectionWidget::m_UpdateSelection() const
       }
 
       this->mpc_Ui->pc_LabelSelection->setText(c_DataElementsText);
+      this->mpc_Ui->pc_LabCount->setText(static_cast<QString>(C_GtGetText::h_GetText("(%1)")).arg(this->mc_DataElements.
+                                                                                                  size()));
    }
 }
 

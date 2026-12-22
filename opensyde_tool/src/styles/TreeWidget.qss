@@ -5,7 +5,8 @@ stw--opensyde_gui--C_SdNdeHalcConfigTreeView,
 stw--opensyde_gui--C_SdNdeCoConfigTreeView,
 stw--opensyde_gui--C_TblTreDataElementView,
 stw--opensyde_gui--C_SdBueJ1939AddMessagesFromCatalogTreeView,
-stw--opensyde_gui_elements--C_OgeTreeViewCheckable
+stw--opensyde_gui_elements--C_OgeTreeViewCheckable,
+stw--opensyde_gui--C_SyvDaItPaTreeView
 {
 show-decoration-selected: 0;
 }

@@ -227,7 +227,7 @@ QString C_PuiUtil::h_GetResolvedAbsPathFromDbProject(const QString & orc_DbProje
 void C_PuiUtil::h_ChangeRelativePathsInUserDevicesIniToDevicesFolder()
 {
    const stw::scl::C_SclString c_IniFilePath =
-      C_Uti::h_GetAbsolutePathFromExe("../devices/user_devices.ini").toStdString().c_str();
+      C_Uti::h_GetAbsolutePathFromExe(mc_USER_DEVICES_PATH).toStdString().c_str();
 
    if (stw::tgl::TglFileExists(c_IniFilePath))
    {

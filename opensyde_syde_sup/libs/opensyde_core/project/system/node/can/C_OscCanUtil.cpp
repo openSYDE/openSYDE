@@ -33,12 +33,13 @@ using namespace stw::opensyde_core;
 /* -- Implementation ------------------------------------------------------------------------------------------------ */
 
 //----------------------------------------------------------------------------------------------------------------------
-/*! \brief   Sets a new PGN and updates all depending elements
+/*! \brief   Sets a new PGN and DLC and updates all depending elements
 
-   \param[in]  ou32_Pgn     New PGN
+   \param[in]  ou32_Pgn          New PGN
+   \param[in]  ou16_MessageDlc   Message DLC
 */
 //----------------------------------------------------------------------------------------------------------------------
-void C_OscCanUtilJ1939PgInfo::SetPgn(const uint32_t ou32_Pgn)
+void C_OscCanUtilJ1939PgInfo::SetPgnAndDlc(const uint32_t ou32_Pgn, const uint16_t ou16_MessageDlc)
 {
    this->u32_Pgn = ou32_Pgn;
 
@@ -49,6 +50,21 @@ void C_OscCanUtilJ1939PgInfo::SetPgn(const uint32_t ou32_Pgn)
    this->u8_Edp = static_cast<uint8_t>((this->u32_Pgn & 0x00020000U) >> 17U);
 
    this->q_HasDestinationAddress = (this->u8_PduFormat <= 0xEFU);
+   if (ou16_MessageDlc <= 8U)
+   {
+      this->e_TransportProtocol = eJTP_NONE;
+   }
+   else
+   {
+      if (this->q_HasDestinationAddress == true)
+      {
+         this->e_TransportProtocol = eJTP_CMDT;
+      }
+      else
+      {
+         this->e_TransportProtocol = eJTP_BAM;
+      }
+   }
 }
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -102,12 +118,16 @@ void C_OscCanUtil::h_GetSignalValue(const uint8_t (&orau8_CanDb)[8], const C_Osc
    const uint16_t u16_StartByte = orc_Signal.u16_ComBitStart / 8U;
    const uint16_t u16_LengthBitOffset = orc_Signal.u16_ComBitLength % 8U;
    uint16_t u16_LengthByte = orc_Signal.u16_ComBitLength / 8U;
+   uint16_t u16_IndexLastSignalByte;
 
    if (u16_LengthBitOffset != 0U)
    {
       // Round up
       ++u16_LengthByte;
    }
+
+   // Last byte of real signal depending of the signal length with the signed bit included
+   u16_IndexLastSignalByte = u16_LengthByte - 1U;
 
    if (orc_Signal.e_ComByteOrder == C_OscCanSignal::eBYTE_ORDER_INTEL)
    {
@@ -202,47 +222,48 @@ void C_OscCanUtil::h_GetSignalValue(const uint8_t (&orau8_CanDb)[8], const C_Osc
 
    if (u16_LengthBitOffset != 0U)
    {
-      // Last byte of real signal depending of the signal length with the signed bit included
-      const uint16_t u16_IndexLastSignalByte = u16_LengthByte - 1U;
       // Irrelevant bits could be still set 'above' the MSB
       orc_DataPoolData[u16_IndexLastSignalByte] &=
          static_cast<uint8_t>(~static_cast<uint8_t>(0xFFU << u16_LengthBitOffset));
-      // Handle a signed value at the end
-      if ((oe_ContentType == C_OscNodeDataPoolContent::eSINT8) ||
-          (oe_ContentType == C_OscNodeDataPoolContent::eSINT16) ||
-          (oe_ContentType == C_OscNodeDataPoolContent::eSINT32) ||
-          (oe_ContentType == C_OscNodeDataPoolContent::eSINT64))
+   }
+   // Sign-bit extension for signed negative values (move sign bit to the left and fill in ones)
+   // We also need to handle this for signals that have a bit size that is a multiple of 8.
+   // Signals of size 24, 40, 48, 56 bits also need sign extension into the next larger C++ type.
+   if ((oe_ContentType == C_OscNodeDataPoolContent::eSINT8) ||
+       (oe_ContentType == C_OscNodeDataPoolContent::eSINT16) ||
+       (oe_ContentType == C_OscNodeDataPoolContent::eSINT32) ||
+       (oe_ContentType == C_OscNodeDataPoolContent::eSINT64))
+   {
+      // The byte of the signal in the Datapool data
+      // It is not always the same as the byte length of the signal
+      const uint16_t u16_IndexLastDataTypeByte =
+         static_cast<uint16_t>(C_OscNodeDataPoolContentUtil::h_GetDataTypeSizeInByte(oe_ContentType) - 1UL);
+      // The signed bit mask for the signal based on the concrete size of the signal
+      const uint16_t u16_SignBitOffset = (orc_Signal.u16_ComBitLength - 1U) % 8U;
+      const uint8_t u8_SignedBitMask = static_cast<uint8_t>(0x01UL << u16_SignBitOffset);
+
+      // Check the type and its length and where the signed bit of the native type has to be
+
+      // Check if it is a negative value
+      if ((orc_DataPoolData[u16_IndexLastSignalByte] & u8_SignedBitMask) == u8_SignedBitMask)
       {
-         // The byte of the signal in the Datapool data
-         // It is not always the same as the byte length of the signal
-         const uint16_t u16_IndexLastDataTypeByte =
-            static_cast<uint16_t>(C_OscNodeDataPoolContentUtil::h_GetDataTypeSizeInByte(oe_ContentType) - 1UL);
-         // The signed bit mask for the signal based on the concrete size of the signal
-         const uint8_t u8_SignedBitMask = static_cast<uint8_t>(0x01UL << (u16_LengthBitOffset - 1UL));
-
-         // Check the type and its length and where the signed bit of the native type has to be
-
-         // Check if it is a negative value
-         if ((orc_DataPoolData[u16_IndexLastSignalByte] & u8_SignedBitMask) == u8_SignedBitMask)
+         uint16_t u16_NotUsedByteCounter;
+         uint16_t u16_BitCounter;
+         // The signed bit must be moved to MSB position and all "new" bits must be set to 1
+         // Therefore the signed bit must not be moved explicit, all bits above (MSB side) the
+         // previous signed bit must be set to 1
+         for (u16_BitCounter = (u16_SignBitOffset + 1U); u16_BitCounter < 8U; ++u16_BitCounter)
          {
-            uint16_t u16_NotUsedByteCounter;
-            uint16_t u16_BitCounter;
-            // The signed bit must be moved to MSB position and all "new" bits must be set to 1
-            // Therefore the signed bit must not be moved explicit, all bits above (MSB side) the
-            // previous signed bit must be set to 1
-            for (u16_BitCounter = u16_LengthBitOffset; u16_BitCounter < 8U; ++u16_BitCounter)
-            {
-               orc_DataPoolData[u16_IndexLastSignalByte] |= static_cast<uint8_t>(0x01UL << u16_BitCounter);
-            }
+            orc_DataPoolData[u16_IndexLastSignalByte] |= static_cast<uint8_t>(0x01UL << u16_BitCounter);
+         }
 
-            // In case of the signed bit is not in the last byte (can happen in eSINT32 or eSINT64)
-            // The bytes on the MSB side of the signed bit, which are not used, must be filled with 0xFF
-            for (u16_NotUsedByteCounter = (u16_IndexLastSignalByte + 1UL);
-                 u16_NotUsedByteCounter <= u16_IndexLastDataTypeByte;
-                 ++u16_NotUsedByteCounter)
-            {
-               orc_DataPoolData[u16_NotUsedByteCounter] = 0xFFU;
-            }
+         // In case of the signed bit is not in the last byte (can happen in eSINT32 or eSINT64)
+         // The bytes on the MSB side of the signed bit, which are not used, must be filled with 0xFF
+         for (u16_NotUsedByteCounter = (u16_IndexLastSignalByte + 1UL);
+              u16_NotUsedByteCounter <= u16_IndexLastDataTypeByte;
+              ++u16_NotUsedByteCounter)
+         {
+            orc_DataPoolData[u16_NotUsedByteCounter] = 0xFFU;
          }
       }
    }
@@ -440,18 +461,20 @@ void C_OscCanUtil::h_SetSignalValue(uint8_t (&orau8_CanDb)[8], const C_OscCanSig
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-/*! \brief   Gets the J1939 PG information from a CAN ID
+/*! \brief   Gets the J1939 PG information from a CAN ID and DLC
 
    No error check or plausibility check here
 
-   \param[in]       ou32_CanId     CAN identifier to extract J1939 PG information
-   \param[out]      orc_PgInfo     Extracted PG information
+   \param[in]   ou32_CanId       CAN identifier to extract J1939 PG information
+   \param[in]   ou16_MessageDlc  Message DLC
+   \param[out]  orc_PgInfo       Extracted PG information
 */
 //----------------------------------------------------------------------------------------------------------------------
-void C_OscCanUtil::h_GetJ1939PgInfoFromCanId(const uint32_t ou32_CanId, C_OscCanUtilJ1939PgInfo & orc_PgInfo)
+void C_OscCanUtil::h_GetJ1939PgInfoFromCanIdAndDlc(const uint32_t ou32_CanId, const uint16_t ou16_MessageDlc,
+                                                   C_OscCanUtilJ1939PgInfo & orc_PgInfo)
 {
    orc_PgInfo.u8_SourceAddress = static_cast<uint8_t>(ou32_CanId & 0x000000FFU);
-   orc_PgInfo.SetPgn((ou32_CanId & 0x03FFFF00U) >> 8U);
+   orc_PgInfo.SetPgnAndDlc((ou32_CanId & 0x03FFFF00U) >> 8U, ou16_MessageDlc);
    orc_PgInfo.u8_Priority = static_cast<uint8_t>((ou32_CanId & 0x1C000000U) >> 26U);
 }
 
@@ -494,34 +517,4 @@ uint32_t C_OscCanUtil::h_GetVisiblePgn(const uint32_t ou32_Pgn)
       u32_VisiblePgn = u32_VisiblePgn & 0x03FF00U;
    }
    return u32_VisiblePgn;
-}
-
-//----------------------------------------------------------------------------------------------------------------------
-/*! \brief  Get J1939 transport protocol from Can ID and DLC
-
-   \param[in]   ou32_CanId                   Can ID
-   \param[in]   ou16_MessageDlc              Message DLC
-   \param[out]  ore_J1939TransportProtocol   J1939 transport protocol
-*/
-//----------------------------------------------------------------------------------------------------------------------
-void C_OscCanUtil::h_GetJ1939TransportProtocolFromCanIdAndDlc(const uint32_t ou32_CanId, const uint16_t ou16_MessageDlc,
-                                                              E_J1939TransportProtocol & ore_J1939TransportProtocol)
-{
-   if (ou16_MessageDlc <= 8U)
-   {
-      ore_J1939TransportProtocol = eJTP_NONE;
-   }
-   else
-   {
-      C_OscCanUtilJ1939PgInfo c_J1939PgInfo;
-      h_GetJ1939PgInfoFromCanId(ou32_CanId, c_J1939PgInfo);
-      if (c_J1939PgInfo.q_HasDestinationAddress == false)
-      {
-         ore_J1939TransportProtocol = eJTP_CMDT;
-      }
-      else
-      {
-         ore_J1939TransportProtocol = eJTP_BAM;
-      }
-   }
 }

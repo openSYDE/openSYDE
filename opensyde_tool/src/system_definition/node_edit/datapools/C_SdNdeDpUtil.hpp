@@ -17,6 +17,7 @@
 #include <QItemSelection>
 #include <QPainter>
 #include <QWidget>
+#include <QComboBox>
 #include <QAbstractItemModel>
 #include <QStyleOptionViewItem>
 #include <QModelIndex>
@@ -77,12 +78,15 @@ public:
       eARRAY_EDIT_DATA_SET
    };
 
+   static const int32_t hs32_COMBO_BOX_TYPE_INDEX_STRING;
+
    static std::vector<uint32_t> h_ConvertVector(const QModelIndexList & orc_Items, const bool & orq_Rows = true);
    static void h_ConvertToElementGeneric(const stw::opensyde_core::C_OscNodeDataPoolListElement & orc_OscElement,
                                          const C_PuiSdNodeDataPoolListElement & orc_UiElement,
                                          const E_ElementDataChangeType & ore_Type, QVariant & orc_Generic,
                                          const uint32_t & oru32_Index, const int32_t & ors32_DataSetIndex);
    static int8_t h_ConvertContentTypeToComboBox(const stw::opensyde_core::C_OscNodeDataPoolContent::E_Type & ore_Type);
+   static void h_FillContentTypeComboBox(QComboBox * const opc_ComboBox);
    static stw::opensyde_core::C_OscNodeDataPoolContent::E_Type h_ConvertContentTypeFromComboBox(
       const int8_t & ors8_Type);
    static int8_t h_ConvertElementAccessToComboBox(
@@ -97,6 +101,7 @@ public:
                                           const stw::opensyde_core::C_OscNodeDataPoolContent & orc_Max,
                                           const float64_t of64_Factor, const float64_t of64_Offset,
                                           const uint32_t & oru32_ArrayIndex, const bool oq_UseParamVariant);
+   static int32_t h_GetLineEditSize(const stw::opensyde_core::C_OscNodeDataPoolContent & orc_Min);
    static void h_SetGenericEditorDataVariable(QWidget * const opc_Editor, const QModelIndex & orc_Index);
    static void h_SetModelGenericDataVariable(QWidget * const opc_Editor, QAbstractItemModel * const opc_Model,
                                              const QModelIndex & orc_Index);

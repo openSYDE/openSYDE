@@ -2282,7 +2282,7 @@ namespace Vector { namespace DBC {
                   break;
               case AttributeValueType::Type::Enum:
                   // 2023-03-17 STW: Improve enum handling
-                  attribute.stringValue = attributeDefinition.valueType.GetEnumValue(yystack_[1].value.as < std::string > ());
+                  attribute.stringValue = yystack_[1].value.as < std::string > ();
                   break;
               }
           }

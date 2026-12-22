@@ -13,7 +13,6 @@
 #include "precomp_headers.hpp"
 
 #include <QSpinBox>
-#include <QStyleOptionHeader>
 #include <QPainter>
 #include "C_SdNdeDpListTableHeaderView.hpp"
 #include "C_OgeWiUtil.hpp"
@@ -47,11 +46,6 @@ C_SdNdeDpListTableHeaderView::C_SdNdeDpListTableHeaderView(const Qt::Orientation
                                                            QWidget * const opc_Parent) :
    QHeaderView(ore_Orientation, opc_Parent)
 {
-   //May be cyclic trigger directly in paintSection necessary
-   QStyleOptionHeader * const pc_Option = new QStyleOptionHeader();
-
-   pc_Option->iconAlignment = Qt::AlignRight;
-
    switch (ore_Orientation)
    {
    case Qt::Horizontal:
@@ -65,9 +59,6 @@ C_SdNdeDpListTableHeaderView::C_SdNdeDpListTableHeaderView(const Qt::Orientation
       break;
    }
    C_OgeWiUtil::h_ApplyStylesheetProperty(this, "IsHovered", false);
-
-   this->initStyleOption(pc_Option);
-   delete (pc_Option);
 }
 
 //----------------------------------------------------------------------------------------------------------------------

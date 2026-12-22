@@ -27,6 +27,13 @@ namespace opensyde_core
 class C_OscCanUtilJ1939PgInfo
 {
 public:
+   enum E_J1939TransportProtocol ///< J1939 transport protocol
+   {
+      eJTP_NONE, ///< J1939 transport protocol: none
+      eJTP_CMDT, ///< J1939 transport protocol: CMDT
+      eJTP_BAM   ///< J1939 transport protocol: BAM
+   };
+
    uint8_t u8_Priority;
    uint32_t u32_Pgn;
    uint8_t u8_SourceAddress;
@@ -39,8 +46,9 @@ public:
    bool q_HasDestinationAddress;
    uint8_t u8_Edp;
    uint8_t u8_Dp;
+   E_J1939TransportProtocol e_TransportProtocol;
 
-   void SetPgn(const uint32_t ou32_Pgn);
+   void SetPgnAndDlc(const uint32_t ou32_Pgn, const uint16_t ou16_MessageDlc);
 };
 
 class C_OscCanUtil
@@ -61,7 +69,8 @@ public:
                                 const stw::opensyde_core::C_OscCanSignal & orc_Signal,
                                 const C_OscNodeDataPoolContent &orc_Value);
 
-   static void h_GetJ1939PgInfoFromCanId(const uint32_t ou32_CanId, C_OscCanUtilJ1939PgInfo & orc_PgInfo);
+   static void h_GetJ1939PgInfoFromCanIdAndDlc(const uint32_t ou32_CanId, const uint16_t ou16_MessageDlc,
+                                               C_OscCanUtilJ1939PgInfo & orc_PgInfo);
    static void h_GetCanIdFromJ1939PgInfo(const C_OscCanUtilJ1939PgInfo & orc_PgInfo, uint32_t & oru32_CanId);
    static uint32_t h_GetVisiblePgn(const uint32_t ou32_Pgn);
 };

@@ -239,12 +239,8 @@ void C_SyvUpPacSecurityCertificatePackageDialog::m_InitStaticNames(void) const
    if (this->mpc_Ui->pc_PEMFilesWidget != NULL)
    {
       this->mpc_Ui->pc_LabelNewAuthenticationPEMFile->setText(
-         static_cast<QString>(C_GtGetText::h_GetText("New authentication PEM files (%1)")).arg(QString::number(this
-                                                                                                               ->
-                                                                                                               mpc_Ui->
-                                                                                                               pc_PEMFilesWidget
-                                                                                                               ->
-                                                                                                               GetFilesCount())));
+         static_cast<QString>(C_GtGetText::h_GetText("New authentication PEM files (%1)")).
+         arg(QString::number(this->mpc_Ui->pc_PEMFilesWidget->GetFilesCount())));
    }
 
    //Secure Update

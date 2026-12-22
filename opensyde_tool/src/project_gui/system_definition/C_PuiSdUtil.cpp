@@ -12,8 +12,10 @@
 /* -- Includes ------------------------------------------------------------------------------------------------------ */
 #include "precomp_headers.hpp"
 
+#include "TglUtils.hpp"
 #include "stwerrors.hpp"
 #include "C_PuiSdUtil.hpp"
+#include "C_OscCanUtil.hpp"
 #include "C_PuiSdHandler.hpp"
 #include "C_GtGetText.hpp"
 #include "C_OscHalcMagicianUtil.hpp"
@@ -429,6 +431,70 @@ uint32_t C_PuiSdUtil::h_GetDefaultMessageCycleTime(void)
 uint32_t C_PuiSdUtil::h_GetMessageAutoTimeoutTime(const uint32_t ou32_CycleTime)
 {
    return (ou32_CycleTime * 3U) + 10U;
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Get message auto timeout time for all protocols
+
+   \param[in]  ou32_CycleTime       Cycle time
+   \param[in]  ou32_MessageCanId    Message can id
+   \param[in]  ou16_MessageDlc      Message dlc
+   \param[in]  oe_Protocol          Protocol
+
+   \return
+   Message auto timeout time for all protocols
+*/
+//----------------------------------------------------------------------------------------------------------------------
+uint32_t C_PuiSdUtil::h_GetMessageAutoTimeoutTimeForAllProtocols(const uint32_t ou32_CycleTime,
+                                                                 const uint32_t ou32_MessageCanId,
+                                                                 const uint16_t ou16_MessageDlc,
+                                                                 const C_OscCanProtocol::E_Type oe_Protocol)
+{
+   uint32_t u32_AutoReceiveTimeoutValue;
+
+   if ((oe_Protocol != C_OscCanProtocol::eJ1939) || (ou16_MessageDlc <= 8UL))
+   {
+      u32_AutoReceiveTimeoutValue = h_GetMessageAutoTimeoutTime(ou32_CycleTime);
+   }
+   else
+   {
+      const uint32_t u32_NumMessagesTp = h_GetNumberOfMessagesInTransportProtocol(ou16_MessageDlc);
+      C_OscCanUtilJ1939PgInfo c_PgInfo;
+      C_OscCanUtil::h_GetJ1939PgInfoFromCanIdAndDlc(ou32_MessageCanId, ou16_MessageDlc, c_PgInfo);
+      switch (c_PgInfo.e_TransportProtocol)
+      {
+      case C_OscCanUtilJ1939PgInfo::eJTP_BAM:
+         u32_AutoReceiveTimeoutValue = ou32_CycleTime + (10 * u32_NumMessagesTp);
+         break;
+      case C_OscCanUtilJ1939PgInfo::eJTP_CMDT:
+         u32_AutoReceiveTimeoutValue = 80 + (15 * u32_NumMessagesTp);
+         break;
+      case C_OscCanUtilJ1939PgInfo::eJTP_NONE:
+      default:
+         tgl_assert(false);
+         u32_AutoReceiveTimeoutValue = 0UL;
+         break;
+      }
+   }
+   return u32_AutoReceiveTimeoutValue;
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Get number of messages in transport protocol
+
+   \param[in]  ou16_MessageDlc   Message dlc
+
+   \return
+   Number of messages in transport protocol
+*/
+//----------------------------------------------------------------------------------------------------------------------
+uint32_t C_PuiSdUtil::h_GetNumberOfMessagesInTransportProtocol(const uint16_t ou16_MessageDlc)
+{
+   const float64_t f64_Dlc = static_cast<float64_t>(ou16_MessageDlc);
+   const float64_t f64_NumMessagesTp = std::ceil(f64_Dlc / 7.0);
+   const uint32_t u32_NumMessagesTp = static_cast<uint32_t>(f64_NumMessagesTp);
+
+   return u32_NumMessagesTp;
 }
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -854,7 +920,7 @@ void C_PuiSdUtil::h_GetInterfaceDataForNode(const uint32_t ou32_NodeIndex,
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-/*! \brief  Check if node is reachable from X-app using diagnostic routing
+/*! \brief  Check if node is reachable from X.App using diagnostic routing
 
    \param[in]  ou32_SdNodeIndex        System definition use case: node index
    \param[in]  ou32_TargetNodeIndex    Target node index

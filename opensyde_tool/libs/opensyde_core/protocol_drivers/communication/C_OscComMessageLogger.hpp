@@ -121,7 +121,8 @@ protected:
                                           const uint8_t(&orau8_CanDb)[8], const uint8_t ou8_CanDlc,
                                           const stw::opensyde_core::C_OscCanSignal & orc_OscSignal,
                                           const stw::opensyde_core::C_OscNodeDataPoolContent & orc_OscValue,
-                                          const float64_t of64_Factor, const float64_t of64_Offset);
+                                          const float64_t of64_Factor, const float64_t of64_Offset,
+                                          const bool oq_IsString);
 
    virtual stw::scl::C_SclString m_GetProtocolStringHexHook(void) const;
    virtual stw::scl::C_SclString m_GetProtocolStringDecHook(void) const;

@@ -252,7 +252,7 @@ void C_CamMosDatabaseSelectionModel::m_Init(void)
                {
                   const C_OscCanMessage c_OscMessage = C_CamGenSigUtil::h_ConvertDbcToOsy(*pc_Message);
 
-                  m_CreateAndFillMessageNode(c_OscMessage, pc_DatabaseItem);
+                  m_CreateAndFillMessageNode(c_OscMessage, pc_DatabaseItem, mh_CheckContainsStringSignal(*pc_Message));
                }
             }
          }
@@ -285,9 +285,12 @@ void C_CamMosDatabaseSelectionModel::m_Init(void)
             {
                const C_OscCanMessage * const pc_Message = C_CamDbHandler::h_GetInstance()->GetOscMessage(
                   c_ItOsy.key(), c_ItMessage.key(), true, c_ItMessage->u32_Hash);
-               if (pc_Message != NULL)
+               const C_OscNodeDataPoolList * const pc_List = C_CamDbHandler::h_GetInstance()->GetOscList(
+                  c_ItOsy.key(), c_ItMessage.key(), true, c_ItMessage->u32_Hash);
+               if ((pc_Message != NULL) && (pc_List != NULL))
                {
-                  m_CreateAndFillMessageNode(*pc_Message, pc_DatabaseItem);
+                  m_CreateAndFillMessageNode(*pc_Message, pc_DatabaseItem,
+                                             mh_CheckContainsStringSignal(*pc_Message, *pc_List));
                }
             }
          }
@@ -326,12 +329,14 @@ C_TblTreItem * C_CamMosDatabaseSelectionModel::m_CreateAndFillDatabaseNode(const
 //----------------------------------------------------------------------------------------------------------------------
 /*! \brief   Create and fill tree node for message item (without signals)
 
-   \param[in]      orc_Message      Message to create node for
-   \param[in,out]  opc_ParentItem   Parent item to insert this node
+   \param[in]      orc_Message               Message to create node for
+   \param[in,out]  opc_ParentItem            Parent item to insert this node
+   \param[in]      oq_ContainsStringSignal   Contains string signal
 */
 //----------------------------------------------------------------------------------------------------------------------
 void C_CamMosDatabaseSelectionModel::m_CreateAndFillMessageNode(const C_OscCanMessage & orc_Message,
-                                                                C_TblTreSimpleItem * const opc_ParentItem)
+                                                                C_TblTreSimpleItem * const opc_ParentItem,
+                                                                const bool oq_ContainsStringSignal)
 {
    C_TblTreItem * const pc_MessageItem = new C_TblTreItem();
 
@@ -345,6 +350,21 @@ void C_CamMosDatabaseSelectionModel::m_CreateAndFillMessageNode(const C_OscCanMe
    pc_MessageItem->c_ToolTipHeading = orc_Message.c_Name.c_str();
    pc_MessageItem->c_ToolTipContent = C_SdTooltipUtil::h_GetToolTipContentMessage(orc_Message);
    pc_MessageItem->c_Icon = QIcon(C_CamMosDatabaseSelectionModel::mhc_ICON_MESSAGE);
+   if (orc_Message.u16_Dlc > 8U)
+   {
+      pc_MessageItem->q_Enabled = false;
+      pc_MessageItem->q_Selectable = false;
+      pc_MessageItem->c_Name += " (Not supported, DLC greater than 8)";
+   }
+   else if (oq_ContainsStringSignal)
+   {
+      pc_MessageItem->q_Enabled = false;
+      pc_MessageItem->q_Selectable = false;
+      pc_MessageItem->c_Name += " (Not supported, contains string signals)";
+   }
+   else
+   {
+   }
    opc_ParentItem->AddChild(pc_MessageItem);
 } //lint !e429  no memory leak because of the parent and the Qt memory management
 
@@ -367,4 +387,64 @@ void C_CamMosDatabaseSelectionModel::mh_CombineIndices(std::vector<std::array<QS
    {
       orc_BigVectorToAppendTo.push_back(orc_SmallVectorToAdd[u32_ItItem]);
    }
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Check contains string signal
+
+   \param[in]  orc_Message    Message
+
+   \return
+   Flags
+
+   \retval   True    Contains at least one string signal
+   \retval   False   Contains no string signal
+*/
+//----------------------------------------------------------------------------------------------------------------------
+bool C_CamMosDatabaseSelectionModel::mh_CheckContainsStringSignal(const C_CieConverter::C_CieCanMessage & orc_Message)
+{
+   bool q_Retval = false;
+
+   for (std::vector<C_CieConverter::C_CieCanSignal>::const_iterator c_ItSig = orc_Message.c_Signals.cbegin();
+        (c_ItSig != orc_Message.c_Signals.cend()) && (q_Retval == false); ++c_ItSig)
+   {
+      if (c_ItSig->c_Element.c_MinValue.GetArray())
+      {
+         q_Retval = true;
+      }
+   }
+   return q_Retval;
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Check contains string signal
+
+   \param[in]  orc_Message    Message
+   \param[in]  orc_List       List
+
+   \return
+   Flags
+
+   \retval   True    Contains at least one string signal
+   \retval   False   Contains no string signal
+*/
+//----------------------------------------------------------------------------------------------------------------------
+bool C_CamMosDatabaseSelectionModel::mh_CheckContainsStringSignal(const C_OscCanMessage & orc_Message,
+                                                                  const C_OscNodeDataPoolList & orc_List)
+{
+   bool q_Retval = false;
+
+   for (std::vector<C_OscCanSignal>::const_iterator c_ItSig = orc_Message.c_Signals.cbegin();
+        (c_ItSig != orc_Message.c_Signals.cend()) && (q_Retval == false); ++c_ItSig)
+   {
+      if (c_ItSig->u32_ComDataElementIndex < orc_List.c_Elements.size())
+      {
+         const C_OscNodeDataPoolListElement & rc_El = orc_List.c_Elements[c_ItSig->u32_ComDataElementIndex];
+         if (rc_El.q_InterpretAsString)
+         {
+            q_Retval = true;
+         }
+      }
+   }
+   return q_Retval;
 }

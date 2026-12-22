@@ -112,6 +112,9 @@ uint16_t C_OscExportCommunicationStack::h_ConvertOverallCodeVersion(const uint16
    case 6:
       u16_Return = 3U;
       break;
+   case 7:
+      u16_Return = 4U;
+      break;
    default:
       // should never occur...
       tgl_assert(false);
@@ -367,6 +370,9 @@ int32_t C_OscExportCommunicationStack::mh_CreateImplementationFile(const C_SclSt
          (orc_ComProtocol.c_ComMessages[ou8_InterfaceIndex].c_RxMessages.size() > 0) ? true : false;
       const C_OscCanMessageContainer & rc_Messages = orc_ComProtocol.c_ComMessages[ou8_InterfaceIndex];
       bool q_MessageWithoutSignalsPresent = false;
+      const C_OscExportCommunicationStackJ1939Part c_J1939Handler(rc_Messages, orc_DataPool, ou8_InterfaceIndex,
+                                                                  orc_ComProtocol.e_Type,
+                                                                  orc_Applicaton.u16_GenCodeVersion);
 
       for (uint16_t u16_Message = 0U; u16_Message < rc_Messages.c_TxMessages.size(); u16_Message++)
       {
@@ -394,8 +400,8 @@ int32_t C_OscExportCommunicationStack::mh_CreateImplementationFile(const C_SclSt
 
       // add includes
       mh_AddCeIncludes(c_Data, orc_DataPool, ou8_InterfaceIndex, orc_ComProtocol.e_Type,
-                       ((q_RxMessagesPresent == false) || (q_TxMessagesPresent == false) ||
-                        (q_MessageWithoutSignalsPresent == true)));
+                       (((q_RxMessagesPresent == false) || (q_TxMessagesPresent == false) ||
+                         (q_MessageWithoutSignalsPresent == true)) || (orc_Applicaton.u16_GenCodeVersion >= 7U)));
 
       // add defines
       mh_AddDefines(c_Data, orc_ComProtocol.c_ComMessages[ou8_InterfaceIndex], ou8_InterfaceIndex,
@@ -407,13 +413,13 @@ int32_t C_OscExportCommunicationStack::mh_CreateImplementationFile(const C_SclSt
       c_Data.Append("");
 
       // add module global variables and function prototypes
-      mh_AddCeModuleGlobal(c_Data, orc_DataPool.q_IsSafety, orc_ComProtocol.c_ComMessages[ou8_InterfaceIndex],
+      mh_AddCeModuleGlobal(c_Data, orc_DataPool, orc_ComProtocol.c_ComMessages[ou8_InterfaceIndex],
                            ou8_InterfaceIndex, orc_ComProtocol.e_Type, orc_Applicaton.u16_GenCodeVersion,
-                           u32_TxListIndex, u32_RxListIndex);
+                           u32_TxListIndex, u32_RxListIndex, c_J1939Handler);
 
       // add global variables
       mh_AddCeGlobalVariables(c_Data, orc_DataPool.c_Name, ou8_InterfaceIndex, orc_ComProtocol.e_Type,
-                              q_TxMessagesPresent, q_RxMessagesPresent);
+                              q_TxMessagesPresent, q_RxMessagesPresent, c_J1939Handler);
 
       // add implementation
       c_Data.Append(C_OscExportUti::h_GetSectionSeparator("Implementation"));
@@ -677,27 +683,30 @@ void C_OscExportCommunicationStack::mh_AddDefines(C_SclStringList & orc_Data,
    Implementation file .C only.
 
    \param[in,out]  orc_Data               converted data to string list
-   \param[in]      oq_SafeData            true: place status data in safe RAM
+   \param[in]      orc_DataPool           Data pool
    \param[in]      orc_ComMessage         communication protocol message definition
    \param[in]      ou8_InterfaceIndex     index of interface
    \param[in]      ore_Protocol           protocol type (CL2, ECeS, ECoS)
    \param[in]      ou16_GenCodeVersion    version of structure (generate code as specified for this version)
    \param[in]      ou32_TxListIndex       Datapool list index for Tx messages
    \param[in]      ou32_RxListIndex       Datapool list index for Rx messages
+   \param[in]      orc_J1939Helper        J1939 helper
 */
 //----------------------------------------------------------------------------------------------------------------------
-void C_OscExportCommunicationStack::mh_AddCeModuleGlobal(C_SclStringList & orc_Data, const bool oq_SafeData,
+void C_OscExportCommunicationStack::mh_AddCeModuleGlobal(C_SclStringList & orc_Data,
+                                                         const C_OscNodeDataPool & orc_DataPool,
                                                          const C_OscCanMessageContainer & orc_ComMessage,
                                                          const uint8_t ou8_InterfaceIndex,
                                                          const C_OscCanProtocol::E_Type & ore_Protocol,
                                                          const uint16_t ou16_GenCodeVersion,
                                                          const uint32_t ou32_TxListIndex,
-                                                         const uint32_t ou32_RxListIndex)
+                                                         const uint32_t ou32_RxListIndex,
+                                                         const C_OscExportCommunicationStackJ1939Part & orc_J1939Helper)
 {
    C_SclString c_SafeRamData;
    const C_SclString c_ProtocolName = mh_GetProtocolNameByType(ore_Protocol).UpperCase();
 
-   if (oq_SafeData == true)
+   if (orc_DataPool.q_IsSafety == true)
    {
       //status data needs to be placed in safe memory as the driver deals with safety relevant data
       if (ou16_GenCodeVersion >= 3U)
@@ -751,6 +760,8 @@ void C_OscExportCommunicationStack::mh_AddCeModuleGlobal(C_SclStringList & orc_D
       }
    }
 
+   orc_J1939Helper.CreateSignalArrays(orc_Data);
+
    // mux messages (since V2)
    if (ou16_GenCodeVersion >= 2U)
    {
@@ -775,13 +786,15 @@ void C_OscExportCommunicationStack::mh_AddCeModuleGlobal(C_SclStringList & orc_D
    if (orc_ComMessage.c_TxMessages.size() > 0)
    {
       orc_Data.Append("///Tx signal definitions");
-      mh_AddSignalDefinitions(orc_Data, ou32_TxListIndex, orc_ComMessage.c_TxMessages, ou16_GenCodeVersion);
+      mh_AddSignalDefinitions(orc_Data, ou32_TxListIndex, orc_ComMessage.c_TxMessages, ou16_GenCodeVersion,
+                              orc_J1939Helper, true);
    }
 
    if (orc_ComMessage.c_RxMessages.size() > 0)
    {
       orc_Data.Append("///Rx signal definitions");
-      mh_AddSignalDefinitions(orc_Data, ou32_RxListIndex, orc_ComMessage.c_RxMessages, ou16_GenCodeVersion);
+      mh_AddSignalDefinitions(orc_Data, ou32_RxListIndex, orc_ComMessage.c_RxMessages, ou16_GenCodeVersion,
+                              orc_J1939Helper, false);
    }
 
    if (orc_ComMessage.c_TxMessages.size() > 0)
@@ -792,8 +805,9 @@ void C_OscExportCommunicationStack::mh_AddCeModuleGlobal(C_SclStringList & orc_D
          // add message mux definitions (since V2)
          mh_AddMessageMuxDefinitions(orc_Data, orc_ComMessage.c_TxMessages, "Tx");
       }
+      orc_J1939Helper.CreateMessageArrays(orc_Data, true);
       mh_AddMessageDefinitions(orc_Data, ou8_InterfaceIndex, ore_Protocol, orc_ComMessage.c_TxMessages,
-                               ou16_GenCodeVersion, true);
+                               ou16_GenCodeVersion, true, orc_J1939Helper);
    }
 
    if (orc_ComMessage.c_RxMessages.size() > 0)
@@ -804,9 +818,11 @@ void C_OscExportCommunicationStack::mh_AddCeModuleGlobal(C_SclStringList & orc_D
          // add message mux definitions (since V2)
          mh_AddMessageMuxDefinitions(orc_Data, orc_ComMessage.c_RxMessages, "Rx");
       }
+      orc_J1939Helper.CreateMessageArrays(orc_Data, false);
       mh_AddMessageDefinitions(orc_Data, ou8_InterfaceIndex, ore_Protocol, orc_ComMessage.c_RxMessages,
-                               ou16_GenCodeVersion, false);
+                               ou16_GenCodeVersion, false, orc_J1939Helper);
    }
+   orc_J1939Helper.CreateJ1939SpecificProtocolDefinitionSection(orc_Data);
 
    orc_Data.Append(C_OscExportUti::h_GetSectionSeparator("Module Global Function Prototypes"));
    orc_Data.Append("");
@@ -821,6 +837,7 @@ void C_OscExportCommunicationStack::mh_AddCeModuleGlobal(C_SclStringList & orc_D
    \param[in]      ore_Protocol           protocol type (CL2, ECeS, ECoS)
    \param[in]      oq_TxMessagesPresent   true: There is at least one Tx message defined
    \param[in]      oq_RxMessagesPresent   true: There is at least one Rx message defined
+   \param[in]      orc_J1939Helper        J1939 helper
 */
 //----------------------------------------------------------------------------------------------------------------------
 void C_OscExportCommunicationStack::mh_AddCeGlobalVariables(C_SclStringList & orc_Data,
@@ -828,7 +845,8 @@ void C_OscExportCommunicationStack::mh_AddCeGlobalVariables(C_SclStringList & or
                                                             const uint8_t ou8_InterfaceIndex,
                                                             const C_OscCanProtocol::E_Type & ore_Protocol,
                                                             const bool oq_TxMessagesPresent,
-                                                            const bool oq_RxMessagesPresent)
+                                                            const bool oq_RxMessagesPresent,
+                                                            const C_OscExportCommunicationStackJ1939Part & orc_J1939Helper)
 {
    const C_SclString c_ProtocolName = mh_GetProtocolNameByType(ore_Protocol).UpperCase();
 
@@ -881,7 +899,16 @@ void C_OscExportCommunicationStack::mh_AddCeGlobalVariables(C_SclStringList & or
    {
       orc_Data.Append("      NULL,  ///< status of Rx messages (none defined)");
    }
-   orc_Data.Append("      &gt_" + orc_DataPoolName + "_DataPool  ///< Datapool containing signal values");
+   {
+      C_SclString c_DpEntry = "      &gt_" + orc_DataPoolName + "_DataPool";
+      if (orc_J1939Helper.GetAdditionalProtocolConfigurationSectionNecessary())
+      {
+         c_DpEntry += ",";
+      }
+      c_DpEntry += "  ///< Datapool containing signal values";
+      orc_Data.Append(c_DpEntry);
+   }
+   orc_J1939Helper.AddProtocolConfigurationSection(orc_Data);
    orc_Data.Append("   },");
    orc_Data.Append("   OSY_COM_" + c_ProtocolName + "_DRIVER  ///< pointer to protocol specific driver");
    orc_Data.Append("};");
@@ -895,12 +922,16 @@ void C_OscExportCommunicationStack::mh_AddCeGlobalVariables(C_SclStringList & or
    \param[in]      ou32_SignalListIndex   index of Datapool list containing signals
    \param[in]      orc_Messages           definition of messages
    \param[in]      ou16_GenCodeVersion    version of structure (generate code as specified for this version)
+   \param[in]      orc_J1939Helper        J1939 helper
+   \param[in]      oq_IsTx                Is tx
 */
 //----------------------------------------------------------------------------------------------------------------------
 void C_OscExportCommunicationStack::mh_AddSignalDefinitions(C_SclStringList & orc_Data,
                                                             const uint32_t ou32_SignalListIndex,
                                                             const std::vector<C_OscCanMessage> & orc_Messages,
-                                                            const uint16_t ou16_GenCodeVersion)
+                                                            const uint16_t ou16_GenCodeVersion,
+                                                            const C_OscExportCommunicationStackJ1939Part & orc_J1939Helper,
+                                                            const bool oq_IsTx)
 {
    for (uint16_t u16_MessageIndex = 0U; u16_MessageIndex < orc_Messages.size(); u16_MessageIndex++)
    {
@@ -937,7 +968,8 @@ void C_OscExportCommunicationStack::mh_AddSignalDefinitions(C_SclStringList & or
                                   C_SclString::IntToStr(c_Signals.size()) + "] =");
                   orc_Data.Append("{");
                   // add signals
-                  mh_ConvertSignalsToStrings(orc_Data, c_Signals, ou32_SignalListIndex, true);
+                  mh_ConvertSignalsToStrings(orc_Data, c_Signals, ou32_SignalListIndex, true, orc_J1939Helper, oq_IsTx,
+                                             u16_MessageIndex, ou16_GenCodeVersion);
                   orc_Data.Append("};");
                   orc_Data.Append("");
                }
@@ -957,9 +989,11 @@ void C_OscExportCommunicationStack::mh_AddSignalDefinitions(C_SclStringList & or
                      // add multiplexer+multiplexed signals
                      mh_ConvertSignalsToStrings(orc_Data, c_MuxedSignalsPerValue[c_ItValue->first],
                                                 ou32_SignalListIndex,
-                                                (c_NonMuxedSignals.size() == 0));
+                                                (c_NonMuxedSignals.size() == 0), orc_J1939Helper, oq_IsTx,
+                                                u16_MessageIndex, ou16_GenCodeVersion);
                      // add non-muxed signals
-                     mh_ConvertSignalsToStrings(orc_Data, c_NonMuxedSignals, ou32_SignalListIndex, true);
+                     mh_ConvertSignalsToStrings(orc_Data, c_NonMuxedSignals, ou32_SignalListIndex, true,
+                                                orc_J1939Helper, oq_IsTx, u16_MessageIndex, ou16_GenCodeVersion);
                      orc_Data.Append("};");
                      orc_Data.Append("");
                   }
@@ -981,7 +1015,8 @@ void C_OscExportCommunicationStack::mh_AddSignalDefinitions(C_SclStringList & or
             orc_Data.Append("static const T_osy_com_signal_definition mat_" + rc_Message.c_Name +
                             "[" + C_SclString::IntToStr(rc_Message.c_Signals.size()) + "] =");
             orc_Data.Append("{");
-            mh_ConvertSignalsToStrings(orc_Data, rc_Message.c_Signals, ou32_SignalListIndex, true);
+            mh_ConvertSignalsToStrings(orc_Data, rc_Message.c_Signals, ou32_SignalListIndex, true, orc_J1939Helper,
+                                       oq_IsTx, u16_MessageIndex, ou16_GenCodeVersion);
             orc_Data.Append("};");
             orc_Data.Append("");
          }
@@ -1094,13 +1129,15 @@ void C_OscExportCommunicationStack::mh_AddMessageMuxDefinitions(C_SclStringList 
    \param[in]      orc_Messages           definition of messages
    \param[in]      ou16_GenCodeVersion    version of structure (generate code as specified for this version)
    \param[in]      oq_Tx                  true: messages are Tx, false: messages are Rx
+   \param[in]      orc_J1939Helper        J1939 helper
 */
 //----------------------------------------------------------------------------------------------------------------------
 void C_OscExportCommunicationStack::mh_AddMessageDefinitions(C_SclStringList & orc_Data,
                                                              const uint8_t ou8_InterfaceIndex,
                                                              const C_OscCanProtocol::E_Type & ore_Protocol,
                                                              const std::vector<C_OscCanMessage> & orc_Messages,
-                                                             const uint16_t ou16_GenCodeVersion, const bool oq_Tx)
+                                                             const uint16_t ou16_GenCodeVersion, const bool oq_Tx,
+                                                             const C_OscExportCommunicationStackJ1939Part & orc_J1939Helper)
 {
    const C_SclString c_ProtocolName = mh_GetProtocolNameByType(ore_Protocol).UpperCase();
    const uint16_t u16_MessageCount = static_cast<uint16_t>(orc_Messages.size());
@@ -1195,7 +1232,13 @@ void C_OscExportCommunicationStack::mh_AddMessageDefinitions(C_SclStringList & o
             "&mat_StatusMux" + c_TxRxString + "Messages[" +             // pointer to first element of mux status
             C_SclString::IntToStr(u16_MessageCountWithMuxOffset) + "], " +
             "&mat_MessagesMux" + c_TxRxString + "[" + // pointer to first element of mux definition
-            C_SclString::IntToStr(u16_MessageCountWithMuxOffset) + "] }";
+            C_SclString::IntToStr(u16_MessageCountWithMuxOffset) + "]";
+
+         if (ou16_GenCodeVersion >= 7U)
+         {
+            c_Text += ", " + orc_J1939Helper.GetMessageArrayPart(u16_MessageIndex, oq_Tx);
+         }
+         c_Text += " }";
 
          if (c_MultiplexerValues.size() != 0)
          {
@@ -1426,12 +1469,18 @@ C_SclString C_OscExportCommunicationStack::mh_GetMagicName(const C_SclString & o
    \param[in]      orc_Signals            list of signals for creating signal declarations for
    \param[in]      ou32_SignalListIndex   index of Datapool list containing signals
    \param[in]      oq_RemoveLastComma     flag to handle comma (very last signals string should not end on comma)
+   \param[in]      orc_J1939Helper        J1939 helper
+   \param[in]      oq_IsTx                Is tx
+   \param[in]      ou16_MessageIndex      Message index
+   \param[in]      ou16_GenCodeVersion    version of structure (generate code as specified for this version)
 */
 //----------------------------------------------------------------------------------------------------------------------
 void C_OscExportCommunicationStack::mh_ConvertSignalsToStrings(C_SclStringList & orc_Data,
                                                                const std::vector<C_OscCanSignal> & orc_Signals,
                                                                const uint32_t ou32_SignalListIndex,
-                                                               const bool oq_RemoveLastComma)
+                                                               const bool oq_RemoveLastComma,
+                                                               const C_OscExportCommunicationStackJ1939Part & orc_J1939Helper, const bool oq_IsTx, const uint16_t ou16_MessageIndex,
+                                                               const uint16_t ou16_GenCodeVersion)
 {
    const uint8_t u8_SignalCount = static_cast<uint8_t>(orc_Signals.size());
 
@@ -1444,7 +1493,13 @@ void C_OscExportCommunicationStack::mh_ConvertSignalsToStrings(C_SclStringList &
       c_Text = "   { " + c_String + ", " + C_SclString::IntToStr(c_Signal.u16_ComBitStart) + "U, " +
                C_SclString::IntToStr(c_Signal.u16_ComBitLength) + "U, " +
                C_SclString::IntToStr(ou32_SignalListIndex) + "U, " +
-               C_SclString::IntToStr(c_Signal.u32_ComDataElementIndex) + "U }";
+               C_SclString::IntToStr(c_Signal.u32_ComDataElementIndex) + "U";
+      if (ou16_GenCodeVersion >= 7U)
+      {
+         c_Text += ", " + orc_J1939Helper.GetSignalDelimiterPart(
+            ou16_MessageIndex, u8_SignalIndex, oq_IsTx);
+      }
+      c_Text += " }";
       if ((oq_RemoveLastComma == false) || (u8_SignalIndex != (u8_SignalCount - 1U)))
       {
          c_Text += ",";

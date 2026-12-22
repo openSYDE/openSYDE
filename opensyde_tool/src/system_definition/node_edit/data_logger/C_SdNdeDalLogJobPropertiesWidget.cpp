@@ -233,16 +233,13 @@ void C_SdNdeDalLogJobPropertiesWidget::InitStaticNames() const
                                                         "- Interval: Every logging interval all logging data of a log job are logged to file."));
    this->mpc_Ui->pc_LabelLoggingInterval->SetToolTipInformation(C_GtGetText::h_GetText("Logging Interval"),
                                                                 C_GtGetText::h_GetText(
-                                                                   "Relevant when log mode 'Interval' is selected.\n"
                                                                    "Every logging interval all logging data of a log job are logged to file."));
    this->mpc_Ui->pc_LabelLogDuration->SetToolTipInformation(C_GtGetText::h_GetText("Log Duration"),
                                                             C_GtGetText::h_GetText(
-                                                               "Relevant when log mode 'Interval' is selected.\n"
                                                                "Max log duration of a file before starting a new one. \n\n"
                                                                "Value shall be greater than the logging interval."));
    this->mpc_Ui->pc_LabelMaxLogEntries->SetToolTipInformation(C_GtGetText::h_GetText("Max Log Entries"),
                                                               C_GtGetText::h_GetText(
-                                                                 "Relevant when log mode 'Interval' is selected.\n"
                                                                  "Max log entries in a file before starting a new one."));
 
    // Icon section
@@ -428,7 +425,7 @@ void C_SdNdeDalLogJobPropertiesWidget::m_OnLocalDataChanged(const int32_t os32_N
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-/*! \brief  Slot for X-App settings data value changed
+/*! \brief  Slot for X.App settings data value changed
 */
 //----------------------------------------------------------------------------------------------------------------------
 void C_SdNdeDalLogJobPropertiesWidget::m_OnXappSettingsChanged()

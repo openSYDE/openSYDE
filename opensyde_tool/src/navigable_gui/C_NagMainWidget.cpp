@@ -241,7 +241,7 @@ void C_NagMainWidget::LoadInitialProject(void)
    QString c_LoadedProject;
    int32_t s32_Error = C_NO_ERR;
 
-   std::vector<stw::scl::C_SclString> c_ErrorDetailsMissingDevices;
+   C_OscSystemLoadErrorInfo c_ErrorInfo;
 
    if (C_PuiProject::h_GetInstance()->PrepareLoadInitialProject() == C_CHECKSUM)
    {
@@ -258,19 +258,18 @@ void C_NagMainWidget::LoadInitialProject(void)
    if (s32_Error == C_NO_ERR)
    {
       // Initial load (command line or first recent project)
-      s32_Error = C_PuiProject::h_GetInstance()->LoadInitialProject(&u16_Version, c_LoadedProject,
-                                                                    &c_ErrorDetailsMissingDevices);
+      s32_Error = C_PuiProject::h_GetInstance()->LoadInitialProject(&u16_Version, c_LoadedProject, &c_ErrorInfo);
    }
    else if (s32_Error == C_WARN)
    {
-      this->m_CancelPasswordDialog(u16_Version, &c_ErrorDetailsMissingDevices);
+      this->m_CancelPasswordDialog(u16_Version, &c_ErrorInfo);
    }
    else
    {
       //No further steps necessary
    }
 
-   C_PopErrorHandling::h_ProjectLoadErr(s32_Error, c_LoadedProject, this, u16_Version, c_ErrorDetailsMissingDevices);
+   C_PopErrorHandling::h_ProjectLoadErr(s32_Error, c_LoadedProject, this, u16_Version, c_ErrorInfo);
 }
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -285,14 +284,13 @@ void C_NagMainWidget::LoadProject(const QString & orc_FilePath)
    {
       uint16_t u16_Version = 0U;
       int32_t s32_Result;
-      std::vector<stw::scl::C_SclString> c_ErrorDetailsMissingDevices;
+      C_OscSystemLoadErrorInfo c_ErrorInfo;
 
       Q_EMIT (this->SigBeforeOtherProjectLoad());
       C_PuiProject::h_GetInstance()->SetPath(orc_FilePath);
-      s32_Result = this->m_LoadConcreteProject(&u16_Version, &c_ErrorDetailsMissingDevices);
+      s32_Result = this->m_LoadConcreteProject(&u16_Version, &c_ErrorInfo);
       C_PopErrorHandling::h_ProjectLoadErr(s32_Result,
-                                           C_PuiProject::h_GetInstance()->GetPath(), this, u16_Version,
-                                           c_ErrorDetailsMissingDevices);
+                                           C_PuiProject::h_GetInstance()->GetPath(), this, u16_Version, c_ErrorInfo);
 
       if (s32_Result == C_NO_ERR)
       {
@@ -747,7 +745,7 @@ void C_NagMainWidget::m_SettingsClicked()
    new C_NagToolSettingsPopupDialog(*c_New);
 
    //Resize
-   c_New->SetSize(QSize(900, 700));
+   c_New->SetSize(QSize(900, 712));
 
    c_New->exec();
 
@@ -902,8 +900,8 @@ void C_NagMainWidget::m_OnIndexClicked(const QModelIndex & orc_ModelIndex)
    The functions checks if the project needs a password for opening. If necessary the dialog for the password
    will be opened.
 
-   \param[in]      opu16_FileVersion               Optional storage for system definition file version
-   \param[in,out]  opc_ErrorDetailsMissingDevices  (Optional parameter) if C_OVERFLOW contains types of all missing devices
+   \param[in]      opu16_FileVersion   Optional storage for system definition file version
+   \param[in,out]  opc_ErrorInfo       Optional storage for system load error details
 
    \return
    C_RD_WR     Problems accessing file system (e.g. no read access to file)
@@ -918,7 +916,7 @@ void C_NagMainWidget::m_OnIndexClicked(const QModelIndex & orc_ModelIndex)
 */
 //----------------------------------------------------------------------------------------------------------------------
 int32_t C_NagMainWidget::m_LoadConcreteProject(uint16_t * const opu16_FileVersion,
-                                               std::vector<stw::scl::C_SclString> * const opc_ErrorDetailsMissingDevices)
+                                               C_OscSystemLoadErrorInfo * const opc_ErrorInfo)
 {
    int32_t s32_Result = C_NO_ERR;
 
@@ -936,7 +934,7 @@ int32_t C_NagMainWidget::m_LoadConcreteProject(uint16_t * const opu16_FileVersio
          {
             // Load project with given password
             C_PuiProject::h_GetInstance()->SetPassword(c_Password);
-            s32_Result = C_PuiProject::h_GetInstance()->Load(opu16_FileVersion, opc_ErrorDetailsMissingDevices);
+            s32_Result = C_PuiProject::h_GetInstance()->Load(opu16_FileVersion, opc_ErrorInfo);
 
             if (s32_Result == C_CHECKSUM)
             {
@@ -954,7 +952,7 @@ int32_t C_NagMainWidget::m_LoadConcreteProject(uint16_t * const opu16_FileVersio
    else
    {
       // No password, just load the project
-      s32_Result = C_PuiProject::h_GetInstance()->Load(opu16_FileVersion, opc_ErrorDetailsMissingDevices);
+      s32_Result = C_PuiProject::h_GetInstance()->Load(opu16_FileVersion, opc_ErrorInfo);
    }
 
    return s32_Result;
@@ -991,12 +989,12 @@ int32_t C_NagMainWidget::m_GetPassword(QString & orc_Password)
 //----------------------------------------------------------------------------------------------------------------------
 /*! \brief   Action that executed after cancel clicked on password dialog
 
-   \param[in]      ou16_ProjectFileVersion         Project file version
-   \param[in,out]  opc_ErrorDetailsMissingDevices  (Optional parameter) if C_OVERFLOW contains types of all missing devices
+   \param[in]      ou16_ProjectFileVersion   Project file version
+   \param[in,out]  opc_ErrorInfo             Optional storage for system load error details
 */
 //----------------------------------------------------------------------------------------------------------------------
 void C_NagMainWidget::m_CancelPasswordDialog(uint16_t ou16_ProjectFileVersion,
-                                             std::vector<stw::scl::C_SclString> * const opc_ErrorDetailsMissingDevices)
+                                             C_OscSystemLoadErrorInfo * const opc_ErrorInfo)
 {
    int32_t s32_Result;
 
@@ -1024,7 +1022,7 @@ void C_NagMainWidget::m_CancelPasswordDialog(uint16_t ou16_ProjectFileVersion,
       }
    }
 
-   s32_Result = this->m_LoadConcreteProject(&ou16_ProjectFileVersion, opc_ErrorDetailsMissingDevices);
+   s32_Result = this->m_LoadConcreteProject(&ou16_ProjectFileVersion, opc_ErrorInfo);
 
    // very unlikely, but the previous project could be corrupt -> check it and load empty project else
    if (s32_Result == C_NO_ERR)

@@ -14,7 +14,24 @@ margin-top: 3px;
 margin-right: 0px;
 }
 
+stw--opensyde_gui_elements--C_OgeChxDefaultOnOff::indicator
+{
+width: 44px;
+height: 22px;
+margin-top: 0px;
+margin-right: 0px;
+}
+
+stw--opensyde_gui_elements--C_OgeChxPropertiesSmallNoMargin::indicator
+{
+width: 22px;
+height: 22px;
+margin-top: 0px;
+margin-right: 0px;
+}
+
 /*Set min-width equal to width (C_OgeChxPropertiesSmall::indicator)*/
+stw--opensyde_gui_elements--C_OgeChxPropertiesSmallNoMargin,
 stw--opensyde_gui_elements--C_OgeChxPropertiesSmall
 {
 min-width: 22px;
@@ -211,7 +228,8 @@ stw--opensyde_gui_elements--C_OgeTreeViewCheckable::indicator:disabled:checked,
 stw--opensyde_gui--C_SdBueMessageSelectorTreeWidget::indicator:disabled:checked,
 stw--opensyde_gui--C_SdBueJ1939AddMessagesFromCatalogTreeView::indicator:disabled:checked,
 stw--opensyde_gui--C_NagUnUsedProjectFilesTableView::indicator:disabled:checked,
-stw--opensyde_gui--C_SdNdeDalLogJobsListView::indicator::disabled::checked
+stw--opensyde_gui--C_SdNdeDalLogJobsListView::indicator::disabled::checked,
+stw--opensyde_gui--C_SdBueSignalTableView::indicator::indeterminate
 {
 image: url(://images/CheckBoxActiveDisabledWithoutBackground.svg);
 }
@@ -233,9 +251,16 @@ stw--opensyde_gui_elements--C_OgeChxTristateTransparentToggle::indicator:!checke
 {
 image: url(://images/system_views/dashboards/icons/ToggleStwOffT1Bright_Disabled.svg);
 }
+stw--opensyde_gui_elements--C_OgeChxDefaultOnOff::indicator:checked
+{
+image: url("://images/ToggleOnMsgTransmission.svg");
+}
+stw--opensyde_gui_elements--C_OgeChxDefaultOnOff::indicator:!checked
+{
+image: url("://images/ToggleOffMsgTransmission.svg");
+}
 
 /*No image necessary*/
-stw--opensyde_gui--C_SdBueSignalTableView::indicator:enabled,
 stw--opensyde_gui--C_SdBueMessageTableView::indicator:enabled,
 stw--opensyde_gui--C_SdNdeCoPdoTableView::indicator:enabled,
 stw--opensyde_gui--C_SdNdeHalcOvTableView::indicator:enabled,

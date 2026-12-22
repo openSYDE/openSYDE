@@ -46,6 +46,14 @@ public:
    void UpdateMessageData(const uint32_t ou32_MessageIndex) const;
    void TriggerModelUpdateCyclicMessage(const uint32_t ou32_MessageIndex, const bool oq_Active) const;
    void TriggerMessageReload(void);
+   void AddTraceMessage(const QList<int32_t> oc_CanMsgId, const QList<uint8_t> oc_CanMsgXtd,
+                        const QList<uint8_t> oc_CanMsgDlc, const QList<uint8_t> oc_CanMsgRtr,
+                        const QList<QList<uint8_t> > oc_CanMsgData);
+
+protected:
+   void dragEnterEvent(QDragEnterEvent * const opc_Event) override;
+   void dragMoveEvent(QDragMoveEvent * const opc_Event) override;
+   void dropEvent(QDropEvent * const opc_Event) override;
 
    //The signals keyword is necessary for Qt signal slot functionality
    //lint -save -e1736
@@ -58,6 +66,7 @@ Q_SIGNALS:
    void SigUpdateMessageDlc(const uint32_t ou32_MessageIndex);
    void SigSelected(const uint32_t ou32_NumSelectedItems, const uint32_t ou32_Row);
    void SigAutoProtocolSupport(const uint32_t ou32_MessageIndex, const bool oq_Active);
+   void SigSendMsgDroppedToMessageGeneratorWidget(void);
 
 protected:
    void resizeEvent(QResizeEvent * const opc_Event) override;

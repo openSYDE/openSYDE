@@ -84,6 +84,7 @@ uint16_t C_OscExportDataPool::h_ConvertOverallCodeVersion(const uint16_t ou16_Ge
       u16_Return = ou16_GenCodeVersion - 1; // -1 because version is always one lower than overall version
       break;
    case 6:
+   case 7:
       u16_Return = 4U; // because no change from overall version 5 to 6
       break;
    default:

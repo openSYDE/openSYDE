@@ -302,6 +302,7 @@ std::map<C_SdBueMessageTableModel::E_Columns, uint32_t> C_SdBueMessageTableView:
    c_ColumnWidths[C_SdBueMessageTableModel::eJ1939_DESTINATION_ADDRESS] = 118;
    c_ColumnWidths[C_SdBueMessageTableModel::eJ1939_FORMAT] = 50;
    c_ColumnWidths[C_SdBueMessageTableModel::eJ1939_EDP_AND_DP] = 55;
+   c_ColumnWidths[C_SdBueMessageTableModel::eJ1939_TP] = 44;
    c_ColumnWidths[C_SdBueMessageTableModel::eCAN_OPEN_INDEX] = 54;
    c_ColumnWidths[C_SdBueMessageTableModel::eEXTENDED] = 71;
    c_ColumnWidths[C_SdBueMessageTableModel::eCAN_ID] = 84;
@@ -377,5 +378,7 @@ void C_SdBueMessageTableView::m_HandleColumnVisibility(void)
                                C_SdBueMessageTableModel::eJ1939_FORMAT), !q_ShowJ1939);
       this->setColumnHidden(C_SdBueMessageTableModel::h_EnumToColumn(
                                C_SdBueMessageTableModel::eJ1939_EDP_AND_DP), !q_ShowJ1939);
+      this->setColumnHidden(C_SdBueMessageTableModel::h_EnumToColumn(
+                               C_SdBueMessageTableModel::eJ1939_TP), !q_ShowJ1939);
    }
 }

@@ -14,6 +14,7 @@
 /* -- Includes ------------------------------------------------------------------------------------------------------ */
 #include <QAbstractTableModel>
 #include "stwtypes.hpp"
+#include "C_OscCanUtil.hpp"
 #include "C_OscCanMessageIdentificationIndices.hpp"
 #include "C_PuiSdNodeCanMessageSyncManager.hpp"
 
@@ -48,6 +49,7 @@ public:
       eCAN_ID,
       eCOB_ID,
       eDLC,
+      eJ1939_TP,
       eTX_METHOD,
       eCYCLE_TIME,
       eNOT_EARLIER_THAN,
@@ -85,6 +87,7 @@ private:
       QVariant c_J1939DestinationAddress;
       QVariant c_J1939Format;
       QVariant c_J1939EdpAndDp;
+      QVariant c_J1939Tp;
       QVariant c_CoIndex;
       QVariant c_CoIndexEditRole;
       int32_t s32_Enabled;
@@ -134,6 +137,8 @@ private:
    void m_FillMsgInfo(void);
    void m_FillJ1939MsgInfo(C_MsgTableData & orc_MessageTableData,
                            const stw::opensyde_core::C_OscCanMessage & orc_MessageData);
+   void m_FillJ1939MsgTpInfo(C_MsgTableData & orc_MessageTableData,
+                             const stw::opensyde_core::C_OscCanUtilJ1939PgInfo & orc_J1939PgInfo);
    QString m_GetCycleTimeHeaderName(void) const;
 };
 

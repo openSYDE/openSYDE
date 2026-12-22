@@ -74,20 +74,20 @@ int32_t C_OscNodeFiler::h_LoadNodeFile(C_OscNode & orc_Node, const C_SclString &
       }
       catch (...)
       {
-         osc_write_log_error("Loading node definition", "\"file-version\" could not be converted to a number.");
+         osc_write_log_error("Loading node definition", "\"file-version\" could not be converted to a number: " +
+                             c_XmlParser.GetNodeContent());
          s32_Retval = C_CONFIG;
       }
 
       //is the file version one we know ?
       if (s32_Retval == C_NO_ERR)
       {
-         osc_write_log_info("Loading node definition", "Value of \"file-version\": " +
-                            C_SclString::IntToStr(u16_FileVersion));
          //Check file version
          if (u16_FileVersion != 1U)
          {
             osc_write_log_error("Loading node definition",
-                                "Version defined by \"file-version\" is not supported.");
+                                "Version defined by \"file-version\" is not supported: "  +
+                                C_SclString::IntToStr(u16_FileVersion));
             s32_Retval = C_CONFIG;
          }
       }
@@ -157,6 +157,14 @@ int32_t C_OscNodeFiler::h_LoadNode(C_OscNode & orc_Node, C_OscXmlParserBase & or
    if (orc_XmlParser.SelectNodeChild("type") == "type")
    {
       orc_Node.c_DeviceType = orc_XmlParser.GetNodeContent();
+      //Return
+      orc_XmlParser.SelectNodeParent(); //back up to node
+   }
+
+   //Variant
+   if (orc_XmlParser.SelectNodeChild("device-variant") == "device-variant")
+   {
+      orc_Node.c_VariantType = orc_XmlParser.GetNodeContent();
       //Return
       orc_XmlParser.SelectNodeParent(); //back up to node
    }
@@ -280,6 +288,7 @@ int32_t C_OscNodeFiler::h_SaveNode(const C_OscNode & orc_Node, C_OscXmlParserBas
    orc_XmlParser.SetAttributeBool("datapool-auto-nvm-start-address", orc_Node.q_DatapoolAutoNvmStartAddress);
    //Type
    orc_XmlParser.CreateNodeChild("type", orc_Node.c_DeviceType);
+   orc_XmlParser.CreateNodeChild("device-variant", orc_Node.c_VariantType);
    mh_SaveProperties(orc_Node.c_Properties, orc_XmlParser);
    mh_SaveApplications(orc_Node.c_Applications, orc_XmlParser);
    orc_XmlParser.CreateAndSelectNodeChild("com-protocols");
@@ -1736,7 +1745,7 @@ int32_t C_OscNodeFiler::mh_SaveDataLoggers(const std::vector<C_OscDataLoggerJob>
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-/*! \brief  Load X-App properties
+/*! \brief  Load X.App properties
 
    \param[in,out]  orc_Config       Config
    \param[in,out]  orc_XmlParser    XML parser
@@ -1904,7 +1913,7 @@ void C_OscNodeFiler::mh_SaveOsyServerSettings(const C_OscNodeOpenSydeServerSetti
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-/*! \brief  Save X-App properties
+/*! \brief  Save X.App properties
 
    \param[in]      orc_Config          Config
    \param[in,out]  orc_XmlParser       XML parser

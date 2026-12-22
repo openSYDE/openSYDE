@@ -953,7 +953,7 @@ attribute_value_for_object
                   break;
               case AttributeValueType::Type::Enum:
                   // 2023-03-17 STW: Improve enum handling
-                  attribute.stringValue = attributeDefinition.valueType.GetEnumValue($attribute_value);
+                  attribute.stringValue = $attribute_value;
                   break;
               }
           }

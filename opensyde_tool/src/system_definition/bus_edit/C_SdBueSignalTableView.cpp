@@ -302,6 +302,9 @@ std::map<C_SdBueSignalTableModel::E_Columns, uint32_t> C_SdBueSignalTableView::m
    c_ColumnWidths[C_SdBueSignalTableModel::eLENGTH] = 81;
    c_ColumnWidths[C_SdBueSignalTableModel::eBYTE_ORDER] = 73;
    c_ColumnWidths[C_SdBueSignalTableModel::eVALUE_TYPE] = 74;
+   c_ColumnWidths[C_SdBueSignalTableModel::eIS_STRING] = 56;
+   c_ColumnWidths[C_SdBueSignalTableModel::eSTRING_LENGTH] = 85;
+   c_ColumnWidths[C_SdBueSignalTableModel::eSTRING_ENCODING] = 100;
    c_ColumnWidths[C_SdBueSignalTableModel::eINITIAL_VALUE] = 88;
    c_ColumnWidths[C_SdBueSignalTableModel::eFACTOR] = 53;
    c_ColumnWidths[C_SdBueSignalTableModel::eOFFSET] = 59;
@@ -340,6 +343,12 @@ void C_SdBueSignalTableView::m_HandleColumnVisibility()
       this->setColumnHidden(C_SdBueSignalTableModel::h_EnumToColumn(C_SdBueSignalTableModel::eCAN_OPEN_INDEX),
                             !q_ShowCanOpen);
       this->setColumnHidden(C_SdBueSignalTableModel::h_EnumToColumn(C_SdBueSignalTableModel::eJ1939_SPN),
+                            !q_ShowJ1939);
+      this->setColumnHidden(C_SdBueSignalTableModel::h_EnumToColumn(C_SdBueSignalTableModel::eIS_STRING),
+                            !q_ShowJ1939);
+      this->setColumnHidden(C_SdBueSignalTableModel::h_EnumToColumn(C_SdBueSignalTableModel::eSTRING_LENGTH),
+                            !q_ShowJ1939);
+      this->setColumnHidden(C_SdBueSignalTableModel::h_EnumToColumn(C_SdBueSignalTableModel::eSTRING_ENCODING),
                             !q_ShowJ1939);
    }
 }

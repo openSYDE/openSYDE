@@ -37,14 +37,14 @@ using namespace stw::opensyde_gui;
 //----------------------------------------------------------------------------------------------------------------------
 /*! \brief   Default constructor
 
-   \param[in]      ou8_Index     Index number
+   \param[in]      ou16_Index    Index number
    \param[in,out]  opc_Parent    Optional pointer to parent
 */
 //----------------------------------------------------------------------------------------------------------------------
-C_SdBueMlvEmptyItem::C_SdBueMlvEmptyItem(const uint8_t ou8_Index, QGraphicsItem * const opc_Parent) :
+C_SdBueMlvEmptyItem::C_SdBueMlvEmptyItem(const uint16_t ou16_Index, QGraphicsItem * const opc_Parent) :
    //lint -e{1938} //we don't create global objects of this class; no race conditions can occur
-   C_SdBueMlvBaseItem(mc_STYLE_GUIDE_COLOR_11, mc_STYLE_GUIDE_COLOR_8, mc_STYLE_GUIDE_FONT_REGULAR_13,
-                      QString::number(ou8_Index), false, opc_Parent),
+   C_SdBueMlvBaseItem(mc_STYLE_GUIDE_COLOR_11, mc_STYLE_GUIDE_COLOR_8, mc_STYLE_GUIDE_FONT_REGULAR_10,
+                      QString::number(ou16_Index), false, opc_Parent),
    mc_BackgroundColorError(QColor(247, 196, 197)),
    mq_ErrorActive(false),
    mq_DrawRectangle(true),
@@ -68,12 +68,12 @@ C_SdBueMlvEmptyItem::~C_SdBueMlvEmptyItem()
 //----------------------------------------------------------------------------------------------------------------------
 /*! \brief   Sets the index number for the text
 
-   \param[in]  ou8_Index   Index number
+   \param[in]  ou16_Index   Index number
 */
 //----------------------------------------------------------------------------------------------------------------------
-void C_SdBueMlvEmptyItem::SetIndex(const uint8_t ou8_Index)
+void C_SdBueMlvEmptyItem::SetIndex(const uint16_t ou16_Index)
 {
-   this->SetText(QString::number(ou8_Index));
+   this->SetText(QString::number(ou16_Index));
 }
 
 //----------------------------------------------------------------------------------------------------------------------

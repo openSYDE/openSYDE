@@ -62,6 +62,7 @@ C_SdBueJ1939AddMessagesFromCatalogDialog::C_SdBueJ1939AddMessagesFromCatalogDial
    mpc_Ui(new Ui::C_SdBueJ1939AddMessagesFromCatalogDialog),
    mpc_ContextMenu(NULL),
    mrc_ParentDialog(orc_Parent),
+   mq_LookUpSpnStringLength(false),
    ms32_ImportCatalogReturn(0UL),
    me_Mode(E_MessageMode::eALL_MESSAGES)
 
@@ -76,6 +77,7 @@ C_SdBueJ1939AddMessagesFromCatalogDialog::C_SdBueJ1939AddMessagesFromCatalogDial
    m_SetupContextMenu();
    m_UpdateUi();
    m_UpdateSelection(0);
+   m_RestoreLastKnownJ1939LookUpSpnStringLength();
 
    // Combobox settings
    this->mpc_Ui->pc_ComboBoxMessageMode->addItem(C_GtGetText::h_GetText("Show all messages"));
@@ -115,6 +117,8 @@ C_SdBueJ1939AddMessagesFromCatalogDialog::C_SdBueJ1939AddMessagesFromCatalogDial
            &C_SdBueJ1939AddMessagesFromCatalogDialog::m_LinkClicked);
    connect(this->mpc_Ui->pc_LineEditCatalogPath, &QLineEdit::editingFinished, this,
            &C_SdBueJ1939AddMessagesFromCatalogDialog::m_CatalogPathEntered);
+   connect(this->mpc_Ui->pc_CheckBoxJ1939StringBySpn, &QCheckBox::stateChanged, this,
+           &C_SdBueJ1939AddMessagesFromCatalogDialog::m_OnCheckBoxJ1939StringBySpnChanged);
 }
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -142,6 +146,22 @@ void C_SdBueJ1939AddMessagesFromCatalogDialog::InitStaticNames(void) const
    this->mpc_Ui->pc_LabelNoMessages->setText(C_GtGetText::h_GetText("No messages to display."));
    this->mpc_Ui->pc_LabelSelection->setText(C_GtGetText::h_GetText("No selected message"));
    this->mpc_Ui->pc_TextBrowserStatusMessage->setText(C_GtGetText::h_GetText("<span>-</span>"));
+   this->mpc_Ui->pc_CheckBoxJ1939StringBySpn->setText(C_GtGetText::h_GetText(
+                                                         "Enrich J1939 string signals using SPN data"));
+   this->mpc_Ui->pc_CheckBoxJ1939StringBySpn->SetToolTipInformation(
+      C_GtGetText::h_GetText(
+         "Enrich J1939 string signals using SPN data"),
+      static_cast<QString>(C_GtGetText::h_GetText(
+                              "When enabled, all known J1939 string signals data will be replaced by known data "
+                              "if not found in DBC (based on SPN).\n"
+                              "This affects these DBC attributes:\n"
+                              "- SigType: If the SPN is known as a  string signal, but the information is missing "
+                              "in the DBC file, the signal is imported as a string type.\n"
+                              "- %1: openSYDE-specific DBC attribute used to store the maximum length of J1939 string "
+                              "signals. When exporting J1939 string signals, the openSYDE PC tool adds this attribute "
+                              "because the DBC standard does not provide a string-length property. During import, "
+                              "openSYDE uses the attribute to automatically set the correct string lengths.")).arg(
+         C_CieImportDbc::h_GetDbcOsyStringLengthAttributeName().c_str()));
 }
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -350,8 +370,6 @@ void C_SdBueJ1939AddMessagesFromCatalogDialog::m_LinkClicked(const QUrl & orc_Li
 
 //----------------------------------------------------------------------------------------------------------------------
 /*! \brief  Load messages from the catalog i.e DBC file
-
-   \param[in]      orc_NewPath     J1939 catalog file path
 */
 //----------------------------------------------------------------------------------------------------------------------
 void C_SdBueJ1939AddMessagesFromCatalogDialog::m_LoadCatalog()
@@ -359,6 +377,7 @@ void C_SdBueJ1939AddMessagesFromCatalogDialog::m_LoadCatalog()
    C_SclStringList c_WarningMessages;
    C_SclString c_ErrorMessage;
    const QString c_FullFilePath = this->mc_CatalogFilePath;
+   const bool q_LookUpSpnStringLength = this->mq_LookUpSpnStringLength;
 
    stw::opensyde_gui_logic::C_CieConverter::C_CieCommDefinition c_CieCommDef;
 
@@ -372,7 +391,7 @@ void C_SdBueJ1939AddMessagesFromCatalogDialog::m_LoadCatalog()
    this->ms32_ImportCatalogReturn = C_CieImportDbc::h_ImportNetwork(
       c_FullFilePath.toStdString().c_str(),
       c_CieCommDef, c_WarningMessages, c_ErrorMessage,
-      true);
+      true, q_LookUpSpnStringLength);
 
    QApplication::processEvents();
 
@@ -387,6 +406,7 @@ void C_SdBueJ1939AddMessagesFromCatalogDialog::m_LoadCatalog()
       if (this->mc_CatalogFilePath.compare("") != 0)
       {
          C_UsHandler::h_GetInstance()->SetLastKnownJ1939CatalogPath(this->mc_CatalogFilePath);
+         C_UsHandler::h_GetInstance()->SetLastKnownJ1939LookUpSpnStringLength(this->mq_LookUpSpnStringLength);
       }
 
       // Extract messages from the DBC file
@@ -540,12 +560,13 @@ void C_SdBueJ1939AddMessagesFromCatalogDialog::m_ShowNoMessagesSelectedPopup()
 //----------------------------------------------------------------------------------------------------------------------
 /*! \brief  Process the catalog path
 
-   \param[in]       q_PathManuallyEntered     Catalog path was entered manually or browsed through file explorer
+   \param[in]       oq_PathManuallyEntered     Catalog path was entered manually or browsed through file explorer
  */
 //----------------------------------------------------------------------------------------------------------------------
 void C_SdBueJ1939AddMessagesFromCatalogDialog::m_ProcessCatalogPath(const bool oq_PathManuallyEntered)
 {
    const QString c_LastPath = this->mc_CatalogFilePath;
+   const bool q_LastLookUpSpnStringLength = this->mq_LookUpSpnStringLength;
 
    // Path entered manually
    if (oq_PathManuallyEntered)
@@ -573,9 +594,10 @@ void C_SdBueJ1939AddMessagesFromCatalogDialog::m_ProcessCatalogPath(const bool o
                                                        C_PuiProject::h_GetInstance()->GetFolderPath());
       }
    }
+   this->mq_LookUpSpnStringLength = this->mpc_Ui->pc_CheckBoxJ1939StringBySpn->isChecked();
 
    //Only load if there was a change
-   if (this->mc_CatalogFilePath != c_LastPath)
+   if ((this->mc_CatalogFilePath != c_LastPath) || (this->mq_LookUpSpnStringLength != q_LastLookUpSpnStringLength))
    {
       // Initialize status label
       this->mpc_Ui->pc_TextBrowserStatusMessage->setText(C_GtGetText::h_GetText("<span>-</span>"));
@@ -688,6 +710,16 @@ void C_SdBueJ1939AddMessagesFromCatalogDialog::m_SelectAllMessages()
 }
 
 //----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Restore last known J1939 look up SPN string length
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void C_SdBueJ1939AddMessagesFromCatalogDialog::m_RestoreLastKnownJ1939LookUpSpnStringLength()
+{
+   this->mpc_Ui->pc_CheckBoxJ1939StringBySpn->setChecked(
+      C_UsHandler::h_GetInstance()->GetLastKnownJ1939LookUpSpnStringLength());
+}
+
+//----------------------------------------------------------------------------------------------------------------------
 /*! \brief   Setup context menu entries
 */
 //----------------------------------------------------------------------------------------------------------------------
@@ -733,4 +765,13 @@ void C_SdBueJ1939AddMessagesFromCatalogDialog::m_OnCustomContextMenuRequested(co
    {
       this->mpc_ContextMenu->popup(c_PosGlobal);
    }
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  On check box J1939 string by SPN changed
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void C_SdBueJ1939AddMessagesFromCatalogDialog::m_OnCheckBoxJ1939StringBySpnChanged()
+{
+   m_ProcessCatalogPath(true);
 }

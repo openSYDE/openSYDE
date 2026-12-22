@@ -248,6 +248,145 @@ void C_CamGenTableView::MoveMessageDown(void)
    this->mc_Model.MoveSelectedItems(c_Input, false);
    QApplication::restoreOverrideCursor();
 }
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Function call to add trace message to message generator
+ *
+   \param[in]       oc_CanMsgId     List of selected message CanId's
+   \param[in]       oc_CanMsgXtd     List of selected CanMessage has extended format
+   \param[in]       oc_CanMsgDlc     List of selected message DLC
+   \param[in]       oc_CanMsgRtr     List of selected message RTR
+   \param[in]       oc_CanMsgData    List of selected message Data
+
+   \return
+   Emit an signal
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void C_CamGenTableView::AddTraceMessage(const QList<int32_t> oc_CanMsgId, const QList<uint8_t> oc_CanMsgXtd,
+                                        const QList<uint8_t> oc_CanMsgDlc, const QList<uint8_t> oc_CanMsgRtr,
+                                        const QList<QList<uint8_t> > oc_CanMsgData)
+{
+   const int32_t s32_MessageCount =
+      static_cast<int32_t>(oc_CanMsgId.size());
+
+   const bool q_InputSizesValid =
+      (static_cast<int32_t>(oc_CanMsgXtd.size()) == s32_MessageCount) &&
+      (static_cast<int32_t>(oc_CanMsgDlc.size()) == s32_MessageCount) &&
+      (static_cast<int32_t>(oc_CanMsgRtr.size()) == s32_MessageCount) &&
+      (static_cast<int32_t>(oc_CanMsgData.size()) == s32_MessageCount);
+
+   if (q_InputSizesValid)
+   {
+      std::vector<C_CamProMessageData> c_NewMessages;
+      c_NewMessages.reserve(
+         static_cast<uint32_t>(s32_MessageCount));
+
+      for (int32_t s32_ItMessage = 0;
+           s32_ItMessage < s32_MessageCount;
+           ++s32_ItMessage)
+      {
+         C_CamProMessageData c_NewMessage;
+
+         const uint8_t u8_Dlc =
+            oc_CanMsgDlc[s32_ItMessage];
+
+         const bool q_IsExtended =
+            (oc_CanMsgXtd[s32_ItMessage] != 0U);
+
+         const bool q_IsRtr =
+            (oc_CanMsgRtr[s32_ItMessage] != 0U);
+
+         const QList<uint8_t> & rc_InputData =
+            oc_CanMsgData[s32_ItMessage];
+
+         const int32_t s32_InputDataSize =
+            static_cast<int32_t>(rc_InputData.size());
+
+         const bool q_IsDlcValid =
+            (u8_Dlc <= 64U);
+
+         const bool q_IsInputDataValid =
+            (q_IsRtr == true) ||
+            (s32_InputDataSize <= static_cast<int32_t>(u8_Dlc));
+
+         if (q_IsDlcValid && q_IsInputDataValid)
+         {
+            std::vector<uint8_t> c_Bytes;
+            c_NewMessage.c_DataBaseFilePath = "";
+            c_NewMessage.q_ContainsValidHash = false;
+            c_NewMessage.c_Key = "";
+            c_NewMessage.u32_KeyPressOffset = 0UL;
+            c_NewMessage.c_Name = "New message";
+
+            c_NewMessage.SetMessageBoolValue(
+               C_CamProMessageData::eGBODS_EXTENDED,
+               q_IsExtended);
+
+            c_NewMessage.SetMessageBoolValue(
+               C_CamProMessageData::eGBODS_RTR,
+               q_IsRtr);
+
+            c_NewMessage.SetMessageBoolValue(
+               C_CamProMessageData::eGBODS_DO_CYCLIC,
+               false);
+
+            c_NewMessage.SetMessageBoolValue(
+               C_CamProMessageData::eGBODS_AUTO_SUPPORT,
+               false);
+
+            c_NewMessage.u32_Id =
+               static_cast<uint32_t>(
+                  oc_CanMsgId[s32_ItMessage]);
+
+            c_NewMessage.u16_Dlc =
+               static_cast<uint16_t>(u8_Dlc);
+
+            c_NewMessage.u32_CyclicTriggerTime = 0UL;
+            c_NewMessage.q_DoCyclicTrigger = false;
+
+            c_Bytes =
+               C_CamGenSigUtil::h_ConvertRawDataFormat(
+                  c_NewMessage);
+
+            if (q_IsRtr == false)
+            {
+               const int32_t s32_ByteSize =
+                  static_cast<int32_t>(c_Bytes.size());
+
+               for (int32_t s32_ItByte = 0;
+                    (s32_ItByte < s32_InputDataSize) &&
+                    (s32_ItByte < s32_ByteSize);
+                    ++s32_ItByte)
+               {
+                  const uint32_t u32_ByteIndex =
+                     static_cast<uint32_t>(s32_ItByte);
+
+                  c_Bytes[u32_ByteIndex] =
+                     rc_InputData[s32_ItByte];
+               }
+            }
+
+            c_NewMessage.u32_Hash = 0UL;
+
+            c_NewMessage.SetMessageDataBytes(
+               c_Bytes);
+
+            c_NewMessages.push_back(
+               c_NewMessage);
+         }
+      }
+
+      if (c_NewMessages.empty() == false)
+      {
+         const std::vector<uint32_t> c_NewItems =
+            this->mc_Model.AddSpecificNewItems(
+               this->m_GetSelectedRows(),
+               c_NewMessages);
+
+         this->m_HandleNewItemScrollingAndSelection(
+            c_NewItems);
+      }
+   }
+}
 
 //----------------------------------------------------------------------------------------------------------------------
 /*! \brief  Restore column widths

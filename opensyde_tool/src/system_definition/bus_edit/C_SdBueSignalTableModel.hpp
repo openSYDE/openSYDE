@@ -44,6 +44,9 @@ public:
       eLENGTH,
       eBYTE_ORDER,
       eVALUE_TYPE,
+      eIS_STRING,
+      eSTRING_LENGTH,
+      eSTRING_ENCODING,
       eINITIAL_VALUE,
       eFACTOR,
       eOFFSET,
@@ -85,6 +88,9 @@ private:
       uint16_t u16_BitLength;
       QString c_ByteOrder;
       QString c_ValueType;
+      int32_t s32_IsString;
+      QString c_StringLength;
+      QString c_StringDelimiter;
       QVariant c_InitValue;
       QVariant c_Factor;
       QVariant c_Offset;

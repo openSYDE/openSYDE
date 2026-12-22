@@ -28,6 +28,10 @@ using namespace stw::opensyde_core;
 using namespace stw::opensyde_gui_logic;
 
 /* -- Module Global Constants --------------------------------------------------------------------------------------- */
+const int16_t C_SdBueMlvSignalManager::mhs16_MAX_LENGTH_SIGNAL = 64;
+const int16_t C_SdBueMlvSignalManager::mhs16_MAX_LENGTH_MULTIPLEXER_SIGNAL = 16;
+const int16_t C_SdBueMlvSignalManager::mhs16_MAX_LENGTH_ARRAY_SIGNAL = 4000; // max array length is restricted to 500;
+                                                                             // multiplied by 8bits is 4000
 
 /* -- Types --------------------------------------------------------------------------------------------------------- */
 
@@ -61,12 +65,13 @@ C_SdBueMlvSignalManager::C_SdBueMlvSignalManager(C_PuiSdNodeCanMessageSyncManage
    mu32_SignalIndex(0U),
    mc_Name(""),
    mq_MultiplexerSignal(false),
+   mq_ArrayType(false),
    mu16_LastBit(0U),
    mq_Resizeable(true),
+   mq_ByteAlignedResizeable(false),
    mq_Hovered(false),
-   mf64_Space(of64_Space),
-   ms16_MaximumLength(64),
-   ms16_MaximumLengthMultiplexer(16)
+   mq_Selected(false),
+   mf64_Space(of64_Space)
 {
 }
 
@@ -87,11 +92,10 @@ C_SdBueMlvSignalManager::~C_SdBueMlvSignalManager()
 
    \param[in]     ou32_SignalIndex        Index of the signal
    \param[in]     orc_ColorConfiguration  Color configuration
-   \param[in]     oq_Resizeable           Flag if signal shall be resizeable or not
 */
 //----------------------------------------------------------------------------------------------------------------------
 void C_SdBueMlvSignalManager::LoadSignal(const uint32_t ou32_SignalIndex,
-                                         const C_SignalItemColors & orc_ColorConfiguration, const bool oq_Resizeable)
+                                         const C_SignalItemColors & orc_ColorConfiguration)
 {
    const C_OscCanSignal * const pc_Signal =
       C_PuiSdHandler::h_GetInstance()->GetCanSignal(this->mc_MessageId, ou32_SignalIndex);
@@ -120,11 +124,20 @@ void C_SdBueMlvSignalManager::LoadSignal(const uint32_t ou32_SignalIndex,
       {
          this->mq_Resizeable = false;
       }
+      else if ((this->mc_MessageId.e_ComProtocol == C_OscCanProtocol::eCAN_OPEN) ||
+               (pc_DpListElement->GetArray() == true))
+      {
+         this->mq_Resizeable = true;
+         this->mq_ByteAlignedResizeable = true;
+      }
       else
       {
-         this->mq_Resizeable = oq_Resizeable;
+         this->mq_Resizeable = true;
       }
+
+      this->mq_ArrayType = pc_DpListElement->GetArray();
    }
+
    this->mq_MultiplexerSignal = (this->mc_Signal.e_MultiplexerType == C_OscCanSignal::eMUX_MULTIPLEXER_SIGNAL);
 
    // initialize the signal manager
@@ -326,6 +339,8 @@ void C_SdBueMlvSignalManager::SetSelected(const bool oq_Selected)
 {
    int32_t s32_Counter;
 
+   this->mq_Selected = oq_Selected;
+
    for (s32_Counter = 0U; s32_Counter < this->mc_VecSignalItems.size(); ++s32_Counter)
    {
       this->mc_VecSignalItems[s32_Counter]->SetSelected(oq_Selected);
@@ -462,8 +477,10 @@ C_SdBueMlvSignalManager::C_SignalItemColors C_SdBueMlvSignalManager::GetColorCon
 
    \return
    eIAM_NONE
-   eIAM_RESIZELEFT
-   eIAM_RESIZERIGHT
+   eIAM_RESIZELEFT_*
+   eIAM_RESIZERIGHT_*
+   eIAM_RESIZETOP
+   eIAM_RESIZEBOTTOM
    eIAM_MOVE
 */
 //----------------------------------------------------------------------------------------------------------------------
@@ -503,6 +520,16 @@ const
                e_Return = eIAM_RESIZERIGHT_MOTOROLA;
             }
          }
+         else if (((this->mq_ByteAlignedResizeable == true) &&
+                   (this->mc_VecSignalItems[s32_Counter]->ContainsTopResizeItemPoint(orc_MousePos) == true)))
+         {
+            e_Return = eIAM_RESIZETOP;
+         }
+         else if (((this->mq_ByteAlignedResizeable == true) &&
+                   (this->mc_VecSignalItems[s32_Counter]->ContainsBottomResizeItemPoint(orc_MousePos) == true)))
+         {
+            e_Return = eIAM_RESIZEBOTTOM;
+         }
          else
          {
             e_Return = eIAM_MOVE;
@@ -513,6 +540,18 @@ const
    }
 
    return e_Return;
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Get array type of signal
+
+   \retval   true   Signal is an array
+   \retval   false  Signal is not an array
+*/
+//----------------------------------------------------------------------------------------------------------------------
+bool stw::opensyde_gui::C_SdBueMlvSignalManager::IsArrayType(void) const
+{
+   return this->mq_ArrayType;
 }
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -735,6 +774,7 @@ void C_SdBueMlvSignalManager::m_UpdateItemConfiguration(void)
       // set the calcuated bit positions for the item
       pc_Item->SetBitPosition(u16_ByteRow, u16_StartBitInRow, u16_LastBitInRow);
       pc_Item->SetHovered(this->mq_Hovered);
+      pc_Item->SetSelected(this->mq_Selected);
 
       ++s32_Counter;
    }
@@ -756,70 +796,56 @@ void C_SdBueMlvSignalManager::m_UpdateItemConfiguration(void)
    if ((this->mc_VecSignalItems.size() > 1) ||
        ((this->mc_VecSignalItems.size() > 0) && (q_AllRowsVisible == false)))
    {
-      // items at the start and end
-      if (this->mc_Signal.e_ComByteOrder == C_OscCanSignal::eBYTE_ORDER_INTEL)
-      {
-         // resize icons and configure significant bit information
-         this->mc_VecSignalItems[0]->SetResizeItem(false, true, this->mq_Resizeable);
-         this->mc_VecSignalItems[0]->SetShowSignificantBit(false, true);
+      const bool q_Intel = (this->mc_Signal.e_ComByteOrder == C_OscCanSignal::eBYTE_ORDER_INTEL);
+      bool q_ShowLeftHandle;
+      bool q_ShowRightHandle;
 
-         if (q_AllRowsVisible == true)
-         {
-            // only if the complete signal is visible
-            this->mc_VecSignalItems[this->mc_VecSignalItems.size() - 1]->SetResizeItem(true, false,
-                                                                                       this->mq_Resizeable);
-            this->mc_VecSignalItems[this->mc_VecSignalItems.size() - 1]->SetShowSignificantBit(true, false);
-         }
-         else if (this->mc_VecSignalItems.size() > 1)
-         {
-            // in this case the last item is only the last visible item, but not the real last item
-            // this would be below the inactive items (because of DLC)
-            this->mc_VecSignalItems[this->mc_VecSignalItems.size() - 1]->SetResizeItem(false, false,
-                                                                                       this->mq_Resizeable);
-            this->mc_VecSignalItems[this->mc_VecSignalItems.size() - 1]->SetShowSignificantBit(false, false);
-         }
-         else
-         {
-            // nothing to do
-         }
+      // first item
+      // intel: LSB and right handle on the first bit, motorola: MSB and left handle on the first bit
+      q_ShowLeftHandle = (q_Intel == false) && (this->mq_ByteAlignedResizeable == false);
+      q_ShowRightHandle = (q_Intel == true) && (this->mq_ByteAlignedResizeable == false);
+      this->mc_VecSignalItems[0]->SetResizeItem(
+         q_ShowLeftHandle, q_ShowRightHandle, this->mq_ByteAlignedResizeable, false, this->mq_Resizeable);
+      this->mc_VecSignalItems[0]->SetShowSignificantBit(!q_Intel, q_Intel);
+
+      // last item
+      // intel: MSB and left handle on the last bit, motorola: LSB and right handle on the last bit
+      if (q_AllRowsVisible == true)
+      {
+         // only if the complete signal is visible
+         q_ShowLeftHandle = (q_Intel == true) && (this->mq_ByteAlignedResizeable == false);
+         q_ShowRightHandle = (q_Intel == false) && (this->mq_ByteAlignedResizeable == false);
+         this->mc_VecSignalItems[this->mc_VecSignalItems.size() - 1]->SetResizeItem(
+            q_ShowLeftHandle, q_ShowRightHandle, false, this->mq_ByteAlignedResizeable, this->mq_Resizeable);
+         this->mc_VecSignalItems[this->mc_VecSignalItems.size() - 1]->SetShowSignificantBit(q_Intel, !q_Intel);
       }
-      else
-      {
-         // resize icons and configure significant bit information
-         this->mc_VecSignalItems[0]->SetResizeItem(true, false, this->mq_Resizeable);
-         this->mc_VecSignalItems[0]->SetShowSignificantBit(true, false);
 
-         if (q_AllRowsVisible == true)
-         {
-            // only if the complete signal is visible
-            this->mc_VecSignalItems[this->mc_VecSignalItems.size() - 1]->SetResizeItem(false, true,
-                                                                                       this->mq_Resizeable);
-            this->mc_VecSignalItems[this->mc_VecSignalItems.size() - 1]->SetShowSignificantBit(false, true);
-         }
-         else if (this->mc_VecSignalItems.size() > 1)
-         {
-            // in this case the last item is only the last visible item, but not the real last item
-            // this would be below the inactive items (because of DLC)
-            this->mc_VecSignalItems[this->mc_VecSignalItems.size() - 1]->SetResizeItem(false, false,
-                                                                                       this->mq_Resizeable);
-            this->mc_VecSignalItems[this->mc_VecSignalItems.size() - 1]->SetShowSignificantBit(false, false);
-         }
-         else
-         {
-            // nothing to do
-         }
+      // special case: last item is only the last visible item, but not the real last item
+      // the real last item would be below in the inactive items (because of DLC)
+      if ((q_AllRowsVisible == false) && (this->mc_VecSignalItems.size() > 1))
+      {
+         this->mc_VecSignalItems[this->mc_VecSignalItems.size() - 1]->SetResizeItem(
+            false, false, false, false, this->mq_Resizeable);
+         this->mc_VecSignalItems[this->mc_VecSignalItems.size() - 1]->SetShowSignificantBit(false, false);
       }
 
       // items in the "middle"
       for (s32_Counter = 1; s32_Counter < (this->mc_VecSignalItems.size() - 1); ++s32_Counter)
       {
-         this->mc_VecSignalItems[s32_Counter]->SetResizeItem(false, false, this->mq_Resizeable);
+         this->mc_VecSignalItems[s32_Counter]->SetResizeItem(false, false, false, false, this->mq_Resizeable);
          this->mc_VecSignalItems[s32_Counter]->SetShowSignificantBit(false, false);
       }
    }
    else if (this->mc_VecSignalItems.size() == 1)
    {
-      this->mc_VecSignalItems[0]->SetResizeItem(true, true, this->mq_Resizeable);
+      if (this->mq_ByteAlignedResizeable == true)
+      {
+         this->mc_VecSignalItems[0]->SetResizeItem(false, false, true, true, this->mq_ByteAlignedResizeable);
+      }
+      else
+      {
+         this->mc_VecSignalItems[0]->SetResizeItem(true, true, false, false, this->mq_Resizeable);
+      }
       if (this->mc_Signal.u16_ComBitLength > 1U)
       {
          this->mc_VecSignalItems[0]->SetShowSignificantBit(true, true);
@@ -884,7 +910,9 @@ void C_SdBueMlvSignalManager::m_SetError(const bool oq_Active)
 /*! \brief  Checks new length of signal
 
    In case of a multiplexer signal, the signal shall not be longer than ms16_MaximumLengthMultiplexer. If it
-   is a non multiplexed or a multiplexed signal, the signal shall not be longer than ms16_MaximumLength
+   is a non multiplexed or a multiplexed signal (i.e. not a multiplexer signal), the signal shall not be longer
+   than ms16_MaximumLength.
+   If it is a array type signal, the signal shall not be longer than mhu16_MAX_ARRAY_SIGNAL_LENGTH.
 
    \param[in]       os16_Length     New length of signal
 
@@ -895,9 +923,22 @@ void C_SdBueMlvSignalManager::m_SetError(const bool oq_Active)
 bool C_SdBueMlvSignalManager::m_IsLengthValid(const int16_t os16_Length) const
 {
    bool q_Return = false;
+   int16_t s16_MaxLength;
 
-   if ((os16_Length <= ms16_MaximumLength) &&
-       ((this->mq_MultiplexerSignal == false) || (os16_Length <= ms16_MaximumLengthMultiplexer)))
+   if (this->mq_MultiplexerSignal == true)
+   {
+      s16_MaxLength = mhs16_MAX_LENGTH_MULTIPLEXER_SIGNAL;
+   }
+   else if (this->mq_ArrayType == true)
+   {
+      s16_MaxLength = mhs16_MAX_LENGTH_ARRAY_SIGNAL;
+   }
+   else
+   {
+      s16_MaxLength = mhs16_MAX_LENGTH_SIGNAL;
+   }
+
+   if ((os16_Length > 0) && (os16_Length <= s16_MaxLength))
    {
       q_Return = true;
    }

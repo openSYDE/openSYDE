@@ -25,6 +25,7 @@ using namespace stw::opensyde_gui_logic;
 // Configuration for dynamic transparency color configuration of elements
 const std::vector<QString> C_FlaUtiStyleSheets::mhc_SCROLL_AREA_ELEMENTS(
 {
+   "stw--opensyde_gui_elements--C_OgeTransparentScrollArea",
    "stw--opensyde_gui_elements--C_OgeTebMessageDetails",
    "stw--opensyde_gui--C_SyvDcConnectedNodeList"
 }

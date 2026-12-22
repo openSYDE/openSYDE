@@ -492,34 +492,38 @@ void C_OscCanMessage::CheckErrorSignalDetailed(const C_OscNodeDataPoolList * con
             }
          }
          // Byte alignment specific check
-         if (oq_ByteAlignmentRequired == true)
          {
-            if (opq_ByteAlignmentLengthConflict != NULL)
+            if (rc_CheckedSignal.u32_ComDataElementIndex < opc_List->c_Elements.size())
             {
-               // Only standard sizes are supported in case of necessary byte alignment
-               if ((rc_CheckedSignal.u16_ComBitLength == 8U) ||
-                   (rc_CheckedSignal.u16_ComBitLength == 16U) ||
-                   (rc_CheckedSignal.u16_ComBitLength == 32U) ||
-                   (rc_CheckedSignal.u16_ComBitLength == 64U))
+               const C_OscNodeDataPoolListElement & rc_CurrentElement =
+                  opc_List->c_Elements[rc_CheckedSignal.u32_ComDataElementIndex];
+               if ((oq_ByteAlignmentRequired == true) || (rc_CurrentElement.GetArray()))
                {
-                  *opq_ByteAlignmentLengthConflict = false;
-               }
-               else
-               {
-                  *opq_ByteAlignmentLengthConflict = true;
-               }
-            }
-            if (opq_ByteAlignmentStartbitConflict != NULL)
-            {
-               if (rc_CheckedSignal.e_ComByteOrder == C_OscCanSignal::eBYTE_ORDER_INTEL)
-               {
-                  // Intel byte order needs the first bit of the byte as start bit
-                  *opq_ByteAlignmentStartbitConflict = ((rc_CheckedSignal.u16_ComBitStart % 8U) != 0);
-               }
-               else
-               {
-                  // Motorola byte order needs the last bit of the byte as start bit
-                  *opq_ByteAlignmentStartbitConflict = ((rc_CheckedSignal.u16_ComBitStart % 8U) != 7);
+                  if (opq_ByteAlignmentLengthConflict != NULL)
+                  {
+                     // Only standard sizes are supported in case of necessary byte alignment
+                     if ((rc_CheckedSignal.u16_ComBitLength % 8U) == 0)
+                     {
+                        *opq_ByteAlignmentLengthConflict = false;
+                     }
+                     else
+                     {
+                        *opq_ByteAlignmentLengthConflict = true;
+                     }
+                  }
+                  if (opq_ByteAlignmentStartbitConflict != NULL)
+                  {
+                     if (rc_CheckedSignal.e_ComByteOrder == C_OscCanSignal::eBYTE_ORDER_INTEL)
+                     {
+                        // Intel byte order needs the first bit of the byte as start bit
+                        *opq_ByteAlignmentStartbitConflict = ((rc_CheckedSignal.u16_ComBitStart % 8U) != 0);
+                     }
+                     else
+                     {
+                        // Motorola byte order needs the last bit of the byte as start bit
+                        *opq_ByteAlignmentStartbitConflict = ((rc_CheckedSignal.u16_ComBitStart % 8U) != 7);
+                     }
+                  }
                }
             }
          }

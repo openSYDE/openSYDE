@@ -38,14 +38,17 @@ public:
    void Clear(void);
 
    stw::scl::C_SclString GetDisplayName(void) const;
+   stw::scl::C_SclString GetDeviceVariantName(void) const;
 
-   stw::scl::C_SclString c_DeviceName;        ///< full device name used for checks
-   stw::scl::C_SclString c_DeviceNameAlias;   ///< full displayed name of device
-   stw::scl::C_SclString c_DeviceDescription; ///< text describing device
-   stw::scl::C_SclString c_ImagePath;         ///< path to file with image of device (e.g. JPG)
-   stw::scl::C_SclString c_FilePath;          ///< used for service update package (#24474)
-   uint8_t u8_NumCanBusses;                   ///< number of CAN buses present on device
-   uint8_t u8_NumEthernetBusses;              ///< number of ethernet interfaces present on device
+   stw::scl::C_SclString c_DeviceName;         ///< full device name used for checks
+   stw::scl::C_SclString c_DeviceNameAlias;    ///< full displayed name of device
+   stw::scl::C_SclString c_DeviceDescription;  ///< text describing device
+   stw::scl::C_SclString c_ImagePath;          ///< path to file with image of device (e.g. JPG)
+   stw::scl::C_SclString c_VariantName;        ///< full device variant name used for device identification
+   stw::scl::C_SclString c_VariantDescription; ///< text describing device variant
+   stw::scl::C_SclString c_FilePath;           ///< used for service update package (#24474)
+   uint8_t u8_NumCanBusses;                    ///< number of CAN buses present on device
+   uint8_t u8_NumEthernetBusses;               ///< number of ethernet interfaces present on device
 
    std::vector<uint16_t> c_SupportedBitrates;                              ///< supported CAN bitrates in kbit/s
    std::vector<uint16_t> c_SupportedCanFdDataBitrates;                     ///< supported CAN-FD data bitrates in kbit/s

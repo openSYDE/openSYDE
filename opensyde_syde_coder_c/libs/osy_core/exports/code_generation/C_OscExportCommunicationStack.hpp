@@ -19,6 +19,7 @@
 
 #include "C_SclStringList.hpp"
 #include "C_OscNode.hpp"
+#include "C_OscExportCommunicationStackJ1939Part.hpp"
 
 /* -- Namespace ----------------------------------------------------------------------------------------------------- */
 namespace stw
@@ -68,28 +69,36 @@ protected:
                              const uint8_t ou8_InterfaceIndex, const C_OscCanProtocol::E_Type & ore_Protocol,
                              const stw::scl::C_SclString & orc_ProjectId, const uint16_t ou16_GenCodeVersion,
                              const bool oq_FileType);
-   static void mh_AddCeModuleGlobal(stw::scl::C_SclStringList & orc_Data, const bool oq_SafeData,
+   static void mh_AddCeModuleGlobal(stw::scl::C_SclStringList & orc_Data, const C_OscNodeDataPool & orc_DataPool,
                                     const C_OscCanMessageContainer & orc_ComMessage, const uint8_t ou8_InterfaceIndex,
                                     const C_OscCanProtocol::E_Type & ore_Protocol, const uint16_t ou16_GenCodeVersion,
-                                    const uint32_t ou32_TxListIndex, const uint32_t ou32_RxListIndex);
+                                    const uint32_t ou32_TxListIndex, const uint32_t ou32_RxListIndex,
+                                    const C_OscExportCommunicationStackJ1939Part & orc_J1939Helper);
    static void mh_AddCeGlobalVariables(stw::scl::C_SclStringList & orc_Data,
                                        const stw::scl::C_SclString & orc_DataPoolName, const uint8_t ou8_InterfaceIndex,
                                        const C_OscCanProtocol::E_Type & ore_Protocol, const bool oq_TxMessagesPresent,
-                                       const bool oq_RxMessagesPresent);
+                                       const bool oq_RxMessagesPresent,
+                                       const C_OscExportCommunicationStackJ1939Part & orc_J1939Helper);
    static void mh_AddSignalDefinitions(stw::scl::C_SclStringList & orc_Data, const uint32_t ou32_SignalListIndex,
                                        const std::vector<C_OscCanMessage> & orc_Messages,
-                                       const uint16_t ou16_GenCodeVersion);
+                                       const uint16_t ou16_GenCodeVersion,
+                                       const C_OscExportCommunicationStackJ1939Part & orc_J1939Helper,
+                                       const bool oq_IsTx);
    static void mh_AddMessageMuxDefinitions(stw::scl::C_SclStringList & orc_Data,
                                            const std::vector<C_OscCanMessage> & orc_Messages,
                                            const stw::scl::C_SclString & orc_TxRxString);
    static void mh_AddMessageDefinitions(stw::scl::C_SclStringList & orc_Data, const uint8_t ou8_InterfaceIndex,
                                         const C_OscCanProtocol::E_Type & ore_Protocol,
                                         const std::vector<C_OscCanMessage> & orc_Messages,
-                                        const uint16_t ou16_GenCodeVersion, const bool oq_Tx);
+                                        const uint16_t ou16_GenCodeVersion, const bool oq_Tx,
+                                        const C_OscExportCommunicationStackJ1939Part & orc_J1939Helper);
    static uint32_t mh_CountMuxMessages(const std::vector<C_OscCanMessage> & orc_Messages);
    static void mh_ConvertSignalsToStrings(stw::scl::C_SclStringList & orc_Data,
                                           const std::vector<C_OscCanSignal> & orc_Signals,
-                                          const uint32_t ou32_SignalListIndex, const bool oq_RemoveLastComma);
+                                          const uint32_t ou32_SignalListIndex, const bool oq_RemoveLastComma,
+                                          const C_OscExportCommunicationStackJ1939Part & orc_J1939Helper,
+                                          const bool oq_IsTx, const uint16_t ou16_MessageIndex,
+                                          const uint16_t ou16_GenCodeVersion);
    static void mh_GroupSignalsByMuxValue(const C_OscCanMessage & orc_Message, const uint32_t ou32_MultiplexerIndex,
                                          std::map<int32_t,
                                                   std::vector<C_OscCanSignal> > & orc_MuxedSignalsPerValue,

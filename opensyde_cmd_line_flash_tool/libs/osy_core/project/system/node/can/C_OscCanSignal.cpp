@@ -44,7 +44,8 @@ C_OscCanSignal::C_OscCanSignal(void) :
    u16_MultiplexValue(0),
    u16_CanOpenManagerObjectDictionaryIndex(0),
    u8_CanOpenManagerObjectDictionarySubIndex(0),
-   u32_J1939SuspectParameterNumber(0U)
+   u32_J1939SuspectParameterNumber(0U),
+   e_J1939StringEncodingType(eJ1939_STR_ENC_ASCII)
 {
 }
 
@@ -142,6 +143,8 @@ void C_OscCanSignal::CalcHash(uint32_t & oru32_HashValue, const bool oq_R20Compa
                                           sizeof(this->u8_CanOpenManagerObjectDictionarySubIndex), oru32_HashValue);
       stw::scl::C_SclChecksums::CalcCRC32(&this->u32_J1939SuspectParameterNumber,
                                           sizeof(this->u32_J1939SuspectParameterNumber), oru32_HashValue);
+      stw::scl::C_SclChecksums::CalcCRC32(&this->e_J1939StringEncodingType,
+                                          sizeof(this->e_J1939StringEncodingType), oru32_HashValue);
    }
 }
 

@@ -1,6 +1,6 @@
-#line 1 "Scanner.cpp"
+#line 2 "Scanner.cpp"
 
-#line 3 "Scanner.cpp"
+#line 4 "Scanner.cpp"
 
 #define  YY_INT_ALIGNED short int
 
@@ -367,7 +367,7 @@ typedef flex_uint8_t YY_CHAR;
 
 #include <FlexLexer.h>
 
-inline int yyFlexLexer::yywrap() { return 1; }
+int yyFlexLexer::yywrap() { return 1; }
 int yyFlexLexer::yylex()
 	{
 	LexerError( "yyFlexLexer::yylex invoked but %option yyclass used" );
@@ -778,7 +778,7 @@ static const flex_int16_t yy_rule_linenum[69] =
 
 /* match end of file */
 // #define yyterminate() return Vector::DBC::Parser::make_END
-#line 781 "Scanner.cpp"
+#line 782 "Scanner.cpp"
 #line 10 "Scanner.ll"
     // debug options
     // %option backup
@@ -787,7 +787,7 @@ static const flex_int16_t yy_rule_linenum[69] =
     // standard options
 #define YY_NO_INPUT 1
 
-#line 790 "Scanner.cpp"
+#line 791 "Scanner.cpp"
 
 #define INITIAL 0
 #define NS 1
@@ -803,7 +803,7 @@ static const flex_int16_t yy_rule_linenum[69] =
 #include <unistd.h>
 /* %endif */
 #endif
-    
+
 #ifndef YY_EXTRA_TYPE
 #define YY_EXTRA_TYPE void *
 #endif
@@ -985,7 +985,7 @@ YY_DECL
     /* 3 Structure of the DBC File */
 
     /* 4 Version and New Symbol Specification */
-#line 988 "Scanner.cpp"
+#line 989 "Scanner.cpp"
 
 	while ( /*CONSTCOND*/1 )		/* loops until end-of-file is reached */
 		{
@@ -1515,7 +1515,7 @@ YY_RULE_SETUP
 #line 235 "Scanner.ll"
 YY_FATAL_ERROR( "flex scanner jammed" );
 	YY_BREAK
-#line 1518 "Scanner.cpp"
+#line 1519 "Scanner.cpp"
 
 	case YY_END_OF_BUFFER:
 		{

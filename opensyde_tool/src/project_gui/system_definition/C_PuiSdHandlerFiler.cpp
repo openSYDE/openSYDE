@@ -586,20 +586,21 @@ int32_t C_PuiSdHandlerFiler::h_LoadSharedDatapoolsFile(const QString & orc_FileP
       }
       catch (...)
       {
-         osc_write_log_error("Loading shared Datapools UI", "\"file-version\" could not be converted to a number.");
+         osc_write_log_error("Loading shared Datapools UI",
+                             "\"file-version\" could not be converted to a number: " +
+                             c_XmlParser.GetNodeContent());
          s32_Retval = C_CONFIG;
       }
 
       //is the file version one we know ?
       if (s32_Retval == C_NO_ERR)
       {
-         osc_write_log_info("Loading shared Datapools UI", "Value of \"file-version\": " +
-                            C_SclString::IntToStr(u16_FileVersion));
          //Check file version
          if (u16_FileVersion != 1U)
          {
             osc_write_log_error("Loading shared Datapools UI",
-                                "Version defined by \"file-version\" is not supported.");
+                                "Version defined by \"file-version\" is not supported: " + C_SclString::IntToStr(
+                                   u16_FileVersion));
             s32_Retval = C_CONFIG;
          }
       }
@@ -1636,8 +1637,6 @@ int32_t C_PuiSdHandlerFiler::h_LoadNodeFile(C_PuiSdNode & orc_Node, const QStrin
       //is the file version one we know ?
       if (s32_Retval == C_NO_ERR)
       {
-         osc_write_log_info("Loading UI node", "Value of \"file-version\": " +
-                            C_SclString::IntToStr(u16_FileVersion));
          //Check file version
          if (u16_FileVersion != 1U)
          {
@@ -2121,8 +2120,6 @@ int32_t C_PuiSdHandlerFiler::h_LoadSystemDefinitionUiFile(const QString & orc_Fi
       //is the file version one we know ?
       if (s32_Retval == C_NO_ERR)
       {
-         osc_write_log_info("Loading UI system definition", "Value of \"file-version\": " +
-                            C_SclString::IntToStr(u16_FileVersion));
          //Check file version
          if (u16_FileVersion != 1U)
          {
@@ -2310,8 +2307,6 @@ int32_t C_PuiSdHandlerFiler::mh_LoadDatapoolFile(C_PuiSdNodeDataPool & orc_DataP
       //is the file version one we know ?
       if (s32_Retval == C_NO_ERR)
       {
-         osc_write_log_info("Loading UI datapool", "Value of \"file-version\": " +
-                            C_SclString::IntToStr(u16_FileVersion));
          //Check file version
          if (u16_FileVersion != 1U)
          {
@@ -2378,20 +2373,21 @@ int32_t C_PuiSdHandlerFiler::mh_LoadCommFile(C_PuiSdNodeCanProtocol & orc_UiCanP
       }
       catch (...)
       {
-         osc_write_log_error("Loading UI comm definition", "\"file-version\" could not be converted to a number.");
+         osc_write_log_error("Loading UI comm definition",
+                             "\"file-version\" could not be converted to a number: " +
+                             c_XmlParser.GetNodeContent());
          s32_Retval = C_CONFIG;
       }
 
       //is the file version one we know ?
       if (s32_Retval == C_NO_ERR)
       {
-         osc_write_log_info("Loading UI comm definition", "Value of \"file-version\": " +
-                            C_SclString::IntToStr(u16_FileVersion));
          //Check file version
          if (u16_FileVersion != 1U)
          {
             osc_write_log_error("Loading UI comm definition",
-                                "Version defined by \"file-version\" is not supported.");
+                                "Version defined by \"file-version\" is not supported: "  +
+                                C_SclString::IntToStr(u16_FileVersion));
             s32_Retval = C_CONFIG;
          }
       }

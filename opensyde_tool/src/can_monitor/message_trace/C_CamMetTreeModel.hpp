@@ -108,7 +108,7 @@ private:
    uint32_t mu32_TraceBufferSizeConfig; // The set buffer size by user. Will be set after restart the
    // communication
    QMap<stw::scl::C_SclString, C_CamMetTreeLoggerData> mc_UniqueMessages;
-   QMap<stw::scl::C_SclString, stw::scl::C_SclString> mc_UniqueMessagesOrdering;
+   QVector<std::pair<stw::scl::C_SclString, stw::scl::C_SclString> > mc_UniqueMessagesOrdering;
    std::vector<C_CamMetTreeLoggerData> mc_DataBase;
    bool mq_DataUnlocked;
    uint32_t mu32_OldestItemIndex;
@@ -142,7 +142,6 @@ private:
                                                          const stw::scl::C_SclString & orc_ExistingMessageKey,
                                                          const int32_t os32_MultiplexerValue);
    void m_HandleNewUniqueMessage(const C_CamMetTreeLoggerData & orc_Message, const int32_t os32_MultiplexerValue);
-   int32_t m_GetPosIndexForUniqueMessage(const stw::scl::C_SclString & orc_AbsoluteTimeStamp) const;
 
    void m_GrayOutTimer(void);
    static int32_t mh_GetTransparencyStep(const uint32_t ou32_DiffTime);

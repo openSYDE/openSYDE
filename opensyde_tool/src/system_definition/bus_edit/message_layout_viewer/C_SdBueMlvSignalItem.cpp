@@ -25,7 +25,8 @@ using namespace stw::opensyde_gui;
 using namespace stw::opensyde_gui_logic;
 
 /* -- Module Global Constants --------------------------------------------------------------------------------------- */
-const float64_t C_SdBueMlvSignalItem::mhf64_RESIZE_ITEM_HEIGHT = 20.0;
+const float64_t C_SdBueMlvSignalItem::mhf64_RESIZE_ITEM_LENGTH = 20.0;
+const float64_t C_SdBueMlvSignalItem::mhf64_RESIZE_ITEM_WIDTH = 5.0;
 const float64_t C_SdBueMlvSignalItem::mhf64_RESIZE_ITEM_CLICK_OFFSET = 8.0;
 
 /* -- Types --------------------------------------------------------------------------------------------------------- */
@@ -54,7 +55,7 @@ C_SdBueMlvSignalItem::C_SdBueMlvSignalItem(const QColor & orc_BackgroundColor, c
                                            const float64_t of64_Space, QGraphicsItem * const opc_Parent) :
    QObject(),
    //lint -e{1938} //we don't create global objects of this class; no race conditions can occur
-   C_SdBueMlvBaseItem(orc_BackgroundColor, orc_FontColor, mc_STYLE_GUIDE_FONT_REGULAR_16, orc_Name, true, opc_Parent),
+   C_SdBueMlvBaseItem(orc_BackgroundColor, orc_FontColor, mc_STYLE_GUIDE_FONT_REGULAR_14, orc_Name, true, opc_Parent),
    mu16_ByteRow(0U),
    mu16_StartBit(0U),
    mu16_LastBit(0U),
@@ -62,12 +63,16 @@ C_SdBueMlvSignalItem::C_SdBueMlvSignalItem(const QColor & orc_BackgroundColor, c
    mq_ShowLsb(false),
    mq_ShowLeftResizeItem(false),
    mq_ShowRightResizeItem(false),
+   mq_ShowTopResizeItem(false),
+   mq_ShowBottomResizeItem(false),
    mq_IsResizeable(true),
    mq_Hovered(false),
    //lint -e{1938} //we don't create global objects of this class; no race conditions can occur
-   mc_ByteOrderFont(mc_STYLE_GUIDE_FONT_REGULAR_13),
+   mc_ByteOrderFont(mc_STYLE_GUIDE_FONT_REGULAR_10),
    mc_LeftResizeItemRectDraw(QRect()),
    mc_RightResizeItemRectDraw(QRect()),
+   mc_TopResizeItemRectDraw(QRect()),
+   mc_BottomResizeItemRectDraw(QRect()),
    mf64_Space(of64_Space),
    mc_DrawReizeItemColor(orc_ResizeItemColor)
 {
@@ -107,6 +112,9 @@ void C_SdBueMlvSignalItem::Update(const float64_t of64_SingleItemWidth, const fl
    const float64_t f64_PosVertical = ((static_cast<float64_t>(this->mu16_ByteRow) + 1.0) *
                                       (of64_SingleItemHeight + this->mf64_Space));
 
+   // move horizontal handle a bit to the right for not intersecting with the bit number
+   const float64_t f64_HORIZONTAL_HANDLE_OFFSET = 5.0;
+
    this->prepareGeometryChange();
    this->SetSize(QSizeF(f64_Width, of64_SingleItemHeight));
    this->setPos(f64_PosHorizontal, f64_PosVertical);
@@ -116,8 +124,8 @@ void C_SdBueMlvSignalItem::Update(const float64_t of64_SingleItemWidth, const fl
    if (this->mq_ShowLeftResizeItem == true)
    {
       this->mc_LeftResizeItemRectDraw.setRect(0.0, (of64_SingleItemHeight / 2.0) -
-                                              (C_SdBueMlvSignalItem::mhf64_RESIZE_ITEM_HEIGHT / 2.0),
-                                              5.0, C_SdBueMlvSignalItem::mhf64_RESIZE_ITEM_HEIGHT);
+                                              (C_SdBueMlvSignalItem::mhf64_RESIZE_ITEM_LENGTH / 2.0),
+                                              mhf64_RESIZE_ITEM_WIDTH, C_SdBueMlvSignalItem::mhf64_RESIZE_ITEM_LENGTH);
 
       this->mc_LeftResizeItemRectClick = this->mc_LeftResizeItemRectDraw;
 
@@ -130,9 +138,9 @@ void C_SdBueMlvSignalItem::Update(const float64_t of64_SingleItemWidth, const fl
    // rectangle for the right resize item
    if (this->mq_ShowRightResizeItem == true)
    {
-      this->mc_RightResizeItemRectDraw.setRect((f64_Width - 5.0), (of64_SingleItemHeight / 2.0) -
-                                               (C_SdBueMlvSignalItem::mhf64_RESIZE_ITEM_HEIGHT / 2.0),
-                                               5.0, C_SdBueMlvSignalItem::mhf64_RESIZE_ITEM_HEIGHT);
+      this->mc_RightResizeItemRectDraw.setRect((f64_Width - mhf64_RESIZE_ITEM_WIDTH), (of64_SingleItemHeight / 2.0) -
+                                               (C_SdBueMlvSignalItem::mhf64_RESIZE_ITEM_LENGTH / 2.0),
+                                               mhf64_RESIZE_ITEM_WIDTH, C_SdBueMlvSignalItem::mhf64_RESIZE_ITEM_LENGTH);
 
       this->mc_RightResizeItemRectClick = this->mc_RightResizeItemRectDraw;
 
@@ -140,6 +148,40 @@ void C_SdBueMlvSignalItem::Update(const float64_t of64_SingleItemWidth, const fl
       this->mc_RightResizeItemRectClick.setX(mc_RightResizeItemRectClick.x() - mhf64_RESIZE_ITEM_CLICK_OFFSET);
       this->mc_RightResizeItemRectClick.setY(mc_RightResizeItemRectClick.y() - mhf64_RESIZE_ITEM_CLICK_OFFSET);
       this->mc_RightResizeItemRectClick.setHeight(mc_RightResizeItemRectClick.height() +
+                                                  mhf64_RESIZE_ITEM_CLICK_OFFSET);
+   }
+
+   // rectangle for the top resize item
+   if (this->mq_ShowTopResizeItem == true)
+   {
+      this->mc_TopResizeItemRectDraw.setRect(
+         ((f64_Width / 2.0) - (mhf64_RESIZE_ITEM_LENGTH / 2.0)) + f64_HORIZONTAL_HANDLE_OFFSET, 0.0,
+         mhf64_RESIZE_ITEM_LENGTH, mhf64_RESIZE_ITEM_WIDTH);
+
+      this->mc_TopResizeItemRectClick = this->mc_TopResizeItemRectDraw;
+
+      // increase the size of the clickable area
+      // The area must stay inside of the item: the item is already hovered (and the resize cursor shown) on the
+      // partially covered pixel row above a fractional item position, but a click there is not inside the item
+      this->mc_TopResizeItemRectClick.setX(mc_TopResizeItemRectClick.x() - mhf64_RESIZE_ITEM_CLICK_OFFSET);
+      this->mc_TopResizeItemRectClick.setWidth(mc_TopResizeItemRectClick.width() + mhf64_RESIZE_ITEM_CLICK_OFFSET);
+      this->mc_TopResizeItemRectClick.setHeight(mc_TopResizeItemRectClick.height() + mhf64_RESIZE_ITEM_CLICK_OFFSET);
+   }
+
+   // rectangle for the bottom resize item
+   if (this->mq_ShowBottomResizeItem == true)
+   {
+      this->mc_BottomResizeItemRectDraw.setRect(
+         ((f64_Width / 2.0) - (mhf64_RESIZE_ITEM_LENGTH / 2.0)) + f64_HORIZONTAL_HANDLE_OFFSET,
+         of64_SingleItemHeight - mhf64_RESIZE_ITEM_WIDTH,
+         mhf64_RESIZE_ITEM_LENGTH, mhf64_RESIZE_ITEM_WIDTH);
+
+      this->mc_BottomResizeItemRectClick = this->mc_BottomResizeItemRectDraw;
+
+      // increase the size of the clickable area
+      this->mc_BottomResizeItemRectClick.setX(mc_BottomResizeItemRectClick.x() - mhf64_RESIZE_ITEM_CLICK_OFFSET);
+      this->mc_BottomResizeItemRectClick.setY(mc_BottomResizeItemRectClick.y() - mhf64_RESIZE_ITEM_CLICK_OFFSET);
+      this->mc_BottomResizeItemRectClick.setWidth(mc_BottomResizeItemRectClick.width() +
                                                   mhf64_RESIZE_ITEM_CLICK_OFFSET);
    }
 }
@@ -178,14 +220,19 @@ void C_SdBueMlvSignalItem::SetShowSignificantBit(const bool oq_Msb, const bool o
 
    \param[in]     oq_LeftResizeItem     Flag for showing the left resize item
    \param[in]     oq_RightResizeItem    Flag for showing the right resize item
+   \param[in]     oq_TopResizeItem      Flag for showing the top resize item
+   \param[in]     oq_BottomResizeItem   Flag for showing the bottom resize item
    \param[in]     oq_IsResizeable       Flag if the item is really resize able
 */
 //----------------------------------------------------------------------------------------------------------------------
 void C_SdBueMlvSignalItem::SetResizeItem(const bool oq_LeftResizeItem, const bool oq_RightResizeItem,
+                                         const bool oq_TopResizeItem, const bool oq_BottomResizeItem,
                                          const bool oq_IsResizeable)
 {
    this->mq_ShowLeftResizeItem = oq_LeftResizeItem;
    this->mq_ShowRightResizeItem = oq_RightResizeItem;
+   this->mq_ShowTopResizeItem = oq_TopResizeItem;
+   this->mq_ShowBottomResizeItem = oq_BottomResizeItem;
    this->mq_IsResizeable = oq_IsResizeable;
 }
 
@@ -222,11 +269,11 @@ void C_SdBueMlvSignalItem::SetSelected(const bool oq_Selected)
 {
    if (oq_Selected == true)
    {
-      this->SetFont(mc_STYLE_GUIDE_FONT_BOLD_16);
+      this->SetFont(mc_STYLE_GUIDE_FONT_BOLD_14);
    }
    else
    {
-      this->SetFont(mc_STYLE_GUIDE_FONT_REGULAR_16);
+      this->SetFont(mc_STYLE_GUIDE_FONT_REGULAR_14);
    }
 }
 
@@ -263,7 +310,7 @@ bool C_SdBueMlvSignalItem::ContainsPoint(const QPointF & orc_Pos) const
    // position and size is relevant
    const QRectF c_Rect(this->pos(), this->boundingRect().size());
 
-   return c_Rect.contains(orc_Pos);
+   return mh_ContainsPixel(c_Rect, orc_Pos);
 }
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -284,7 +331,7 @@ bool C_SdBueMlvSignalItem::ContainsLeftResizeItemPoint(const QPointF & orc_Pos) 
    if ((this->mq_IsResizeable == true) &&
        (this->mq_ShowLeftResizeItem == true))
    {
-      q_Return = this->mc_LeftResizeItemRectClick.contains(c_LocalPos);
+      q_Return = mh_ContainsPixel(this->mc_LeftResizeItemRectClick, c_LocalPos);
    }
 
    return q_Return;
@@ -308,10 +355,76 @@ bool C_SdBueMlvSignalItem::ContainsRightResizeItemPoint(const QPointF & orc_Pos)
    if ((this->mq_IsResizeable == true) &&
        (this->mq_ShowRightResizeItem == true))
    {
-      q_Return = this->mc_RightResizeItemRectClick.contains(c_LocalPos);
+      q_Return = mh_ContainsPixel(this->mc_RightResizeItemRectClick, c_LocalPos);
    }
 
    return q_Return;
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief   Checks if a specific point is inside of the top resize item
+
+   \param[in]     orc_Pos        Searched point
+
+   \return
+   true     Point is inside
+   false    Point is not inside
+*/
+//----------------------------------------------------------------------------------------------------------------------
+bool C_SdBueMlvSignalItem::ContainsTopResizeItemPoint(const QPointF & orc_Pos) const
+{
+   bool q_Return = false;
+   const QPointF c_LocalPos = this->mapFromScene(orc_Pos);
+
+   if ((this->mq_IsResizeable == true) && (this->mq_ShowTopResizeItem == true))
+   {
+      q_Return = mh_ContainsPixel(this->mc_TopResizeItemRectClick, c_LocalPos);
+   }
+
+   return q_Return;
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief   Checks if a specific point is inside of the bottom resize item
+
+   \param[in]     orc_Pos        Searched point
+
+   \return
+   true     Point is inside
+   false    Point is not inside
+*/
+//----------------------------------------------------------------------------------------------------------------------
+bool C_SdBueMlvSignalItem::ContainsBottomResizeItemPoint(const QPointF & orc_Pos) const
+{
+   bool q_Return = false;
+   const QPointF c_LocalPos = this->mapFromScene(orc_Pos);
+
+   if ((this->mq_IsResizeable == true) && (this->mq_ShowBottomResizeItem == true))
+   {
+      q_Return = mh_ContainsPixel(this->mc_BottomResizeItemRectClick, c_LocalPos);
+   }
+
+   return q_Return;
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief   Checks if a specific pixel is inside of a rectangle
+
+   Qt delivers hover events for an item as soon as the 1x1 pixel rectangle of the mouse position intersects the item.
+   Using the same semantics for all own hit tests keeps hover highlighting, cursor shape and clicking consistent
+   for items with fractional positions.
+
+   \param[in]     orc_Rect       Rectangle to check
+   \param[in]     orc_Pos        Searched pixel position (same coordinate system as orc_Rect)
+
+   \return
+   true     Pixel intersects the rectangle
+   false    Pixel does not intersect the rectangle
+*/
+//----------------------------------------------------------------------------------------------------------------------
+bool C_SdBueMlvSignalItem::mh_ContainsPixel(const QRectF & orc_Rect, const QPointF & orc_Pos)
+{
+   return orc_Rect.intersects(QRectF(orc_Pos, QSizeF(1.0, 1.0)));
 }
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -330,7 +443,8 @@ void C_SdBueMlvSignalItem::paint(QPainter * const opc_Painter, const QStyleOptio
    // drawing the resize "items"
    if ((this->mq_IsResizeable == true) &&
        (this->mq_Hovered == true) &&
-       ((this->mq_ShowLeftResizeItem == true) || (this->mq_ShowRightResizeItem == true)))
+       ((this->mq_ShowLeftResizeItem == true) || (this->mq_ShowRightResizeItem == true) ||
+        (this->mq_ShowTopResizeItem == true) || (this->mq_ShowBottomResizeItem == true)))
    {
       QPen c_Pen = opc_Painter->pen();
       // Set the color
@@ -366,6 +480,38 @@ void C_SdBueMlvSignalItem::paint(QPainter * const opc_Painter, const QStyleOptio
 
          c_Pos1.setX(c_Pos1.x() + 2.0);
          c_Pos2.setX(c_Pos2.x() + 2.0);
+         opc_Painter->drawLine(c_Pos1, c_Pos2);
+      }
+
+      if (this->mq_ShowTopResizeItem == true)
+      {
+         // draw the three lines for the top item
+         QPointF c_Pos1(this->mc_TopResizeItemRectDraw.topLeft());
+         QPointF c_Pos2(this->mc_TopResizeItemRectDraw.topRight());
+         opc_Painter->drawLine(c_Pos1, c_Pos2);
+
+         c_Pos1.setY(c_Pos1.y() + 2.0);
+         c_Pos2.setY(c_Pos2.y() + 2.0);
+         opc_Painter->drawLine(c_Pos1, c_Pos2);
+
+         c_Pos1.setY(c_Pos1.y() + 2.0);
+         c_Pos2.setY(c_Pos2.y() + 2.0);
+         opc_Painter->drawLine(c_Pos1, c_Pos2);
+      }
+
+      if (this->mq_ShowBottomResizeItem == true)
+      {
+         // draw the three lines for the bottom item
+         QPointF c_Pos1(this->mc_BottomResizeItemRectDraw.topLeft());
+         QPointF c_Pos2(this->mc_BottomResizeItemRectDraw.topRight());
+         opc_Painter->drawLine(c_Pos1, c_Pos2);
+
+         c_Pos1.setY(c_Pos1.y() + 2.0);
+         c_Pos2.setY(c_Pos2.y() + 2.0);
+         opc_Painter->drawLine(c_Pos1, c_Pos2);
+
+         c_Pos1.setY(c_Pos1.y() + 2.0);
+         c_Pos2.setY(c_Pos2.y() + 2.0);
          opc_Painter->drawLine(c_Pos1, c_Pos2);
       }
    }
@@ -431,30 +577,19 @@ void C_SdBueMlvSignalItem::hoverEnterEvent(QGraphicsSceneHoverEvent * const opc_
 //----------------------------------------------------------------------------------------------------------------------
 void C_SdBueMlvSignalItem::hoverMoveEvent(QGraphicsSceneHoverEvent * const opc_Event)
 {
-   bool q_ResizeIconHover = false;
+   const QPointF c_ScenePos = opc_Event->scenePos();
+   const bool q_HorizontalResizeIconHover = (this->ContainsLeftResizeItemPoint(c_ScenePos) == true) ||
+                                            (this->ContainsRightResizeItemPoint(c_ScenePos) == true);
+   const bool q_VerticalResizeHover = (this->ContainsTopResizeItemPoint(c_ScenePos) == true) ||
+                                      (this->ContainsBottomResizeItemPoint(c_ScenePos) == true);
 
-   if (this->mq_IsResizeable == true)
-   {
-      if (this->mq_ShowLeftResizeItem == true)
-      {
-         if (this->mc_LeftResizeItemRectClick.contains(this->mapFromScene(opc_Event->scenePos())) == true)
-         {
-            q_ResizeIconHover = true;
-         }
-      }
-
-      if (this->mq_ShowRightResizeItem == true)
-      {
-         if (this->mc_RightResizeItemRectClick.contains(this->mapFromScene(opc_Event->scenePos())) == true)
-         {
-            q_ResizeIconHover = true;
-         }
-      }
-   }
-
-   if (q_ResizeIconHover == true)
+   if (q_HorizontalResizeIconHover == true)
    {
       Q_EMIT this->SigChangeCursor(Qt::SizeHorCursor);
+   }
+   else if (q_VerticalResizeHover == true)
+   {
+      Q_EMIT this->SigChangeCursor(Qt::SizeVerCursor);
    }
    else
    {

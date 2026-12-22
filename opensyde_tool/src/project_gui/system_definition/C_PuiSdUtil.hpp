@@ -59,6 +59,11 @@ public:
       const uint32_t ou32_SignalIndex, stw::opensyde_core::C_OscNodeDataPoolListElementId & orc_ElementId);
    static uint32_t h_GetDefaultMessageCycleTime(void);
    static uint32_t h_GetMessageAutoTimeoutTime(const uint32_t ou32_CycleTime);
+   static uint32_t h_GetMessageAutoTimeoutTimeForAllProtocols(const uint32_t ou32_CycleTime,
+                                                              const uint32_t ou32_MessageCanId,
+                                                              const uint16_t ou16_MessageDlc,
+                                                              const stw::opensyde_core::C_OscCanProtocol::E_Type oe_Protocol);
+   static uint32_t h_GetNumberOfMessagesInTransportProtocol(const uint16_t ou16_MessageDlc);
    static QString h_GetNamespace(const stw::opensyde_core::C_OscNodeDataPoolListElementId & orc_Id);
    static QString h_GetNamespaceDatapoolElement(
       const stw::opensyde_core::C_OscNodeDataPoolListElementOptArrayId & orc_Id);

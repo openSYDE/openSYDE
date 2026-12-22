@@ -3,8 +3,6 @@
    \file
    \brief       Graphics scene for the message layout viewer (implementation)
 
-   detailed description
-
    \copyright   Copyright 2017 Sensor-Technik Wiedemann GmbH. All rights reserved.
 */
 //----------------------------------------------------------------------------------------------------------------------
@@ -13,12 +11,15 @@
 #include "precomp_headers.hpp"
 
 #include <cstdlib>
+#include <algorithm>
 
 //lint -estring(829,*ctime*)  //this module is specifically for Windows targets; no trouble with unspecified
 // behavior expected
 #include <ctime>
+#include <QGraphicsView>
 #include <QGraphicsSceneMouseEvent>
 #include <QGraphicsSceneContextMenuEvent>
+#include <QScrollBar>
 
 #include "stwtypes.hpp"
 #include "constants.hpp"
@@ -46,6 +47,7 @@ const float64_t C_SdBueMlvGraphicsScene::mhf64_Z_ORDER_DEFAULT = 0.0;
 const float64_t C_SdBueMlvGraphicsScene::mhf64_Z_ORDER_INTERACTION = 1.0;
 const float64_t C_SdBueMlvGraphicsScene::mhf64_Z_ORDER_EMPTY_ITEM = 10000.0;
 const float64_t C_SdBueMlvGraphicsScene::mhf64_Z_ORDER_HINT_ITEM = 10001.0;
+const int32_t C_SdBueMlvGraphicsScene::mhs32_AUTO_SCROLL_TIMEOUT_MS = 100;
 const uint8_t C_SdBueMlvGraphicsScene::mhu8_MAX_NUM_BITS = 64U;
 
 const C_SdBueMlvSignalManager::C_SignalItemColors C_SdBueMlvGraphicsScene::mhac_SIGNALS_COLORS[64] =
@@ -150,10 +152,11 @@ C_SdBueMlvGraphicsScene::C_SdBueMlvGraphicsScene(QObject * const opc_Parent) :
    mc_LastMousePos(0.0, 0.0),
    ms32_LastGridIndex(-1),
    mq_SignalChanged(false),
+   mq_AutoScrollUp(false),
+   mac_SetGridState(mhu8_MAX_NUM_BITS),
    mu16_LastGridPosFilled(0U),
    mq_CoFixedMapping(false),
-   mq_ResizingEnabled(false),
-   mq_ByteAligned(false)
+   mq_ByteAlignedByProtocol(false)
 {
    //Initialize
    this->m_PrepareNextColorSection();
@@ -162,6 +165,10 @@ C_SdBueMlvGraphicsScene::C_SdBueMlvGraphicsScene(QObject * const opc_Parent) :
    this->m_InitEmptyItems();
    this->m_InitProtocolItems();
 
+   this->mc_AutoScrollTimer.setSingleShot(false);
+   this->mc_AutoScrollTimer.setInterval(mhs32_AUTO_SCROLL_TIMEOUT_MS);
+
+   connect(&this->mc_AutoScrollTimer, &QTimer::timeout, this, &C_SdBueMlvGraphicsScene::m_HandleAutoScrollTimeout);
    connect(this, &C_SdBueMlvGraphicsScene::sceneRectChanged, this, &C_SdBueMlvGraphicsScene::m_SceneRectChanged);
 
    this->m_SetupContextMenu();
@@ -200,11 +207,10 @@ void C_SdBueMlvGraphicsScene::SetMessageSyncManager(
 //----------------------------------------------------------------------------------------------------------------------
 void C_SdBueMlvGraphicsScene::SetComProtocol(const stw::opensyde_core::C_OscCanProtocol::E_Type & ore_Value)
 {
-   const bool q_CanOpen =  (ore_Value == C_OscCanProtocol::eCAN_OPEN);
+   const bool q_CanOpen = (ore_Value == C_OscCanProtocol::eCAN_OPEN);
 
    this->me_Protocol = ore_Value;
-   this->mq_ResizingEnabled = !q_CanOpen;
-   this->mq_ByteAligned = q_CanOpen;
+   this->mq_ByteAlignedByProtocol = q_CanOpen;
 
    this->Clear();
 }
@@ -261,6 +267,9 @@ void C_SdBueMlvGraphicsScene::SetMessage(const C_OscCanMessageIdentificationIndi
          this->mapc_EcesHints[0]->setVisible(false);
          this->mapc_EcesHints[1]->setVisible(false);
       }
+
+      // adapt the internal data structures to the new maximum count of bits
+      this->m_AdaptDataSizes();
 
       // remove all previous signals
       this->Clear();
@@ -328,10 +337,11 @@ void C_SdBueMlvGraphicsScene::SetMessage(const C_OscCanMessageIdentificationIndi
       }
 
       this->m_UpdateSignalManager();
+      this->UpdateSceneRect();
 
-      // Special case: CANopen can have errors set on empty grid positions. Make sure no error of an previous
+      // Special case: CANopen can have errors set on empty grid positions. Make sure no error of a previous
       // CANopen message is left
-      for (u16_Counter = 0U; u16_Counter < mhu8_MAX_NUM_BITS; ++u16_Counter)
+      for (u16_Counter = 0U; u16_Counter < this->mu16_MaximumCountBits; ++u16_Counter)
       {
          if (this->mac_SetGridState[u16_Counter].size() == 0)
          {
@@ -367,6 +377,62 @@ void C_SdBueMlvGraphicsScene::SetSignal(const uint32_t ou32_SignalIndex)
       const bool q_Selected = (this->mc_VecSignals[s32_Counter]->GetSignalIndex() == ou32_SignalIndex);
       this->mc_VecSignals[s32_Counter]->SetSelected(q_Selected);
    }
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief   Get bounding rectangle of a signal in scene coordinates
+
+   \param[in] ou32_SignalIndex Signal index
+
+   \return
+   Bounding rectangle of the signal in scene coordinates, or an invalid/empty rect if signal not found
+*/
+//----------------------------------------------------------------------------------------------------------------------
+QRectF C_SdBueMlvGraphicsScene::GetSignalBoundingRect(const uint32_t ou32_SignalIndex) const
+{
+   QRectF c_Retval = QRectF(); // Initialize to an empty rectangle
+   int32_t s32_Counter;
+
+   for (s32_Counter = 0U; s32_Counter < this->mc_VecSignals.size(); ++s32_Counter)
+   {
+      if (this->mc_VecSignals[s32_Counter]->GetSignalIndex() == ou32_SignalIndex)
+      {
+         // Calculate bounding rect based on signal's start and last bit positions
+         const uint16_t u16_StartBit = this->mc_VecSignals[s32_Counter]->GetStartBit();
+         const uint16_t u16_LastBit = this->mc_VecSignals[s32_Counter]->GetLastBit();
+         uint16_t u16_MinBit = u16_StartBit;
+         uint16_t u16_MaxBit = u16_LastBit;
+
+         // Ensure min/max are in correct order
+         if (u16_MaxBit < u16_MinBit)
+         {
+            u16_MinBit = u16_LastBit;
+            u16_MaxBit = u16_StartBit;
+         }
+
+         // Iterate through all bit positions the signal spans
+         for (uint16_t u16_Bit = u16_MinBit; (u16_Bit <= u16_MaxBit) && (u16_Bit < this->mc_VecEmptyItems.size());
+              ++u16_Bit)
+         {
+            if (this->mc_VecEmptyItems[u16_Bit] != NULL)
+            {
+               const QRectF c_ItemRect(this->mc_VecEmptyItems[u16_Bit]->pos(),
+                                       this->mc_VecEmptyItems[u16_Bit]->boundingRect().size());
+
+               if (c_Retval.isNull())
+               {
+                  c_Retval = c_ItemRect;
+               }
+               else
+               {
+                  c_Retval = c_Retval.united(c_ItemRect);
+               }
+            }
+         }
+      }
+   }
+
+   return c_Retval;
 }
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -414,7 +480,7 @@ void C_SdBueMlvGraphicsScene::DisplayToolTip(const QPointF & orc_ScenePos)
       const int32_t s32_GridIndex = this->m_GetGridIndex(orc_ScenePos);
 
       // Check for multiple signals on one spot
-      if ((s32_GridIndex >= 0) && (s32_GridIndex < mhu8_MAX_NUM_BITS) &&
+      if ((s32_GridIndex >= 0) && (s32_GridIndex < this->mu16_MaximumCountBits) &&
           (this->mac_SetGridState[s32_GridIndex].size() > 1))
       {
          // More than one signal on the position
@@ -477,6 +543,43 @@ void C_SdBueMlvGraphicsScene::RefreshColors(void)
 }
 
 //----------------------------------------------------------------------------------------------------------------------
+/*! \brief   Update the scene rectangle based on the current view size
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void C_SdBueMlvGraphicsScene::UpdateSceneRect(void)
+{
+   if (this->views().size() > 0)
+   {
+      const QGraphicsView * const pc_View = this->views().at(0);
+      if (pc_View != NULL)
+      {
+         const float64_t f64_ViewHeight = static_cast<float64_t>(pc_View->viewport()->height());
+         const float64_t f64_SingleItemHeight = (f64_ViewHeight - (8.0 * C_SdBueMlvGraphicsScene::mhf64_SPACE)) / 9.0;
+         const float64_t f64_RequiredSceneHeight =
+            ((static_cast<float64_t>(this->m_GetRequiredByteCount()) + 1.0) *
+             (f64_SingleItemHeight + C_SdBueMlvGraphicsScene::mhf64_SPACE)) -
+            C_SdBueMlvGraphicsScene::mhf64_SPACE;
+         const float64_t f64_SceneHeight = std::max(f64_ViewHeight, f64_RequiredSceneHeight);
+         float64_t f64_SceneWidth = static_cast<float64_t>(pc_View->viewport()->width()); // default
+
+         // Keep space for scrollbar free to keep content width stable when scrollbar appears on DLC change
+         if (pc_View->verticalScrollBar()->isVisible() == false)
+         {
+            const QScrollBar * const pc_VerticalScrollBar = pc_View->verticalScrollBar();
+
+            if (pc_VerticalScrollBar != NULL)
+            {
+               f64_SceneWidth =
+                  std::max(0.0, f64_SceneWidth - static_cast<float64_t>(pc_VerticalScrollBar->sizeHint().width()));
+            }
+         }
+
+         this->setSceneRect(0.0, 0.0, f64_SceneWidth, f64_SceneHeight);
+      }
+   }
+}
+
+//----------------------------------------------------------------------------------------------------------------------
 /*! \brief   Overwritten mouse press event slot
 
    Moving and resizing the signal
@@ -486,6 +589,7 @@ void C_SdBueMlvGraphicsScene::RefreshColors(void)
 //----------------------------------------------------------------------------------------------------------------------
 void C_SdBueMlvGraphicsScene::mousePressEvent(QGraphicsSceneMouseEvent * const opc_Event)
 {
+   this->mc_AutoScrollTimer.stop();
    this->mc_LastMousePos = opc_Event->scenePos();
 
    if (this->mq_CoFixedMapping == false)
@@ -497,9 +601,16 @@ void C_SdBueMlvGraphicsScene::mousePressEvent(QGraphicsSceneMouseEvent * const o
          this->me_InteractionMode = this->mpc_ActualSignal->GetInteractionMode(this->mc_LastMousePos);
 
          if ((this->me_InteractionMode == C_SdBueMlvSignalManager::eIAM_RESIZELEFT_INTEL) ||
-             (this->me_InteractionMode == C_SdBueMlvSignalManager::eIAM_RESIZERIGHT_INTEL))
+             (this->me_InteractionMode == C_SdBueMlvSignalManager::eIAM_RESIZERIGHT_INTEL) ||
+             (this->me_InteractionMode == C_SdBueMlvSignalManager::eIAM_RESIZELEFT_MOTOROLA) ||
+             (this->me_InteractionMode == C_SdBueMlvSignalManager::eIAM_RESIZERIGHT_MOTOROLA))
          {
             Q_EMIT (this->SigChangeCursor(Qt::SizeHorCursor));
+         }
+         else if ((this->me_InteractionMode == C_SdBueMlvSignalManager::eIAM_RESIZETOP) ||
+                  (this->me_InteractionMode == C_SdBueMlvSignalManager::eIAM_RESIZEBOTTOM))
+         {
+            Q_EMIT (this->SigChangeCursor(Qt::SizeVerCursor));
          }
          else if (this->me_InteractionMode == C_SdBueMlvSignalManager::eIAM_MOVE)
          {
@@ -531,7 +642,15 @@ void C_SdBueMlvGraphicsScene::mousePressEvent(QGraphicsSceneMouseEvent * const o
 //----------------------------------------------------------------------------------------------------------------------
 void C_SdBueMlvGraphicsScene::mouseMoveEvent(QGraphicsSceneMouseEvent * const opc_Event)
 {
-   const int32_t s32_ActGridIndex = this->m_GetGridIndex(opc_Event->scenePos());
+   QPointF c_AdaptedScenePos = opc_Event->scenePos();
+
+   if ((this->mpc_ActualSignal != NULL) &&
+       (this->me_InteractionMode != C_SdBueMlvSignalManager::eIAM_NONE))
+   {
+      this->m_HandleAutoScroll(opc_Event->scenePos(), c_AdaptedScenePos);
+   }
+
+   const int32_t s32_ActGridIndex = this->m_GetGridIndex(c_AdaptedScenePos);
 
    if ((s32_ActGridIndex >= 0) &&
        (this->mpc_ActualSignal != NULL) &&
@@ -545,8 +664,9 @@ void C_SdBueMlvGraphicsScene::mouseMoveEvent(QGraphicsSceneMouseEvent * const op
          // move an item
          int32_t s32_IndexDif = s32_ActGridIndex - this->ms32_LastGridIndex;
          bool q_OffsetAdapted = false;
+         const bool q_ByteAligned = this->mq_ByteAlignedByProtocol || this->mpc_ActualSignal->IsArrayType();
 
-         if (this->mq_ByteAligned == true)
+         if (q_ByteAligned == true)
          {
             const uint16_t u16_AlignmentOffset = u16_StartBit % 8U;
             // Special case: auto fixing a not aligned start bit
@@ -558,7 +678,7 @@ void C_SdBueMlvGraphicsScene::mouseMoveEvent(QGraphicsSceneMouseEvent * const op
             }
          }
 
-         if (((this->mq_ByteAligned == false) || (q_OffsetAdapted == true) ||
+         if (((q_ByteAligned == false) || (q_OffsetAdapted == true) ||
               (s32_IndexDif == 8) || (s32_IndexDif == -8)) &&
              (this->mpc_ActualSignal->MoveSignal(s32_IndexDif) == true))
          {
@@ -684,6 +804,74 @@ void C_SdBueMlvGraphicsScene::mouseMoveEvent(QGraphicsSceneMouseEvent * const op
             // nothing to do
          }
       }
+      else if ((this->me_InteractionMode == C_SdBueMlvSignalManager::eIAM_RESIZETOP) ||
+               (this->me_InteractionMode == C_SdBueMlvSignalManager::eIAM_RESIZEBOTTOM))
+      {
+         // Vertical resizing for byte aligned signals changes only the first/last row in steps of one byte.
+         // Only the row change is relevant: the column may change as well when the mouse moves diagonally or
+         // jitters horizontally on the handle, and a fast movement may skip rows.
+         const int32_t s32_ActRow = s32_ActGridIndex / 8;
+         const int32_t s32_LastRow = this->ms32_LastGridIndex / 8;
+
+         if (s32_ActRow != s32_LastRow)
+         {
+            const uint16_t u16_StartRow = u16_StartBit / 8U;
+            const uint16_t u16_LastRow = u16_LastBit / 8U;
+            const bool q_StartIsTopEdge = (u16_StartRow <= u16_LastRow);
+            const uint16_t u16_TargetRow = static_cast<uint16_t>(s32_ActGridIndex / 8);
+            const uint16_t u16_NewStartBit = static_cast<uint16_t>((u16_TargetRow * 8U) + (u16_StartBit % 8U));
+            const uint16_t u16_NewLastBit = static_cast<uint16_t>((u16_TargetRow * 8U) + (u16_LastBit % 8U));
+            bool q_Updated = false;
+
+            if (this->me_InteractionMode == C_SdBueMlvSignalManager::eIAM_RESIZETOP)
+            {
+               if (q_StartIsTopEdge == true)
+               {
+                  q_Updated = this->mpc_ActualSignal->SetStartBit(u16_NewStartBit);
+               }
+               else
+               {
+                  q_Updated = this->mpc_ActualSignal->SetLastBit(u16_NewLastBit);
+               }
+
+               if ((q_Updated == false) && (u16_StartRow == u16_LastRow))
+               {
+                  // Special case: crossing over the opposite edge which switches the active vertical resize side.
+                  q_Updated = this->mpc_ActualSignal->SetLastBit(u16_NewLastBit);
+                  if (q_Updated == true)
+                  {
+                     this->me_InteractionMode = C_SdBueMlvSignalManager::eIAM_RESIZEBOTTOM;
+                  }
+               }
+            }
+            else
+            {
+               if (q_StartIsTopEdge == true)
+               {
+                  q_Updated = this->mpc_ActualSignal->SetLastBit(u16_NewLastBit);
+               }
+               else
+               {
+                  q_Updated = this->mpc_ActualSignal->SetStartBit(u16_NewStartBit);
+               }
+
+               if ((q_Updated == false) && (u16_StartRow == u16_LastRow))
+               {
+                  // Special case: crossing over the opposite edge which switches the active vertical resize side.
+                  q_Updated = this->mpc_ActualSignal->SetStartBit(u16_NewStartBit);
+                  if (q_Updated == true)
+                  {
+                     this->me_InteractionMode = C_SdBueMlvSignalManager::eIAM_RESIZETOP;
+                  }
+               }
+            }
+
+            if (q_Updated == true)
+            {
+               this->m_UpdateConcreteSignalManager(this->mpc_ActualSignal);
+            }
+         }
+      }
       else
       {
          QGraphicsScene::mouseMoveEvent(opc_Event);
@@ -706,24 +894,40 @@ void C_SdBueMlvGraphicsScene::mouseMoveEvent(QGraphicsSceneMouseEvent * const op
 //----------------------------------------------------------------------------------------------------------------------
 void C_SdBueMlvGraphicsScene::mouseReleaseEvent(QGraphicsSceneMouseEvent * const opc_Event)
 {
-   if ((this->mq_SignalChanged == true) &&
-       (this->mpc_ActualSignal != NULL))
-   {
-      // signal was changed. save the changes and send the information about the change
-      this->mpc_ActualSignal->SaveSignal();
-      Q_EMIT (this->SigMessageUpdated());
-      this->mq_SignalChanged = false;
-   }
+   bool q_EmitMessageUpdated = false;
+   bool q_EmitSignalActivated = false;
+   uint32_t u32_SignalIndex = 0U;
 
    if (this->mpc_ActualSignal != NULL)
    {
-      Q_EMIT (this->SigSignalActivated(this->mpc_ActualSignal->GetSignalIndex()));
+      q_EmitSignalActivated = true;
+      u32_SignalIndex = this->mpc_ActualSignal->GetSignalIndex();
+
+      if (this->mq_SignalChanged == true)
+      {
+         // Signal was changed. Save the changes before resetting the interaction state.
+         this->mpc_ActualSignal->SaveSignal();
+         q_EmitMessageUpdated = true;
+      }
    }
 
    // reset the configuration
+   this->mc_AutoScrollTimer.stop();
    this->mpc_ActualSignal = NULL;
    this->me_InteractionMode = C_SdBueMlvSignalManager::eIAM_NONE;
    this->ms32_LastGridIndex = -1;
+   this->mq_SignalChanged = false;
+
+   // inform about the change
+   if (q_EmitMessageUpdated == true)
+   {
+      Q_EMIT (this->SigMessageUpdated());
+   }
+
+   if (q_EmitSignalActivated == true)
+   {
+      Q_EMIT (this->SigSignalActivated(u32_SignalIndex));
+   }
 
    Q_EMIT (this->SigChangeCursor(Qt::ArrowCursor));
 
@@ -744,7 +948,7 @@ void C_SdBueMlvGraphicsScene::contextMenuEvent(QGraphicsSceneContextMenuEvent * 
 //----------------------------------------------------------------------------------------------------------------------
 void C_SdBueMlvGraphicsScene::m_InitBorderItems(void)
 {
-   uint8_t u8_Counter;
+   uint16_t u16_Counter;
    C_SdBueMlvBorderItem * pc_Item;
 
    // item in the upper left corner
@@ -752,18 +956,18 @@ void C_SdBueMlvGraphicsScene::m_InitBorderItems(void)
    this->mpc_BorderItemUpperLeft->setPos(0.0, 0.0);
    this->addItem(mpc_BorderItemUpperLeft);
 
-   for (u8_Counter = 0U; u8_Counter < 8U; ++u8_Counter)
+   for (u16_Counter = 0U; u16_Counter < 8U; ++u16_Counter)
    {
       //lint -e{423}  no memory leak because of adding the item to the scene and the Qt memory management
-      pc_Item = new C_SdBueMlvBorderItem("Bit ", (u8_Counter));
+      pc_Item = new C_SdBueMlvBorderItem("Bit ", u16_Counter);
       this->mc_VecBorderItemsHorizontal.push_back(pc_Item);
       this->addItem(pc_Item);
    }
 
-   for (u8_Counter = 0U; u8_Counter < 8U; ++u8_Counter)
+   for (u16_Counter = 0U; u16_Counter < 8U; ++u16_Counter)
    {
       //lint -e{423}  no memory leak because of adding the item to the scene and the Qt memory management
-      pc_Item = new C_SdBueMlvBorderItem("Byte ", u8_Counter);
+      pc_Item = new C_SdBueMlvBorderItem("Byte ", u16_Counter);
       this->mc_VecBorderItemsVertical.push_back(pc_Item);
       this->addItem(pc_Item);
    }
@@ -774,12 +978,12 @@ void C_SdBueMlvGraphicsScene::m_InitBorderItems(void)
 //----------------------------------------------------------------------------------------------------------------------
 void C_SdBueMlvGraphicsScene::m_InitEmptyItems(void)
 {
-   uint8_t u8_Counter;
+   uint16_t u16_Counter;
 
    // fill the vector
-   for (u8_Counter = 0U; u8_Counter < mhu8_MAX_NUM_BITS; ++u8_Counter)
+   for (u16_Counter = 0U; u16_Counter < this->mu16_MaximumCountBits; ++u16_Counter)
    {
-      C_SdBueMlvEmptyItem * const pc_Item = new C_SdBueMlvEmptyItem(u8_Counter);
+      C_SdBueMlvEmptyItem * const pc_Item = new C_SdBueMlvEmptyItem(u16_Counter);
       this->mc_VecEmptyItems.push_back(pc_Item);
       pc_Item->setZValue(C_SdBueMlvGraphicsScene::mhf64_Z_ORDER_EMPTY_ITEM);
       this->addItem(pc_Item);
@@ -792,11 +996,11 @@ void C_SdBueMlvGraphicsScene::m_InitEmptyItems(void)
 void C_SdBueMlvGraphicsScene::m_InitProtocolItems(void)
 {
    this->mapc_EcesHints[0] = new C_SdBueMlvBaseItem(QColor(0, 0, 0, 0),
-                                                    mc_STYLE_GUIDE_COLOR_10, mc_STYLE_GUIDE_FONT_REGULAR_16,
+                                                    mc_STYLE_GUIDE_COLOR_10, mc_STYLE_GUIDE_FONT_REGULAR_14,
                                                     stw::opensyde_gui_logic::C_GtGetText::h_GetText(
                                                        "Reserved by Message Counter"), true);
    this->mapc_EcesHints[1] = new C_SdBueMlvBaseItem(QColor(0, 0, 0, 0),
-                                                    mc_STYLE_GUIDE_COLOR_10, mc_STYLE_GUIDE_FONT_REGULAR_16,
+                                                    mc_STYLE_GUIDE_COLOR_10, mc_STYLE_GUIDE_FONT_REGULAR_14,
                                                     stw::opensyde_gui_logic::C_GtGetText::h_GetText(
                                                        "Reserved by Checksum"), true);
 
@@ -887,8 +1091,7 @@ void C_SdBueMlvGraphicsScene::m_AddSignal(const uint32_t ou32_SignalIndex)
    connect(pc_Item, &C_SdBueMlvSignalManager::SigHideToolTip, this, &C_SdBueMlvGraphicsScene::m_HandleHideToolTip);
 
    // set the information only when the signals are connected
-   // Special case: CANopen signals have a constant size
-   pc_Item->LoadSignal(ou32_SignalIndex, c_ColorConfig, this->mq_ResizingEnabled);
+   pc_Item->LoadSignal(ou32_SignalIndex, c_ColorConfig);
 
    if (pc_SignalUiItem != NULL)
    {
@@ -1148,11 +1351,11 @@ void C_SdBueMlvGraphicsScene::m_UpdateSignalInGridMapping(C_SdBueMlvSignalManage
 //----------------------------------------------------------------------------------------------------------------------
 void C_SdBueMlvGraphicsScene::m_RemoveSignalFromGridMapping(C_SdBueMlvSignalManager * const opc_Item)
 {
-   int16_t s16_Counter;
+   int32_t s32_Counter;
 
-   for (s16_Counter = static_cast<int16_t>(mhu8_MAX_NUM_BITS - 1U); s16_Counter >= 0; --s16_Counter)
+   for (s32_Counter = static_cast<int32_t>(this->mac_SetGridState.size()) - 1; s32_Counter >= 0; --s32_Counter)
    {
-      this->m_RemoveSignalFromGridMappingPosition(opc_Item, static_cast<uint16_t>(s16_Counter));
+      this->m_RemoveSignalFromGridMappingPosition(opc_Item, static_cast<uint16_t>(s32_Counter));
    }
 }
 
@@ -1160,8 +1363,8 @@ void C_SdBueMlvGraphicsScene::m_RemoveSignalFromGridMapping(C_SdBueMlvSignalMana
 void C_SdBueMlvGraphicsScene::m_RemoveSignalFromGridMappingPosition(C_SdBueMlvSignalManager * const opc_Item,
                                                                     const uint16_t ou16_Pos)
 {
-   tgl_assert(ou16_Pos < mhu8_MAX_NUM_BITS);
-   if (ou16_Pos < mhu8_MAX_NUM_BITS)
+   tgl_assert(ou16_Pos < this->mac_SetGridState.size());
+   if (ou16_Pos < this->mac_SetGridState.size())
    {
       // search the item
       const std::set<C_SdBueMlvSignalManager *>::iterator c_ItItem = this->mac_SetGridState[ou16_Pos].find(opc_Item);
@@ -1201,10 +1404,16 @@ void C_SdBueMlvGraphicsScene::m_RemoveSignalFromGridMappingPosition(C_SdBueMlvSi
             }
 
             // show the background of the empty item again
-            this->mc_VecEmptyItems[ou16_Pos]->SetDrawRectangle(true);
+            if (ou16_Pos < this->mc_VecEmptyItems.size())
+            {
+               this->mc_VecEmptyItems[ou16_Pos]->SetDrawRectangle(true);
+            }
          }
 
-         this->m_CheckGridMappingPositionForError(ou16_Pos);
+         if (ou16_Pos < this->mc_VecEmptyItems.size())
+         {
+            this->m_CheckGridMappingPositionForError(ou16_Pos);
+         }
       }
    }
 }
@@ -1458,11 +1667,69 @@ void C_SdBueMlvGraphicsScene::m_PrepareNextColorSection(void)
 }
 
 //----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Get the required byte count for the current maximum bit count
+
+   \return
+   Required byte count
+*/
+//----------------------------------------------------------------------------------------------------------------------
+uint16_t C_SdBueMlvGraphicsScene::m_GetRequiredByteCount(void) const
+{
+   const uint16_t u16_Bytes = static_cast<uint16_t>((this->mu16_MaximumCountBits + 7U) / 8U);
+
+   return std::max<uint16_t>(u16_Bytes, 8U);
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Ensures that the data structures for empty items, border items, and grid state are of sufficient size
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void C_SdBueMlvGraphicsScene::m_AdaptDataSizes(void)
+{
+   while (this->mc_VecEmptyItems.size() < this->mu16_MaximumCountBits)
+   {
+      C_SdBueMlvEmptyItem * const pc_Item =
+         new C_SdBueMlvEmptyItem(static_cast<uint16_t>(this->mc_VecEmptyItems.size()));
+      this->mc_VecEmptyItems.push_back(pc_Item);
+      pc_Item->setZValue(C_SdBueMlvGraphicsScene::mhf64_Z_ORDER_EMPTY_ITEM);
+      this->addItem(pc_Item);
+   } //lint !e429  //no memory leak because of the parent of pc_Item by addItem and the Qt memory management
+
+   while (this->mc_VecBorderItemsVertical.size() < this->m_GetRequiredByteCount())
+   {
+      C_SdBueMlvBorderItem * const pc_Item =
+         new C_SdBueMlvBorderItem("Byte ", static_cast<uint16_t>(this->mc_VecBorderItemsVertical.size()));
+      this->mc_VecBorderItemsVertical.push_back(pc_Item);
+      this->addItem(pc_Item);
+   } //lint !e429  //no memory leak because of the parent of pc_Item by addItem and the Qt memory management
+
+   if (this->mac_SetGridState.size() < this->mu16_MaximumCountBits)
+   {
+      this->mac_SetGridState.resize(this->mu16_MaximumCountBits);
+   }
+}
+
+//----------------------------------------------------------------------------------------------------------------------
 void C_SdBueMlvGraphicsScene::m_SceneRectChanged(void)
 {
+   const float64_t f64_Width = this->sceneRect().width();
+   float64_t f64_Height = this->sceneRect().height();
+
+   if (this->views().size() > 0)
+   {
+      const QGraphicsView * const pc_View = this->views().at(0);
+      if (pc_View != NULL)
+      {
+         // Width must follow the current scene rect so the reserved scrollbar gutter is reflected in item sizing.
+         // Height still follows the viewport because the rows should scale to the visible area, not to the full scene
+         // height when vertical scrolling is active.
+         f64_Height = static_cast<float64_t>(pc_View->viewport()->height());
+      }
+   }
+
    // update the size values of a single item
-   this->mf64_SingleItemWidth = (this->sceneRect().width() - (8.0 * C_SdBueMlvGraphicsScene::mhf64_SPACE)) / 9.0;
-   this->mf64_SingleItemHeight = (this->sceneRect().height() - (8.0 * C_SdBueMlvGraphicsScene::mhf64_SPACE)) / 9.0;
+   this->mf64_SingleItemWidth = (f64_Width - (8.0 * C_SdBueMlvGraphicsScene::mhf64_SPACE)) / 9.0;
+   this->mf64_SingleItemHeight = (f64_Height - (8.0 * C_SdBueMlvGraphicsScene::mhf64_SPACE)) / 9.0;
 
    // update all items
    this->m_UpdateAll();
@@ -1476,7 +1743,7 @@ void C_SdBueMlvGraphicsScene::m_SearchClickedItem(const QPointF & orc_Pos)
    this->mpc_ActualSignal = NULL;
    this->ms32_LastGridIndex = -1;
 
-   if ((s32_Counter >= 0) && (s32_Counter < mhu8_MAX_NUM_BITS))
+   if ((s32_Counter >= 0) && (s32_Counter < this->mu16_MaximumCountBits))
    {
       if (this->mac_SetGridState[s32_Counter].size() > 0)
       {
@@ -1536,15 +1803,115 @@ void C_SdBueMlvGraphicsScene::m_ChangeCursor(const Qt::CursorShape oe_Cursor)
 }
 
 //----------------------------------------------------------------------------------------------------------------------
+void C_SdBueMlvGraphicsScene::m_HandleAutoScroll(const QPointF & orc_ScenePos, QPointF & orc_AdaptedScenePos)
+{
+   bool q_AutoscrollActive = false;
+
+   orc_AdaptedScenePos = orc_ScenePos;
+
+   if (this->views().size() > 0)
+   {
+      QGraphicsView * const pc_View = this->views().at(0);
+
+      if ((pc_View != NULL) &&
+          (pc_View->viewport() != NULL))
+      {
+         const QRect c_ViewRect = pc_View->viewport()->rect();
+         QPoint c_ViewPos = pc_View->mapFromScene(orc_ScenePos);
+         const bool q_ScrollUp = (c_ViewPos.y() < c_ViewRect.top());
+         const bool q_ScrollDown = (c_ViewPos.y() > c_ViewRect.bottom());
+         const bool q_PositionOutside = (q_ScrollUp || q_ScrollDown);
+
+         if (q_PositionOutside == true)
+         {
+            this->mq_AutoScrollUp = q_ScrollUp;
+
+            if (this->mc_AutoScrollTimer.isActive() == false)
+            {
+               this->mc_AutoScrollTimer.start();
+            }
+
+            q_AutoscrollActive = true;
+
+            c_ViewPos.setX(std::min(std::max(c_ViewPos.x(), c_ViewRect.left()), c_ViewRect.right()));
+            c_ViewPos.setY(std::min(std::max(c_ViewPos.y(), c_ViewRect.top()), c_ViewRect.bottom()));
+            orc_AdaptedScenePos = pc_View->mapToScene(c_ViewPos);
+         }
+      }
+   }
+
+   // Something went wrong, better stop the timer
+   if (q_AutoscrollActive == false)
+   {
+      this->mc_AutoScrollTimer.stop();
+   }
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+void C_SdBueMlvGraphicsScene::m_HandleAutoScrollTimeout(void)
+{
+   bool q_Scrolled = false;
+
+   if ((this->mpc_ActualSignal != NULL) &&
+       (this->me_InteractionMode != C_SdBueMlvSignalManager::eIAM_NONE) &&
+       (this->views().size() > 0))
+   {
+      QGraphicsView * const pc_View = this->views().at(0);
+
+      if ((pc_View != NULL) && (pc_View->viewport() != NULL))
+      {
+         QScrollBar * const pc_ScrollBar = pc_View->verticalScrollBar();
+         const QRect c_ViewRect = pc_View->viewport()->rect();
+         const QPoint c_ViewPos = pc_View->viewport()->mapFromGlobal(QCursor::pos());
+         const bool q_ScrollUp = (c_ViewPos.y() < c_ViewRect.top());
+         const bool q_ScrollDown = (c_ViewPos.y() > c_ViewRect.bottom());
+
+         if ((pc_ScrollBar != NULL) && ((q_ScrollUp == true) || (q_ScrollDown == true)))
+         {
+            this->mq_AutoScrollUp = q_ScrollUp;
+
+            if (this->mq_AutoScrollUp == true)
+            {
+               if (pc_ScrollBar->value() > pc_ScrollBar->minimum())
+               {
+                  pc_ScrollBar->triggerAction(QAbstractSlider::SliderSingleStepSub);
+                  q_Scrolled = true;
+               }
+            }
+            else
+            {
+               if (pc_ScrollBar->value() < pc_ScrollBar->maximum())
+               {
+                  pc_ScrollBar->triggerAction(QAbstractSlider::SliderSingleStepAdd);
+                  q_Scrolled = true;
+               }
+            }
+         }
+      }
+   }
+
+   // If no scrolling happened, better stop the timer
+   if (q_Scrolled == false)
+   {
+      this->mc_AutoScrollTimer.stop();
+   }
+}
+
+//----------------------------------------------------------------------------------------------------------------------
 int32_t C_SdBueMlvGraphicsScene::m_GetGridIndex(const QPointF & orc_Pos) const
 {
    int32_t s32_Counter;
    bool q_Found = false;
 
+   // Each cell also covers half of the surrounding space, so a position in the gap between two cells is
+   // assigned to the nearest cell instead of being ignored (e.g. a click on a resize handle placed on a cell border)
+   const float64_t f64_HALFSPACE = C_SdBueMlvGraphicsScene::mhf64_SPACE / 2.0;
+
    for (s32_Counter = 0; s32_Counter < this->mc_VecEmptyItems.size(); ++s32_Counter)
    {
-      const QRectF c_Rect(this->mc_VecEmptyItems[s32_Counter]->pos(),
-                          this->mc_VecEmptyItems[s32_Counter]->boundingRect().size());
+      const QRectF c_Rect = QRectF(this->mc_VecEmptyItems[s32_Counter]->pos(),
+                                   this->mc_VecEmptyItems[s32_Counter]->boundingRect().size()).adjusted(
+         -f64_HALFSPACE, -f64_HALFSPACE, f64_HALFSPACE, f64_HALFSPACE);
 
       if (c_Rect.contains(orc_Pos) == true)
       {
@@ -1682,7 +2049,7 @@ void C_SdBueMlvGraphicsScene::m_ActionPaste(void)
       s32_Counter = 0;
    }
 
-   if (this->mc_VecSignals.size() < mhu8_MAX_NUM_BITS)
+   if (this->mc_VecSignals.size() < this->mu16_MaximumCountBits)
    {
       Q_EMIT (this->SigPasteSignal(this->mc_MessageId, static_cast<uint16_t>(s32_Counter)));
    }

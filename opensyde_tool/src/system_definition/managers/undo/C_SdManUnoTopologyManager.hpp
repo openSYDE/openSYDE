@@ -48,7 +48,8 @@ public:
                       const bool oq_BringToFront) override;
    void DoDelete(const QList<QGraphicsItem *> & orc_Items) override;
    void DoAddGeneric(const C_SdManUnoTopologyAddCommand::E_ElementType & ore_Type, const uint64_t & oru64_UniqueId,
-                     const QPointF & orc_NewPos, const QString & orc_AdditionalInformation = "");
+                     const QPointF & orc_NewPos, const QString & orc_AdditionalInformation = "",
+                     const QString & orc_OptionalNodeDeviceVariantName = "");
    void DoAddBus(const C_SdManUnoTopologyAddCommand::E_ElementType & ore_Type, const uint64_t & oru64_UniqueIdBus,
                  const uint64_t & oru64_UniqueIdBusName, const QPointF & orc_NewPos);
    void DoAddBusConnector(const uint64_t & oru64_UniqueId, const QPointF & orc_NewPos,

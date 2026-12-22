@@ -1859,164 +1859,171 @@ void C_SdNdeDpContentUtil::h_InitMin(C_OscNodeDataPoolContent & orc_Content)
 //----------------------------------------------------------------------------------------------------------------------
 void C_SdNdeDpContentUtil::h_InitMaxForSignal(C_OscNodeDataPoolContent & orc_Content, const uint16_t ou16_BitLength)
 {
-   bool q_IsUnsigned = false;
-   bool q_IsSigned = false;
-   bool q_IsFloat = false;
-   bool q_BitLengthInvalid = false;
-
-   //Check if type is realistic for number of bits
-   switch (orc_Content.GetType())
+   if (orc_Content.GetArray() == false)
    {
-   case C_OscNodeDataPoolContent::eUINT8:
-      if (ou16_BitLength > 8)
-      {
-         q_BitLengthInvalid = true;
-      }
-      q_IsUnsigned = true;
-      break;
-   case C_OscNodeDataPoolContent::eUINT16:
-      if (ou16_BitLength > 16)
-      {
-         q_BitLengthInvalid = true;
-      }
-      q_IsUnsigned = true;
-      break;
-   case C_OscNodeDataPoolContent::eUINT32:
-      if (ou16_BitLength > 32)
-      {
-         q_BitLengthInvalid = true;
-      }
-      q_IsUnsigned = true;
-      break;
-   case C_OscNodeDataPoolContent::eUINT64:
-      if (ou16_BitLength > 64)
-      {
-         q_BitLengthInvalid = true;
-      }
-      q_IsUnsigned = true;
-      break;
-   case C_OscNodeDataPoolContent::eSINT8:
-      if (ou16_BitLength > 8)
-      {
-         q_BitLengthInvalid = true;
-      }
-      q_IsSigned = true;
-      break;
-   case C_OscNodeDataPoolContent::eSINT16:
-      if (ou16_BitLength > 16)
-      {
-         q_BitLengthInvalid = true;
-      }
-      q_IsSigned = true;
-      break;
-   case C_OscNodeDataPoolContent::eSINT32:
-      if (ou16_BitLength > 32)
-      {
-         q_BitLengthInvalid = true;
-      }
-      q_IsSigned = true;
-      break;
-   case C_OscNodeDataPoolContent::eSINT64:
-      if (ou16_BitLength > 64)
-      {
-         q_BitLengthInvalid = true;
-      }
-      q_IsSigned = true;
-      break;
-   case C_OscNodeDataPoolContent::eFLOAT32:
-      if (ou16_BitLength > 32)
-      {
-         q_BitLengthInvalid = true;
-      }
-      q_IsFloat = true;
-      break;
-   case C_OscNodeDataPoolContent::eFLOAT64:
-      if (ou16_BitLength > 64)
-      {
-         q_BitLengthInvalid = true;
-      }
-      q_IsFloat = true;
-      break;
-   default:
-      q_BitLengthInvalid = true;
-      break;
-   }
-   if (q_BitLengthInvalid == false)
-   {
-      //Unsigned
-      if (q_IsUnsigned == true)
-      {
-         uint64_t u64_Max = 0;
+      bool q_IsUnsigned = false;
+      bool q_IsSigned = false;
+      bool q_IsFloat = false;
+      bool q_BitLengthInvalid = false;
 
-         for (uint16_t u16_ItBit = 0; u16_ItBit < ou16_BitLength; ++u16_ItBit)
+      //Check if type is realistic for number of bits
+      switch (orc_Content.GetType())
+      {
+      case C_OscNodeDataPoolContent::eUINT8:
+         if (ou16_BitLength > 8)
          {
-            u64_Max += static_cast<uint64_t>(1ULL) << static_cast<uint64_t>(u16_ItBit);
+            q_BitLengthInvalid = true;
          }
-
-         switch (orc_Content.GetType()) //lint !e788 //only unsigned types handled explicitly
+         q_IsUnsigned = true;
+         break;
+      case C_OscNodeDataPoolContent::eUINT16:
+         if (ou16_BitLength > 16)
          {
-         case C_OscNodeDataPoolContent::eUINT8:
-            orc_Content.SetValueU8(static_cast<uint8_t>(u64_Max));
-            break;
-         case C_OscNodeDataPoolContent::eUINT16:
-            orc_Content.SetValueU16(static_cast<uint16_t>(u64_Max));
-            break;
-         case C_OscNodeDataPoolContent::eUINT32:
-            orc_Content.SetValueU32(static_cast<uint32_t>(u64_Max));
-            break;
-         case C_OscNodeDataPoolContent::eUINT64:
-            orc_Content.SetValueU64(u64_Max);
-            break;
-         default:
-            tgl_assert(false);
-            break;
+            q_BitLengthInvalid = true;
+         }
+         q_IsUnsigned = true;
+         break;
+      case C_OscNodeDataPoolContent::eUINT32:
+         if (ou16_BitLength > 32)
+         {
+            q_BitLengthInvalid = true;
+         }
+         q_IsUnsigned = true;
+         break;
+      case C_OscNodeDataPoolContent::eUINT64:
+         if (ou16_BitLength > 64)
+         {
+            q_BitLengthInvalid = true;
+         }
+         q_IsUnsigned = true;
+         break;
+      case C_OscNodeDataPoolContent::eSINT8:
+         if (ou16_BitLength > 8)
+         {
+            q_BitLengthInvalid = true;
+         }
+         q_IsSigned = true;
+         break;
+      case C_OscNodeDataPoolContent::eSINT16:
+         if (ou16_BitLength > 16)
+         {
+            q_BitLengthInvalid = true;
+         }
+         q_IsSigned = true;
+         break;
+      case C_OscNodeDataPoolContent::eSINT32:
+         if (ou16_BitLength > 32)
+         {
+            q_BitLengthInvalid = true;
+         }
+         q_IsSigned = true;
+         break;
+      case C_OscNodeDataPoolContent::eSINT64:
+         if (ou16_BitLength > 64)
+         {
+            q_BitLengthInvalid = true;
+         }
+         q_IsSigned = true;
+         break;
+      case C_OscNodeDataPoolContent::eFLOAT32:
+         if (ou16_BitLength > 32)
+         {
+            q_BitLengthInvalid = true;
+         }
+         q_IsFloat = true;
+         break;
+      case C_OscNodeDataPoolContent::eFLOAT64:
+         if (ou16_BitLength > 64)
+         {
+            q_BitLengthInvalid = true;
+         }
+         q_IsFloat = true;
+         break;
+      default:
+         q_BitLengthInvalid = true;
+         break;
+      }
+      if (q_BitLengthInvalid == false)
+      {
+         //Unsigned
+         if (q_IsUnsigned == true)
+         {
+            uint64_t u64_Max = 0;
+
+            for (uint16_t u16_ItBit = 0; u16_ItBit < ou16_BitLength; ++u16_ItBit)
+            {
+               u64_Max += static_cast<uint64_t>(1ULL) << static_cast<uint64_t>(u16_ItBit);
+            }
+
+            switch (orc_Content.GetType()) //lint !e788 //only unsigned types handled explicitly
+            {
+            case C_OscNodeDataPoolContent::eUINT8:
+               orc_Content.SetValueU8(static_cast<uint8_t>(u64_Max));
+               break;
+            case C_OscNodeDataPoolContent::eUINT16:
+               orc_Content.SetValueU16(static_cast<uint16_t>(u64_Max));
+               break;
+            case C_OscNodeDataPoolContent::eUINT32:
+               orc_Content.SetValueU32(static_cast<uint32_t>(u64_Max));
+               break;
+            case C_OscNodeDataPoolContent::eUINT64:
+               orc_Content.SetValueU64(u64_Max);
+               break;
+            default:
+               tgl_assert(false);
+               break;
+            }
+         }
+         //Signed
+         if (q_IsSigned == true)
+         {
+            uint64_t u64_Max = 0;
+
+            //We need exactly one more than half of the unsigned maximum
+            if (ou16_BitLength > 0U)
+            {
+               u64_Max += static_cast<uint64_t>(1ULL) << (static_cast<uint64_t>(ou16_BitLength) - 1ULL);
+            }
+
+            switch (orc_Content.GetType()) //lint !e788 //only signed types handled explicitly
+            {
+            case C_OscNodeDataPoolContent::eSINT8:
+               orc_Content.SetValueS8(static_cast<int8_t>(u64_Max - 1U));
+               break;
+            case C_OscNodeDataPoolContent::eSINT16:
+               orc_Content.SetValueS16(static_cast<int16_t>(u64_Max - 1U));
+               break;
+            case C_OscNodeDataPoolContent::eSINT32:
+               orc_Content.SetValueS32(static_cast<int32_t>(u64_Max - 1UL));
+               break;
+            case C_OscNodeDataPoolContent::eSINT64:
+               orc_Content.SetValueS64(static_cast<int64_t>(u64_Max - 1ULL));
+               break;
+            default:
+               tgl_assert(false);
+               break;
+            }
+         }
+         //Float
+         if (q_IsFloat == true)
+         {
+            switch (orc_Content.GetType()) //lint !e788 //only float types handled explicitly
+            {
+            case C_OscNodeDataPoolContent::eFLOAT32:
+               orc_Content.SetValueF32(std::numeric_limits<float32_t>::max());
+               break;
+            case C_OscNodeDataPoolContent::eFLOAT64:
+               orc_Content.SetValueF64(std::numeric_limits<float64_t>::max());
+               break;
+            default:
+               tgl_assert(false);
+               break;
+            }
          }
       }
-      //Signed
-      if (q_IsSigned == true)
+      else
       {
-         uint64_t u64_Max = 0;
-
-         //We need exactly one more than half of the unsigned maximum
-         if (ou16_BitLength > 0U)
-         {
-            u64_Max += static_cast<uint64_t>(1ULL) << (static_cast<uint64_t>(ou16_BitLength) - 1ULL);
-         }
-
-         switch (orc_Content.GetType()) //lint !e788 //only signed types handled explicitly
-         {
-         case C_OscNodeDataPoolContent::eSINT8:
-            orc_Content.SetValueS8(static_cast<int8_t>(u64_Max - 1U));
-            break;
-         case C_OscNodeDataPoolContent::eSINT16:
-            orc_Content.SetValueS16(static_cast<int16_t>(u64_Max - 1U));
-            break;
-         case C_OscNodeDataPoolContent::eSINT32:
-            orc_Content.SetValueS32(static_cast<int32_t>(u64_Max - 1UL));
-            break;
-         case C_OscNodeDataPoolContent::eSINT64:
-            orc_Content.SetValueS64(static_cast<int64_t>(u64_Max - 1ULL));
-            break;
-         default:
-            tgl_assert(false);
-            break;
-         }
-      }
-      //Float
-      if (q_IsFloat == true)
-      {
-         switch (orc_Content.GetType()) //lint !e788 //only float types handled explicitly
-         {
-         case C_OscNodeDataPoolContent::eFLOAT32:
-            orc_Content.SetValueF32(std::numeric_limits<float32_t>::max());
-            break;
-         case C_OscNodeDataPoolContent::eFLOAT64:
-            orc_Content.SetValueF64(std::numeric_limits<float64_t>::max());
-            break;
-         default:
-            tgl_assert(false);
-            break;
-         }
+         h_InitMax(orc_Content);
       }
    }
    else
@@ -2034,157 +2041,164 @@ void C_SdNdeDpContentUtil::h_InitMaxForSignal(C_OscNodeDataPoolContent & orc_Con
 //----------------------------------------------------------------------------------------------------------------------
 void C_SdNdeDpContentUtil::h_InitMinForSignal(C_OscNodeDataPoolContent & orc_Content, const uint16_t ou16_BitLength)
 {
-   bool q_IsUnsigned = false;
-   bool q_IsSigned = false;
-   bool q_IsFloat = false;
-   bool q_BitLengthInvalid = false;
-
-   //Check if type is realistic for number of bits
-   switch (orc_Content.GetType())
+   if (orc_Content.GetArray() == false)
    {
-   case C_OscNodeDataPoolContent::eUINT8:
-      if (ou16_BitLength > 8)
-      {
-         q_BitLengthInvalid = true;
-      }
-      q_IsUnsigned = true;
-      break;
-   case C_OscNodeDataPoolContent::eUINT16:
-      if (ou16_BitLength > 16)
-      {
-         q_BitLengthInvalid = true;
-      }
-      q_IsUnsigned = true;
-      break;
-   case C_OscNodeDataPoolContent::eUINT32:
-      if (ou16_BitLength > 32)
-      {
-         q_BitLengthInvalid = true;
-      }
-      q_IsUnsigned = true;
-      break;
-   case C_OscNodeDataPoolContent::eUINT64:
-      if (ou16_BitLength > 64)
-      {
-         q_BitLengthInvalid = true;
-      }
-      q_IsUnsigned = true;
-      break;
-   case C_OscNodeDataPoolContent::eSINT8:
-      if (ou16_BitLength > 8)
-      {
-         q_BitLengthInvalid = true;
-      }
-      q_IsSigned = true;
-      break;
-   case C_OscNodeDataPoolContent::eSINT16:
-      if (ou16_BitLength > 16)
-      {
-         q_BitLengthInvalid = true;
-      }
-      q_IsSigned = true;
-      break;
-   case C_OscNodeDataPoolContent::eSINT32:
-      if (ou16_BitLength > 32)
-      {
-         q_BitLengthInvalid = true;
-      }
-      q_IsSigned = true;
-      break;
-   case C_OscNodeDataPoolContent::eSINT64:
-      if (ou16_BitLength > 64)
-      {
-         q_BitLengthInvalid = true;
-      }
-      q_IsSigned = true;
-      break;
-   case C_OscNodeDataPoolContent::eFLOAT32:
-      if (ou16_BitLength > 32)
-      {
-         q_BitLengthInvalid = true;
-      }
-      q_IsFloat = true;
-      break;
-   case C_OscNodeDataPoolContent::eFLOAT64:
-      if (ou16_BitLength > 64)
-      {
-         q_BitLengthInvalid = true;
-      }
-      q_IsFloat = true;
-      break;
-   default:
-      q_BitLengthInvalid = true;
-      break;
-   }
-   if (q_BitLengthInvalid == false)
-   {
-      //Unsigned
-      if (q_IsUnsigned == true)
-      {
-         switch (orc_Content.GetType()) //lint !e788 //only unsigned types handled explicitly
-         {
-         case C_OscNodeDataPoolContent::eUINT8:
-            orc_Content.SetValueU8(0);
-            break;
-         case C_OscNodeDataPoolContent::eUINT16:
-            orc_Content.SetValueU16(0);
-            break;
-         case C_OscNodeDataPoolContent::eUINT32:
-            orc_Content.SetValueU32(0);
-            break;
-         case C_OscNodeDataPoolContent::eUINT64:
-            orc_Content.SetValueU64(0ULL);
-            break;
-         default:
-            tgl_assert(false);
-            break;
-         }
-      }
-      //Signed
-      if (q_IsSigned == true)
-      {
-         uint64_t u64_Max = 0;
+      bool q_IsUnsigned = false;
+      bool q_IsSigned = false;
+      bool q_IsFloat = false;
+      bool q_BitLengthInvalid = false;
 
-         //We need exactly one more than half of the unsigned maximum
-         if (ou16_BitLength > 0U)
+      //Check if type is realistic for number of bits
+      switch (orc_Content.GetType())
+      {
+      case C_OscNodeDataPoolContent::eUINT8:
+         if (ou16_BitLength > 8)
          {
-            u64_Max += static_cast<uint64_t>(1ULL) << (static_cast<uint64_t>(ou16_BitLength) - 1ULL);
+            q_BitLengthInvalid = true;
          }
-
-         switch (orc_Content.GetType()) //lint !e788 //only signed types handled explicitly
+         q_IsUnsigned = true;
+         break;
+      case C_OscNodeDataPoolContent::eUINT16:
+         if (ou16_BitLength > 16)
          {
-         case C_OscNodeDataPoolContent::eSINT8:
-            orc_Content.SetValueS8(-static_cast<int8_t>(u64_Max));
-            break;
-         case C_OscNodeDataPoolContent::eSINT16:
-            orc_Content.SetValueS16(-static_cast<int16_t>(u64_Max));
-            break;
-         case C_OscNodeDataPoolContent::eSINT32:
-            orc_Content.SetValueS32(-static_cast<int32_t>(u64_Max));
-            break;
-         case C_OscNodeDataPoolContent::eSINT64:
-            orc_Content.SetValueS64(-static_cast<int64_t>(u64_Max));
-            break;
-         default:
-            tgl_assert(false);
-            break;
+            q_BitLengthInvalid = true;
+         }
+         q_IsUnsigned = true;
+         break;
+      case C_OscNodeDataPoolContent::eUINT32:
+         if (ou16_BitLength > 32)
+         {
+            q_BitLengthInvalid = true;
+         }
+         q_IsUnsigned = true;
+         break;
+      case C_OscNodeDataPoolContent::eUINT64:
+         if (ou16_BitLength > 64)
+         {
+            q_BitLengthInvalid = true;
+         }
+         q_IsUnsigned = true;
+         break;
+      case C_OscNodeDataPoolContent::eSINT8:
+         if (ou16_BitLength > 8)
+         {
+            q_BitLengthInvalid = true;
+         }
+         q_IsSigned = true;
+         break;
+      case C_OscNodeDataPoolContent::eSINT16:
+         if (ou16_BitLength > 16)
+         {
+            q_BitLengthInvalid = true;
+         }
+         q_IsSigned = true;
+         break;
+      case C_OscNodeDataPoolContent::eSINT32:
+         if (ou16_BitLength > 32)
+         {
+            q_BitLengthInvalid = true;
+         }
+         q_IsSigned = true;
+         break;
+      case C_OscNodeDataPoolContent::eSINT64:
+         if (ou16_BitLength > 64)
+         {
+            q_BitLengthInvalid = true;
+         }
+         q_IsSigned = true;
+         break;
+      case C_OscNodeDataPoolContent::eFLOAT32:
+         if (ou16_BitLength > 32)
+         {
+            q_BitLengthInvalid = true;
+         }
+         q_IsFloat = true;
+         break;
+      case C_OscNodeDataPoolContent::eFLOAT64:
+         if (ou16_BitLength > 64)
+         {
+            q_BitLengthInvalid = true;
+         }
+         q_IsFloat = true;
+         break;
+      default:
+         q_BitLengthInvalid = true;
+         break;
+      }
+      if (q_BitLengthInvalid == false)
+      {
+         //Unsigned
+         if (q_IsUnsigned == true)
+         {
+            switch (orc_Content.GetType()) //lint !e788 //only unsigned types handled explicitly
+            {
+            case C_OscNodeDataPoolContent::eUINT8:
+               orc_Content.SetValueU8(0);
+               break;
+            case C_OscNodeDataPoolContent::eUINT16:
+               orc_Content.SetValueU16(0);
+               break;
+            case C_OscNodeDataPoolContent::eUINT32:
+               orc_Content.SetValueU32(0);
+               break;
+            case C_OscNodeDataPoolContent::eUINT64:
+               orc_Content.SetValueU64(0ULL);
+               break;
+            default:
+               tgl_assert(false);
+               break;
+            }
+         }
+         //Signed
+         if (q_IsSigned == true)
+         {
+            uint64_t u64_Max = 0;
+
+            //We need exactly one more than half of the unsigned maximum
+            if (ou16_BitLength > 0U)
+            {
+               u64_Max += static_cast<uint64_t>(1ULL) << (static_cast<uint64_t>(ou16_BitLength) - 1ULL);
+            }
+
+            switch (orc_Content.GetType()) //lint !e788 //only signed types handled explicitly
+            {
+            case C_OscNodeDataPoolContent::eSINT8:
+               orc_Content.SetValueS8(-static_cast<int8_t>(u64_Max));
+               break;
+            case C_OscNodeDataPoolContent::eSINT16:
+               orc_Content.SetValueS16(-static_cast<int16_t>(u64_Max));
+               break;
+            case C_OscNodeDataPoolContent::eSINT32:
+               orc_Content.SetValueS32(-static_cast<int32_t>(u64_Max));
+               break;
+            case C_OscNodeDataPoolContent::eSINT64:
+               orc_Content.SetValueS64(-static_cast<int64_t>(u64_Max));
+               break;
+            default:
+               tgl_assert(false);
+               break;
+            }
+         }
+         //Float
+         if (q_IsFloat == true)
+         {
+            switch (orc_Content.GetType()) //lint !e788 //only float types handled explicitly
+            {
+            case C_OscNodeDataPoolContent::eFLOAT32:
+               orc_Content.SetValueF32(-std::numeric_limits<float32_t>::max());
+               break;
+            case C_OscNodeDataPoolContent::eFLOAT64:
+               orc_Content.SetValueF64(-std::numeric_limits<float64_t>::max());
+               break;
+            default:
+               tgl_assert(false);
+               break;
+            }
          }
       }
-      //Float
-      if (q_IsFloat == true)
+      else
       {
-         switch (orc_Content.GetType()) //lint !e788 //only float types handled explicitly
-         {
-         case C_OscNodeDataPoolContent::eFLOAT32:
-            orc_Content.SetValueF32(-std::numeric_limits<float32_t>::max());
-            break;
-         case C_OscNodeDataPoolContent::eFLOAT64:
-            orc_Content.SetValueF64(-std::numeric_limits<float64_t>::max());
-            break;
-         default:
-            tgl_assert(false);
-            break;
-         }
+         h_InitMin(orc_Content);
       }
    }
    else

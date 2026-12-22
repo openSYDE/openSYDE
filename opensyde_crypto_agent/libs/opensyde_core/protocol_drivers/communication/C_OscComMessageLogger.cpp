@@ -1276,56 +1276,67 @@ bool C_OscComMessageLogger::m_CheckInterpretation(stw::opensyde_core::C_OscComMe
    \param[in]         orc_OscValue      Datapool element content for type configuration
    \param[in]         of64_Factor       Factor for resulting value
    \param[in]         of64_Offset       Offset for resulting value
+   \param[in]         oq_IsString       Flag data element is string
 */
 //----------------------------------------------------------------------------------------------------------------------
 void C_OscComMessageLogger::mh_InterpretCanSignalValue(C_OscComMessageLoggerDataSignal & orc_Signal,
                                                        const uint8_t(&orau8_CanDb)[8], const uint8_t ou8_CanDlc,
                                                        const C_OscCanSignal & orc_OscSignal,
                                                        const C_OscNodeDataPoolContent & orc_OscValue,
-                                                       const float64_t of64_Factor, const float64_t of64_Offset)
+                                                       const float64_t of64_Factor, const float64_t of64_Offset,
+                                                       const bool oq_IsString)
 {
    const bool q_SignalFits = C_OscCanUtil::h_IsSignalInMessage(ou8_CanDlc, orc_OscSignal);
 
    if (q_SignalFits == true)
    {
-      uint8_t u8_RawDataCounter;
-      std::vector<uint8_t> c_SignalRawData;
-      std::string c_StringValue;
-      C_OscNodeDataPoolContent c_OscValue = orc_OscValue;
-      uint64_t u64_Value = 0U;
-
-      // Get the signal as raw value in the first step
-      c_SignalRawData.resize(c_OscValue.GetSizeByte());
-      C_OscCanUtil::h_GetSignalValue(orau8_CanDb, orc_OscSignal, c_SignalRawData, orc_OscValue.GetType());
-      // And the interpreted value
-      c_OscValue.SetValueFromLittleEndianBlob(c_SignalRawData);
-
-      // Raw values
-      // Signal data is converted to little endian by h_GetSignalValue
-      for (u8_RawDataCounter = 0U; u8_RawDataCounter < c_SignalRawData.size(); ++u8_RawDataCounter)
+      if (oq_IsString)
       {
-         const uint64_t u64_ShiftValue = static_cast<uint64_t>(u8_RawDataCounter) * 8U;
-         u64_Value += static_cast<uint64_t>(c_SignalRawData[u8_RawDataCounter]) << u64_ShiftValue;
-      }
-
-      if ((orc_OscValue.GetType() == C_OscNodeDataPoolContent::eFLOAT32) ||
-          (orc_OscValue.GetType() == C_OscNodeDataPoolContent::eFLOAT64))
-      {
-         // In case of a float value, the raw value does not make any sense in byte form.
-         // Use the value without scaling as raw value.
-         c_OscValue.GetValueAsScaledString(1.0, 0.0, c_StringValue, 0U, true, true);
-         orc_Signal.c_RawValueDec = c_StringValue.c_str();
-         orc_Signal.c_RawValueHex = c_StringValue.c_str();
+         orc_Signal.c_RawValueDec = "N/A";
+         orc_Signal.c_RawValueHex = "N/A";
+         orc_Signal.c_Value = "N/A";
       }
       else
       {
-         orc_Signal.c_RawValueDec = C_SclString::IntToStr(u64_Value);
-         orc_Signal.c_RawValueHex = C_SclString::IntToHex(static_cast<int64_t>(u64_Value), 1).UpperCase();
-      }
+         uint8_t u8_RawDataCounter;
+         std::vector<uint8_t> c_SignalRawData;
+         std::string c_StringValue;
+         C_OscNodeDataPoolContent c_OscValue = orc_OscValue;
+         uint64_t u64_Value = 0U;
 
-      // Interpreted value
-      c_OscValue.GetValueAsScaledString(of64_Factor, of64_Offset, c_StringValue, 0U, true, true);
-      orc_Signal.c_Value = c_StringValue.c_str();
+         // Get the signal as raw value in the first step
+         c_SignalRawData.resize(c_OscValue.GetSizeByte());
+         C_OscCanUtil::h_GetSignalValue(orau8_CanDb, orc_OscSignal, c_SignalRawData, orc_OscValue.GetType());
+         // And the interpreted value
+         c_OscValue.SetValueFromLittleEndianBlob(c_SignalRawData);
+
+         // Raw values
+         // Signal data is converted to little endian by h_GetSignalValue
+         for (u8_RawDataCounter = 0U; u8_RawDataCounter < c_SignalRawData.size(); ++u8_RawDataCounter)
+         {
+            const uint64_t u64_ShiftValue = static_cast<uint64_t>(u8_RawDataCounter) * 8U;
+            u64_Value += static_cast<uint64_t>(c_SignalRawData[u8_RawDataCounter]) << u64_ShiftValue;
+         }
+
+         if ((orc_OscValue.GetType() == C_OscNodeDataPoolContent::eFLOAT32) ||
+             (orc_OscValue.GetType() == C_OscNodeDataPoolContent::eFLOAT64))
+         {
+            // In case of a float value, the raw value does not make any sense in byte form.
+            // Use the value without scaling as raw value.
+            c_OscValue.GetValueAsScaledString(1.0, 0.0, c_StringValue, 0U, true, true);
+            orc_Signal.c_RawValueDec = c_StringValue.c_str();
+            orc_Signal.c_RawValueHex = c_StringValue.c_str();
+         }
+         else
+         {
+            orc_Signal.c_RawValueDec = C_SclString::IntToStr(u64_Value);
+            orc_Signal.c_RawValueHex = C_SclString::IntToHex(static_cast<int64_t>(u64_Value), 1).UpperCase();
+         }
+
+         // Interpreted value
+         c_OscValue.GetValueAsScaledString(of64_Factor, of64_Offset, c_StringValue, 0U, true, true);
+         orc_Signal.c_Value = c_StringValue.c_str();
+      }
    }
    else
    {
@@ -1526,7 +1537,7 @@ void C_OscComMessageLogger::m_InterpretSysDefCanSignal(C_OscComMessageLoggerData
       // Get the current value for the correct type configuration
       mh_InterpretCanSignalValue(c_Signal, orc_MessageData.c_CanMsg.au8_Data, orc_MessageData.c_CanMsg.u8_DLC,
                                  orc_OscSignal, rc_OscElement.c_Value, rc_OscElement.f64_Factor,
-                                 rc_OscElement.f64_Offset);
+                                 rc_OscElement.f64_Offset, rc_OscElement.q_InterpretAsString);
 
       orc_MessageData.c_Signals.push_back(c_Signal);
    }

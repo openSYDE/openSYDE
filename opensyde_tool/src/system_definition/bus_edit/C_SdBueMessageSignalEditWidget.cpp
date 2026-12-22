@@ -179,10 +179,11 @@ void C_SdBueMessageSignalEditWidget::SetComProtocol(const stw::opensyde_core::C_
 void C_SdBueMessageSignalEditWidget::SelectMessage(const C_OscCanMessageIdentificationIndices & orc_MessageId) const
 {
    this->mpc_Ui->pc_MsgLayoutViewerWidget->SelectMessage(orc_MessageId);
-   this->mpc_Ui->pc_MsgPropertiesWidget->setVisible(true);
+   // first hide then show to avoid resizing/stuttering
    this->mpc_Ui->pc_SigPropertiesWidget->setVisible(false);
-   this->mpc_Ui->pc_MessageLabel->setVisible(true);
+   this->mpc_Ui->pc_MsgPropertiesWidget->setVisible(true);
    this->mpc_Ui->pc_SignalLabel->setVisible(false);
+   this->mpc_Ui->pc_MessageLabel->setVisible(true);
    this->mpc_Ui->pc_MsgPropertiesWidget->SetMessageId(true, orc_MessageId);
    //also initialize signal properties to have valid indices for everything besides signal index itself
    this->mpc_Ui->pc_SigPropertiesWidget->SetSignalId(orc_MessageId, 0U);

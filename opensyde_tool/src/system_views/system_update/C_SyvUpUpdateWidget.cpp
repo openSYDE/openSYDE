@@ -1862,7 +1862,7 @@ void C_SyvUpUpdateWidget::m_Timer(void)
             tgl_assert(this->mpc_UpSequences->GetConnectStates(c_NodeStates) == C_NO_ERR);
             Q_EMIT (this->SigNodeConnectStates(c_NodeStates, this->mc_NodePreconditionErrors));
 
-            m_HandleConnectionFailure();
+            m_HandleConnectionFailure(s32_SequenceResult == C_CHECKSUM);
          }
          break;
       case C_SyvUpSequences::eREAD_DEVICE_INFORMATION:
@@ -1931,7 +1931,9 @@ void C_SyvUpUpdateWidget::m_Timer(void)
             this->mpc_Ui->pc_PbUpdate->setEnabled(false);
 
             // Show the original message box only in the case of a sequence error
-            m_HandleConnectionFailure((s32_SequenceResult == C_NO_ERR) ? this->mq_NodesPreconditionError : false);
+            m_HandleConnectionFailure((s32_SequenceResult ==
+                                       C_NO_ERR) ? this->mq_NodesPreconditionError : (s32_SequenceResult ==
+                                                                                      C_CHECKSUM));
 
             // Show a message box in the special case
             // with a not capable node for NVM/PEM writing or Ethernet routing

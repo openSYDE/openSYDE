@@ -63,6 +63,11 @@ C_NagToolSettingsPopupDialog::C_NagToolSettingsPopupDialog(stw::opensyde_gui_ele
    mrc_ParentDialog(orc_Parent)
 {
    this->mpc_Ui->setupUi(this);
+   this->mpc_Ui->pc_PbCryptoAgentExeRevertToDefault->setIcon(QIcon("://images/IconRevert.svg"));
+   this->mpc_Ui->pc_PbCryptoAgentExeRevertToDefault->setMenu(NULL); // remove menu (we only need the style of button
+   this->mpc_Ui->pc_PbCryptoAgentConfigRevertToDefault->setIcon(QIcon("://images/IconRevert.svg"));
+   this->mpc_Ui->pc_PbCryptoAgentConfigRevertToDefault->setMenu(NULL); // remove menu (we only need the style of button
+                                                                       // class)
    InitStaticNames();
 
    // register the widget for showing
@@ -71,6 +76,8 @@ C_NagToolSettingsPopupDialog::C_NagToolSettingsPopupDialog(stw::opensyde_gui_ele
    // Remove "..." string
    this->mpc_Ui->pc_PushButtonPathExecutable->setText("");
    this->mpc_Ui->pc_PushButtonPathConfigFile->setText("");
+   this->mpc_Ui->pc_PbCryptoAgentExeRevertToDefault->setText("");
+   this->mpc_Ui->pc_PbCryptoAgentConfigRevertToDefault->setText("");
 
    this->mpc_Ui->pc_SpinBoxPort->SetMinimumCustom(0);
    this->mpc_Ui->pc_SpinBoxPort->SetMaximumCustom(65535);
@@ -84,6 +91,10 @@ C_NagToolSettingsPopupDialog::C_NagToolSettingsPopupDialog(stw::opensyde_gui_ele
            &C_NagToolSettingsPopupDialog::m_OnClickPathExecutable);
    connect(this->mpc_Ui->pc_PushButtonPathConfigFile, &QPushButton::clicked, this,
            &C_NagToolSettingsPopupDialog::m_OnClickPathConfigFile);
+   connect(this->mpc_Ui->pc_PbCryptoAgentExeRevertToDefault, &QPushButton::clicked, this,
+           &C_NagToolSettingsPopupDialog::m_HandleRevertCryptoAgentExe);
+   connect(this->mpc_Ui->pc_PbCryptoAgentConfigRevertToDefault, &QPushButton::clicked, this,
+           &C_NagToolSettingsPopupDialog::m_HandleRevertCryptoAgentConfig);
 }
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -106,18 +117,24 @@ void C_NagToolSettingsPopupDialog::InitStaticNames(void) const
    this->mrc_ParentDialog.SetSubTitle(C_GtGetText::h_GetText("Settings"));
    this->mpc_Ui->pc_LabelGlobalSettings->setText(C_GtGetText::h_GetText("General"));
 
-   this->mpc_Ui->pc_LabelPathHandling->setText(C_GtGetText::h_GetText("Relative/absolute path handling"));
-   this->mpc_Ui->pc_LabelSkipTsp->setText(C_GtGetText::h_GetText("Skip TSP Import assistance"));
+   this->mpc_Ui->pc_LabelPathHandling->setText(C_GtGetText::h_GetText("Relative/Absolute Path Handling"));
+   this->mpc_Ui->pc_LabelSkipTsp->setText(C_GtGetText::h_GetText("Skip TSP Import Assistance"));
 
-   this->mpc_Ui->pc_LabelPathHandling->SetToolTipInformation(C_GtGetText::h_GetText("Path handling"),
+   this->mpc_Ui->pc_LabelPathHandling->SetToolTipInformation(C_GtGetText::h_GetText("Path Handling"),
                                                              C_GtGetText::h_GetText(
                                                                 "Choose if file paths shall be handled as relative or absolute paths."
                                                                 "\nIf the option \"Ask User\" is active, openSYDE will ask everytime a file action is performed."));
 
-   this->mpc_Ui->pc_LabelSkipTsp->SetToolTipInformation(C_GtGetText::h_GetText("TSP Import assistance"),
+   this->mpc_Ui->pc_LabelSkipTsp->SetToolTipInformation(C_GtGetText::h_GetText("TSP Import Assistance"),
                                                         C_GtGetText::h_GetText(
-                                                           "Choose if openSYDE automatically redirects you to TSP Import when a new node is added to the Topology."
+                                                           "Choose if openSYDE automatically redirects you to target support package import when a new node is added to the Topology."
                                                            "\nIf the option \"Ask User\" is active, openSYDE will ask everytime a node is added."));
+   this->mpc_Ui->pc_PbCryptoAgentExeRevertToDefault->SetToolTipInformation(
+      C_GtGetText::h_GetText("Revert to Default"),
+      C_GtGetText::h_GetText("Set path to default openSYDE Crypto Agent Exe."));
+   this->mpc_Ui->pc_PbCryptoAgentConfigRevertToDefault->SetToolTipInformation(
+      C_GtGetText::h_GetText("Revert to Default"),
+      C_GtGetText::h_GetText("Set path to default openSYDE Crypto Agent Config."));
 
    this->mpc_Ui->pc_CbxPathHandling->addItem(C_GtGetText::h_GetText("Ask User"));
    this->mpc_Ui->pc_CbxPathHandling->addItem(C_GtGetText::h_GetText("Relative"));
@@ -130,38 +147,36 @@ void C_NagToolSettingsPopupDialog::InitStaticNames(void) const
    this->mpc_Ui->pc_LabelClientAuthenticationSettings->setText(C_GtGetText::h_GetText("Client Authentication Settings"));
    this->mpc_Ui->pc_LabelInfo->setText(
       C_GtGetText::h_GetText(
-         "Note: The \"Crypto Agent\" is an external tool used to solve crypto-related challenges. "
-         "In openSYDE context it is used to validates authentication PEM files"
-         " when a device requests client authentication."));
-   this->mpc_Ui->pc_LabelPathExecutable->setText(C_GtGetText::h_GetText("Path to \"Crypto Agent\" executable:"));
-   this->mpc_Ui->pc_LabelPathExecutable->SetToolTipInformation(C_GtGetText::h_GetText(
-                                                                  "Path to \"Crypto Agent\" executable"),
+         "Note: The Crypto Agent is an external tool used to solve crypto-related challenges. "
+         "The default Crypto Agent delivered with this tool uses authentication PEM files when a device requests "
+         "client authentication."));
+   this->mpc_Ui->pc_LabelPathExecutable->setText(C_GtGetText::h_GetText("Crypto Agent"));
+   this->mpc_Ui->pc_LabelPathExecutable->SetToolTipInformation(C_GtGetText::h_GetText("Crypto Agent"),
                                                                C_GtGetText::h_GetText(
-                                                                  "Path to \"Crypto Agent\" executable."
+                                                                  "Path to Crypto Agent Executable."
                                                                   " Absolute or relative to openSYDE.exe."));
-   this->mpc_Ui->pc_LabelPathConfigFile->setText(C_GtGetText::h_GetText("Path to \"Crypto Agent\" config file:"));
-   this->mpc_Ui->pc_LabelPathConfigFile->SetToolTipInformation(C_GtGetText::h_GetText(
-                                                                  "Path to \"Crypto Agent\" config file"),
+   this->mpc_Ui->pc_LabelPathConfigFile->setText(C_GtGetText::h_GetText("Crypto Agent Config"));
+   this->mpc_Ui->pc_LabelPathConfigFile->SetToolTipInformation(C_GtGetText::h_GetText("Crypto Agent Config"),
                                                                C_GtGetText::h_GetText(
-                                                                  "Path to \"Crypto Agent\" config file."
-                                                                  " Absolute or relative to path to \"Crypto Agent\" executable."));
-   this->mpc_Ui->pc_LabelIpAddress->setText(C_GtGetText::h_GetText("Server IP Address:"));
+                                                                  "Path to Crypto Agent config file."
+                                                                  " Absolute or relative to path to Crypto Agent Executable."));
+   this->mpc_Ui->pc_LabelIpAddress->setText(C_GtGetText::h_GetText("Server IP Address"));
    this->mpc_Ui->pc_LabelIpAddress->SetToolTipInformation(C_GtGetText::h_GetText("Server IP Address"),
                                                           C_GtGetText::h_GetText(
-                                                             "Bind address for the \"Crypto Agent\" TCP Server. \n\nDefault: 127.0.0.1 = localhost"));
-   this->mpc_Ui->pc_LabelPort->setText(C_GtGetText::h_GetText("Port:"));
+                                                             "Bind address for the Crypto Agent TCP Server. \n\nDefault: 127.0.0.1 = localhost"));
+   this->mpc_Ui->pc_LabelPort->setText(C_GtGetText::h_GetText("Port"));
    this->mpc_Ui->pc_LabelPort->SetToolTipInformation(C_GtGetText::h_GetText("Port"),
                                                      C_GtGetText::h_GetText(
-                                                        "Port to be used by the \"Crypto Agent\" TCP Server. \n\nDefault: 50963"));
-   this->mpc_Ui->pc_LabelAutostart->setText(C_GtGetText::h_GetText("Autostart:"));
+                                                        "Port to be used by the Crypto Agent TCP Server. \n\nDefault: 50963"));
+   this->mpc_Ui->pc_LabelAutostart->setText(C_GtGetText::h_GetText("Autostart"));
    this->mpc_Ui->pc_LabelAutostart->SetToolTipInformation(C_GtGetText::h_GetText("Autostart"),
                                                           C_GtGetText::h_GetText(
-                                                             "If Enabled: Automatically start \"Crypto Agent\" tool "
+                                                             "If Enabled: Automatically start Crypto Agent tool "
                                                              "on openSYDE tool start.\n\nDefault: Enabled"));
-   this->mpc_Ui->pc_LabelAutostop->setText(C_GtGetText::h_GetText("Autostop:"));
+   this->mpc_Ui->pc_LabelAutostop->setText(C_GtGetText::h_GetText("Autostop"));
    this->mpc_Ui->pc_LabelAutostop->SetToolTipInformation(C_GtGetText::h_GetText("Autostop"),
                                                          C_GtGetText::h_GetText(
-                                                            "If Enabled: Automatically stop \"Crypto Agent\" tool on "
+                                                            "If Enabled: Automatically stop Crypto Agent tool on "
                                                             "openSYDE tool shutdown. \n\nDefault: Enabled"));
    this->mpc_Ui->pc_CheckBoxAutostart->setText(C_GtGetText::h_GetText("Enabled"));
    this->mpc_Ui->pc_CheckBoxAutostop->setText(C_GtGetText::h_GetText("Enabled"));
@@ -272,7 +287,7 @@ void C_NagToolSettingsPopupDialog::m_LoadEnvironmentSection()
 //----------------------------------------------------------------------------------------------------------------------
 void C_NagToolSettingsPopupDialog::m_OnClickPathExecutable()
 {
-   const QString c_Heading = C_GtGetText::h_GetText("Select path to \"Crypto Agent\" executable file");
+   const QString c_Heading = C_GtGetText::h_GetText("Select path to Crypto Agent executable file");
    const QString c_FilterName = C_GtGetText::h_GetText("Executable file (*.exe)");
    const QString c_Extension = "*.exe";
 
@@ -286,7 +301,7 @@ void C_NagToolSettingsPopupDialog::m_OnClickPathExecutable()
 //----------------------------------------------------------------------------------------------------------------------
 void C_NagToolSettingsPopupDialog::m_OnClickPathConfigFile()
 {
-   const QString c_Heading = C_GtGetText::h_GetText("Select path to \"Crypto Agent\" config file");
+   const QString c_Heading = C_GtGetText::h_GetText("Select path to Crypto Agent config file");
    const QString c_FilterName = C_GtGetText::h_GetText("Config file (*.conf)");
    const QString c_Extension = "*.conf";
    QString c_Folder =
@@ -340,4 +355,24 @@ void C_NagToolSettingsPopupDialog::m_HandleFileSelect(opensyde_gui_elements::C_O
          }
       }
    }
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Revert cypto agent
+*/
+//----------------------------------------------------------------------------------------------------------------------
+
+void C_NagToolSettingsPopupDialog::m_HandleRevertCryptoAgentExe() const
+{
+   this->mpc_Ui->pc_LineEditPathExecutable->SetPath("../connectors/crypto_agent/osy_crypto_agent.exe");
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Revert cypto agent
+*/
+//----------------------------------------------------------------------------------------------------------------------
+
+void C_NagToolSettingsPopupDialog::m_HandleRevertCryptoAgentConfig() const
+{
+   this->mpc_Ui->pc_LineEditPathConfigFile->SetPath("./osy_crypto_agent.conf");
 }

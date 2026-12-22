@@ -56,6 +56,8 @@ private:
    void m_HandleFileSelect(opensyde_gui_elements::C_OgeLeFilePath & orc_Widget, const QString & orc_Heading,
                            const QString & orc_Filter, const QString & orc_Extension,
                            const QString & orc_ReferenceFolder);
+   void m_HandleRevertCryptoAgentExe(void) const;
+   void m_HandleRevertCryptoAgentConfig(void) const;
 
    //Avoid call
    C_NagToolSettingsPopupDialog(const C_NagToolSettingsPopupDialog &);

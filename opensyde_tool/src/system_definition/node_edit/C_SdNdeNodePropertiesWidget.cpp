@@ -249,6 +249,7 @@ void C_SdNdeNodePropertiesWidget::InitStaticNames(void) const
    this->mpc_Ui->pc_LabelName->setText(C_GtGetText::h_GetText("Name"));
    this->mpc_Ui->pc_LabelComment->setText(C_GtGetText::h_GetText("Comment"));
    this->mpc_Ui->pc_LabelConfiguration->setText(C_GtGetText::h_GetText("Configuration"));
+   this->mpc_Ui->pc_LabelVariant->setText(C_GtGetText::h_GetText("Device Variant"));
    this->mpc_Ui->pc_LabelProtocol->setText(C_GtGetText::h_GetText("Protocol Support"));
    this->mpc_Ui->pc_LabelProgramming->setText(C_GtGetText::h_GetText("Programming Support"));
    this->mpc_Ui->pc_LabelXAppSupport->setText(C_GtGetText::h_GetText("X.App Support"));
@@ -309,6 +310,22 @@ void C_SdNdeNodePropertiesWidget::InitStaticNames(void) const
    this->mpc_Ui->pc_LabelComment->SetToolTipInformation(C_GtGetText::h_GetText("Comment"),
                                                         C_GtGetText::h_GetText("Comment for this node."));
 
+   this->mpc_Ui->pc_LabelVariant->SetToolTipInformation(C_GtGetText::h_GetText("Variant"),
+                                                        C_GtGetText::h_GetText(
+                                                           "Type of hardware variant of the device.\n"
+                                                           "Hardware variants typically differ in their number of "
+                                                           "communication interfaces or NVM capacity."));
+
+   this->mpc_Ui->pc_LabelProtocol->SetToolTipInformation(C_GtGetText::h_GetText("Protocol Support"),
+                                                         C_GtGetText::h_GetText(
+                                                            "Type of Flashloader and diagnostic server.\n"
+                                                            "Options:\n"
+                                                            "   - openSYDE: openSYDE server and openSYDE Flashloader support\n"
+                                                            "   - KEFEX: STW Flashloader support\n"
+                                                            "   - none: no STW protocol support (e.g.: 3rd party node)\n"
+                                                            "\nSupported protocols defined in read only "
+                                                            "*.syde_devdef file."));
+
    this->mpc_Ui->pc_LabelProgramming->SetToolTipInformation(C_GtGetText::h_GetText("Programming Support"),
                                                             C_GtGetText::h_GetText(
                                                                "This property shows if the device is user programmable."
@@ -321,16 +338,6 @@ void C_SdNdeNodePropertiesWidget::InitStaticNames(void) const
                                                                "If enabled:\n"
                                                                "- The X.App configuration support in Data Blocks is enabled\n"
                                                                "- The tab Data Logger is enabled"));
-
-   this->mpc_Ui->pc_LabelProtocol->SetToolTipInformation(C_GtGetText::h_GetText("Protocol Support"),
-                                                         C_GtGetText::h_GetText(
-                                                            "Type of Flashloader and diagnostic server.\n"
-                                                            "Options:\n"
-                                                            "   - openSYDE: openSYDE server and openSYDE Flashloader support\n"
-                                                            "   - KEFEX: STW Flashloader support\n"
-                                                            "   - none: no STW protocol support (e.g.: 3rd party node)\n"
-                                                            "\nSupported protocols defined in read only "
-                                                            "*.syde_devdef file."));
 
    this->mpc_Ui->pc_TableWidgetComIfSettings->SetToolTipHeadingAt(s32_COL_INTERFACE, Qt::Horizontal,
                                                                   C_GtGetText::h_GetText("Interface"),
@@ -467,6 +474,8 @@ void C_SdNdeNodePropertiesWidget::m_LoadFromData(void)
             bool q_FileExists;
             bool q_StwFlashloaderActive = false;
             uint32_t u32_NodeSquadIndex;
+            const bool q_MultipleVariantsExist = C_OscSystemDefinition::hc_Devices.
+                                                 CheckMultipleDeviceVariantsForDevice(pc_DevDef->c_DeviceName);
 
             //node name
             this->mpc_Ui->pc_LineEditNodeName->setText(C_PuiSdUtil::h_GetNodeBaseNameOrName(this->mu32_NodeIndex));
@@ -487,6 +496,13 @@ void C_SdNdeNodePropertiesWidget::m_LoadFromData(void)
 
             //comment
             this->mpc_Ui->pc_TextEditComment->setText(pc_Node->c_Properties.c_Comment.c_str());
+
+            //variant
+            this->mpc_Ui->pc_LabelVariantValue->setText(pc_DevDef->GetDeviceVariantName().c_str());
+            this->mpc_Ui->pc_LabelVariantValue->SetToolTipInformation(pc_DevDef->GetDeviceVariantName().c_str(),
+                                                                      pc_DevDef->c_VariantDescription.c_str());
+            this->mpc_Ui->pc_LabelVariant->setVisible(q_MultipleVariantsExist);
+            this->mpc_Ui->pc_LabelVariantValue->setVisible(q_MultipleVariantsExist);
 
             //protocol
             if ((pc_DevDef->c_SubDevices[u32_SubDeviceIndex].q_FlashloaderOpenSydeEthernet == true) ||
@@ -541,7 +557,7 @@ void C_SdNdeNodePropertiesWidget::m_LoadFromData(void)
                   C_SdNdeNodePropertiesWidget::mhs32_PR_INDEX_DISABLED);
             }
 
-            //X-App Support
+            //X.App Support
             if (pc_DevDef->c_SubDevices[u32_SubDeviceIndex].q_FlashloaderOpenSydeIsFileBased == true)
             {
                this->mpc_Ui->pc_LabelXAppSupport->setVisible(true);
@@ -602,12 +618,22 @@ void C_SdNdeNodePropertiesWidget::m_LoadFromData(void)
                                                        Qt::SmoothTransformation);
                   this->mpc_Ui->pc_CompanyLogo->setPixmap(c_ImgCompLogo);
                }
+               else
+               {
+                  this->mpc_Ui->pc_CompanyLogo->setVisible(false);
+               }
 
-               this->mpc_Ui->pc_LabelProductPageLink->SetLink(
-                  C_GtGetText::h_GetText("Visit Product Page"), pc_DevDef->c_ProductPageLink.c_str());
-               this->mpc_Ui->pc_LabelProductPageLink->SetToolTipInformation(
-                  pc_DevDef->c_ManufacturerDisplayValue.c_str(), pc_DevDef->c_ProductPageLink.c_str());
-               this->mpc_Ui->pc_WidgetCompLogo->setVisible(true);
+               if (pc_DevDef->c_ProductPageLink.IsEmpty() == false)
+               {
+                  this->mpc_Ui->pc_LabelProductPageLink->SetLink(
+                     C_GtGetText::h_GetText("Visit Product Page"), pc_DevDef->c_ProductPageLink.c_str());
+                  this->mpc_Ui->pc_LabelProductPageLink->SetToolTipInformation(
+                     pc_DevDef->c_ManufacturerDisplayValue.c_str(), pc_DevDef->c_ProductPageLink.c_str());
+               }
+               else
+               {
+                  this->mpc_Ui->pc_LabelProductPageLink->setVisible(false);
+               }
             }
             else
             {
@@ -1822,7 +1848,7 @@ void C_SdNdeNodePropertiesWidget::m_FlashloaderOptions(void) const
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-/*! \brief   Slot for X-App Support index change and registering the change
+/*! \brief   Slot for X.App Support index change and registering the change
 
    \param[in]  os32_Index  Combobox index
 */

@@ -39,11 +39,13 @@ public:
    // getter for openSYDE data pool list structure
 
    static C_CieDataPoolListStructure h_GetStructureFromDbcFileImport(
-      const stw::opensyde_gui_logic::C_CieConverter::C_CieNode & orc_CieNode);
+      const stw::opensyde_gui_logic::C_CieConverter::C_CieNode & orc_CieNode,
+      const stw::opensyde_core::C_OscCanProtocol::E_Type oe_Protocol);
    static C_CieDataPoolListStructure h_GetStructureFromDcfAndEdsFileImport(
       const stw::opensyde_core::C_OscEdsDcfImportMessageGroup & orc_OscRxMessageData,
       const stw::opensyde_core::C_OscEdsDcfImportMessageGroup & orc_OscTxMessageData,
-      const std::vector<std::vector<stw::scl::C_SclString> > & orc_InfoMessagesPerMessage);
+      const std::vector<std::vector<stw::scl::C_SclString> > & orc_InfoMessagesPerMessage,
+      const stw::opensyde_core::C_OscCanProtocol::E_Type oe_Protocol);
    static void h_AssignNode(const stw::opensyde_core::C_OscCanInterfaceId & orc_Id,
                             std::vector<stw::opensyde_core::C_OscCanMessage> & orc_OscMessageData);
 
@@ -59,7 +61,8 @@ private:
    static void mh_FillUpUiStructure(C_CieDataPoolListStructure & orc_DataPoolListStructure,
                                     const bool oq_ActivateAutoMinMaxForSignals,
                                     const std::vector<uint8_t> * const opc_RxSignalDefaultMinMaxValuesUsed = NULL,
-                                    const std::vector<uint8_t> * const opc_TxSignalDefaultMinMaxValuesUsed = NULL);
+                                    const std::vector<uint8_t> * const opc_TxSignalDefaultMinMaxValuesUsed = NULL,
+                                    const stw::opensyde_core::C_OscCanProtocol::E_Type oe_Protocol = stw::opensyde_core::C_OscCanProtocol::eLAYER2);
    static void mh_FillUpUiStructureForSignals(const stw::opensyde_core::C_OscCanMessage & orc_Message,
                                               const bool oq_TxMessage,
                                               const C_PuiSdNodeDataPoolListElement & orc_DefaultUiSig,
@@ -70,7 +73,7 @@ private:
       const std::vector<stw::opensyde_gui_logic::C_CieConverter::C_CieNodeMessage> & orc_CieNodeMessages,
       std::vector<stw::opensyde_core::C_OscCanMessage> & orc_CanMessages,
       std::vector<stw::opensyde_core::C_OscNodeDataPoolListElement> & orc_CanSignalData,
-      std::vector<QString> & orc_WarningMessages);
+      std::vector<QString> & orc_WarningMessages, const stw::opensyde_core::C_OscCanProtocol::E_Type oe_Protocol);
 };
 
 /* -- Extern Global Variables --------------------------------------------------------------------------------------- */

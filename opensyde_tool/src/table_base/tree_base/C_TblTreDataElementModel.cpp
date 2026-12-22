@@ -1961,25 +1961,42 @@ bool C_TblTreDataElementModel::mh_AddCommMessageItems(C_TblTreItem * const opc_B
                                                                                 u32_ItSignal);
                if (pc_Element != NULL)
                {
-                  C_TblTreDataElementItem * const pc_ElementItem =
-                     new C_TblTreDataElementItem(false, false, pc_Element->c_Name.c_str(),
-                                                 pc_Element->GetType(), pc_Element->e_Access, false,
-                                                 mh_Translate(orc_MessageIds[u32_ItMessage], u32_ItSignal, oe_IdType));
-                  //Init current node
-                  pc_ElementItem->u32_Index = u32_ItSignal;
-                  pc_ElementItem->c_Name = pc_Element->c_Name.c_str();
-                  pc_ElementItem->c_ToolTipHeading = pc_Element->c_Name.c_str();
-                  pc_ElementItem->c_ToolTipContent =
+                  C_TblTreItem * pc_TblItem;
+                  if ((pc_Message->u16_Dlc > 8U) && (oe_IdType == C_PuiSvDbNodeDataPoolListElementId::eBUS_SIGNAL))
+                  {
+                     pc_TblItem = new C_TblTreItem();
+                     //Init current node
+                     pc_TblItem->c_Name =
+                        static_cast<QString>(C_GtGetText::h_GetText("%1 (Not supported, DLC over 8)")).arg(
+                           pc_Element->c_Name.c_str());
+                     pc_TblItem->q_Enabled = false;
+                     pc_TblItem->q_Selectable = false;
+                  }
+                  else
+                  {
+                     C_TblTreDataElementItem * const pc_ElementItem =
+                        new C_TblTreDataElementItem(false, pc_Element->GetArray(), pc_Element->c_Name.c_str(),
+                                                    pc_Element->GetType(), pc_Element->e_Access, pc_Element->q_InterpretAsString,
+                                                    mh_Translate(orc_MessageIds[u32_ItMessage], u32_ItSignal,
+                                                                 oe_IdType));
+                     //Init current node
+                     pc_ElementItem->c_Name = pc_Element->c_Name.c_str();
+                     pc_ElementItem->ConfigureDynamicName(oq_ShowOnlyWriteElements, oq_ShowArrayElements,
+                                                          oq_ShowArrayIndexElements, oq_Show64BitValues,
+                                                          opc_AlreasyUsedElements, oq_ShowStringElements);
+                     pc_TblItem = pc_ElementItem;
+                  }
+                  //Init current node (common attributes)
+                  pc_TblItem->u32_Index = u32_ItSignal;
+                  pc_TblItem->c_ToolTipHeading = pc_Element->c_Name.c_str();
+                  pc_TblItem->c_ToolTipContent =
                      C_SdUtil::h_GetToolTipContentSignal(orc_MessageIds[u32_ItMessage], u32_ItSignal);
-                  pc_ElementItem->c_Icon = QIcon(C_TblTreDataElementModel::mhc_ICON_SIGNAL);
-                  pc_ElementItem->ConfigureDynamicName(oq_ShowOnlyWriteElements, oq_ShowArrayElements,
-                                                       oq_ShowArrayIndexElements, oq_Show64BitValues,
-                                                       opc_AlreasyUsedElements, oq_ShowStringElements);
+                  pc_TblItem->c_Icon = QIcon(C_TblTreDataElementModel::mhc_ICON_SIGNAL);
                   //Signal found
                   q_Valid = true;
                   q_MessageValid = true;
                   //Add
-                  pc_MessageItem->AddChild(pc_ElementItem);
+                  pc_MessageItem->AddChild(pc_TblItem);
                }
             }
          }

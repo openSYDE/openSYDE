@@ -130,7 +130,7 @@ void C_SdNdeUnoLeDataPoolListElementDataChangeCommand::m_Change(QVariant & orc_P
          c_OscElement.c_Comment = orc_NewData.toString().toStdString().c_str();
          break;
       case C_SdNdeDpUtil::eELEMENT_VALUE_TYPE:
-         if (orc_NewData.toInt() == 10)
+         if (orc_NewData.toInt() == C_SdNdeDpUtil::hs32_COMBO_BOX_TYPE_INDEX_STRING)
          {
             c_OscElement.q_InterpretAsString = true;
             c_OscElement.SetType(C_OscNodeDataPoolContent::E_Type::eSINT8);

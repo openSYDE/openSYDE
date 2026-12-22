@@ -18,6 +18,7 @@
 #include "C_PuiSdHandler.hpp"
 #include "C_PuiSdNodeCanUtil.hpp"
 #include "C_SdNdeDpContentUtil.hpp"
+#include "C_OscNodeDataPoolContentUtil.hpp"
 
 /* -- Used Namespaces ----------------------------------------------------------------------------------------------- */
 using namespace stw::errors;
@@ -74,29 +75,46 @@ int32_t C_PuiSdNodeCanUtil::h_SetCanSignalPosition(const C_OscCanMessageIdentifi
                                                                    c_Id.u32_ListIndex, c_Id.u32_ElementIndex);
       if ((pc_OscElement != NULL) && (pc_UiElement != NULL))
       {
+         C_OscNodeDataPoolListElement c_NewElement = *pc_OscElement;
+
+         if (c_NewElement.GetArray() == true)
+         {
+            // Array type signals (e.g. resized via the message layout viewer): keep the element's array size
+            // consistent with the (possibly changed) signal bit length, otherwise the length change gets lost
+            // again as soon as the element is re-evaluated (e.g. in the signal properties widget)
+            const uint32_t u32_ElementSizeInBit =
+               C_OscNodeDataPoolContentUtil::h_GetDataTypeSizeInByte(c_NewElement.GetType()) * 8UL;
+            if (u32_ElementSizeInBit > 0UL)
+            {
+               const uint32_t u32_NewArraySize =
+                  (static_cast<uint32_t>(orc_OscSignal.u16_ComBitLength) + (u32_ElementSizeInBit - 1UL)) /
+                  u32_ElementSizeInBit;
+               c_NewElement.SetArraySize(u32_NewArraySize);
+            }
+         }
+
          if (pc_UiElement->q_AutoMinMaxActive)
          {
-            C_OscNodeDataPoolListElement c_NewElement = *pc_OscElement;
-            //Type
-            const E_SignalType e_SignalType = C_PuiSdNodeCanUtil::h_GetSignalType(c_NewElement.GetType());
-            const C_OscNodeDataPoolContent::E_Type e_NewType = C_PuiSdNodeCanUtil::h_GetRequiredType(
-               orc_OscSignal.u16_ComBitLength, e_SignalType);
-            c_NewElement.SetType(e_NewType);
+            if (c_NewElement.GetArray() == false)
+            {
+               //Type
+               const E_SignalType e_SignalType = C_PuiSdNodeCanUtil::h_GetSignalType(c_NewElement.GetType());
+               const C_OscNodeDataPoolContent::E_Type e_NewType = C_PuiSdNodeCanUtil::h_GetRequiredType(
+                  orc_OscSignal.u16_ComBitLength, e_SignalType);
+               c_NewElement.SetType(e_NewType);
+            }
             //Value
             C_SdNdeDpContentUtil::h_InitMinForSignal(c_NewElement.c_MinValue, orc_OscSignal.u16_ComBitLength);
             C_SdNdeDpContentUtil::h_InitMaxForSignal(c_NewElement.c_MaxValue, orc_OscSignal.u16_ComBitLength);
-            C_PuiSdNodeCanUtil::h_AdaptValueToSignalLength(orc_OscSignal.u16_ComBitLength,
-                                                           c_NewElement.c_DataSetValues[0]);
-            s32_Retval  = C_PuiSdHandler::h_GetInstance()->SetCanSignal(orc_MessageId, oru32_SignalIndex,
-                                                                        orc_OscSignal, c_NewElement, *pc_UiElement,
-                                                                        orc_UiSignal);
+            if (c_NewElement.GetArray() == false)
+            {
+               C_PuiSdNodeCanUtil::h_AdaptValueToSignalLength(orc_OscSignal.u16_ComBitLength,
+                                                              c_NewElement.c_DataSetValues[0]);
+            }
          }
-         else
-         {
-            s32_Retval  = C_PuiSdHandler::h_GetInstance()->SetCanSignal(orc_MessageId, oru32_SignalIndex,
-                                                                        orc_OscSignal, *pc_OscElement, *pc_UiElement,
-                                                                        orc_UiSignal);
-         }
+         s32_Retval  = C_PuiSdHandler::h_GetInstance()->SetCanSignal(orc_MessageId, oru32_SignalIndex,
+                                                                     orc_OscSignal, c_NewElement, *pc_UiElement,
+                                                                     orc_UiSignal);
       }
       else
       {

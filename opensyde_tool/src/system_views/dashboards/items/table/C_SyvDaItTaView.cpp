@@ -15,6 +15,7 @@
 #include <QScrollBar>
 #include <QHeaderView>
 #include <QMouseEvent>
+#include <QStyleFactory>
 
 #include "C_Uti.hpp"
 #include "stwtypes.hpp"
@@ -58,6 +59,18 @@ C_SyvDaItTaView::C_SyvDaItTaView(C_PuiSvDbDataElementHandler * const opc_Data, Q
 
    //Drawing delegate
    this->setItemDelegate(&mc_Delegate);
+
+   // Set windowsvista style to paint gradient color of material style (openSYDE 2) per table not per cell
+   QStyle * const pc_Style = QStyleFactory::create("windowsvista");
+   if (pc_Style != NULL)
+   {
+      pc_Style->setParent(this);
+      this->setStyle(pc_Style);
+   }
+   else
+   {
+      delete pc_Style;
+   }
 
    //UI Settings
    this->setCornerButtonEnabled(false);

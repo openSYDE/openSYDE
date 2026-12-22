@@ -14,7 +14,9 @@
 
 #include <limits>
 #include <QPainter>
+
 #include "stwtypes.hpp"
+#include "constants.hpp"
 #include "C_SdNdeDpListTableDelegate.hpp"
 #include "C_OgeTedTable.hpp"
 #include "C_OgeLeTable.hpp"
@@ -126,17 +128,7 @@ QWidget * C_SdNdeDpListTableDelegate::createEditor(QWidget * const opc_Parent, c
       case C_SdNdeDpListTableModel::eVALUE_TYPE:
          pc_ComboBox = new C_OgeCbxTable(opc_Parent);
          //Init
-         pc_ComboBox->addItem(C_GtGetText::h_GetText("uint8 - data type 8bit unsigned"));
-         pc_ComboBox->addItem(C_GtGetText::h_GetText("sint8 - data type 8bit signed"));
-         pc_ComboBox->addItem(C_GtGetText::h_GetText("uint16 - data type 16bit unsigned"));
-         pc_ComboBox->addItem(C_GtGetText::h_GetText("sint16 - data type 16bit signed"));
-         pc_ComboBox->addItem(C_GtGetText::h_GetText("uint32 - data type 32bit unsigned"));
-         pc_ComboBox->addItem(C_GtGetText::h_GetText("sint32 - data type 32bit signed"));
-         pc_ComboBox->addItem(C_GtGetText::h_GetText("uint64 - data type 64bit unsigned"));
-         pc_ComboBox->addItem(C_GtGetText::h_GetText("sint64 - data type 64bit signed"));
-         pc_ComboBox->addItem(C_GtGetText::h_GetText("float32 - data type IEEE 32bit float"));
-         pc_ComboBox->addItem(C_GtGetText::h_GetText("float64 - data type IEEE 64bit float"));
-         pc_ComboBox->addItem(C_GtGetText::h_GetText("string - character array"));
+         C_SdNdeDpUtil::h_FillContentTypeComboBox(pc_ComboBox);
          pc_ComboBox->ResizeViewToContents();
          connect(pc_ComboBox, static_cast<void (C_OgeCbxTable::*)(int32_t)>(&C_OgeCbxTable::currentIndexChanged), this,
                  &C_SdNdeDpListTableDelegate::m_OnValueTypeChange);
@@ -155,7 +147,7 @@ QWidget * C_SdNdeDpListTableDelegate::createEditor(QWidget * const opc_Parent, c
             pc_SpinBox->SetMinimumCustom(1);
          }
 
-         pc_SpinBox->SetMaximumCustom(500);
+         pc_SpinBox->SetMaximumCustom(mu32_NODE_DATA_POOL_ELEMENT_STRING_SIZE_MAX);
          connect(pc_SpinBox, static_cast<void (QSpinBox::*)(
                                             int32_t)>(&QSpinBox::valueChanged), this,
                  &C_SdNdeDpListTableDelegate::m_OnArraySizeChange);

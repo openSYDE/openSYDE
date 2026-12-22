@@ -80,7 +80,11 @@ private:
       eCHA_START_BIT,
       eCHA_MUX_TYPE,
       eCHA_MUX_VALUE,
-      eCHA_J1939_SPN
+      eCHA_J1939_SPN,
+      eCHA_ARRAY,
+      eCHA_ARRAY_LENGTH,
+      eCHA_ARRAY_VALUE_TYPE,
+      eCHA_J1939_STRING_ENCODING
    };
 
    Ui::C_SdBueSignalPropertiesWidget * mpc_Ui;
@@ -118,11 +122,31 @@ private:
    void m_HandleMuxTypeChange(void);
    void m_HandleMuxValueChange(void);
    void m_HandleJ1939SpnChange(void);
+   void m_HandleArrayChange(void);
+   void m_HandleArrayLengthChange(void);
+   void m_HandleArrayValueTypeChange(void);
+   void m_HandleStringEncodingChange(void);
+   void m_LoadMinMax(stw::opensyde_gui_elements::C_OgeWiSpinBoxGroup * const opc_Widget, QLabel * const opc_ArrayLabel,
+                     const stw::opensyde_core::C_OscNodeDataPoolContent & orc_Content, const float64_t of64_Factor,
+                     const float64_t of64_Offset, const uint16_t ou16_BitLength,
+                     const stw::opensyde_core::C_OscNodeDataPoolContent * const opc_Min,
+                     const stw::opensyde_core::C_OscNodeDataPoolContent * const opc_Max, const bool oq_AutoMinMaxActive,
+                     const bool oq_FlagIsString) const;
+   void m_LoadInit(stw::opensyde_gui_elements::C_OgeWiSpinBoxGroup * const opc_Widget, QLabel * const opc_ArrayLabel,
+                   const stw::opensyde_core::C_OscNodeDataPoolContent & orc_Content, const float64_t of64_Factor,
+                   const float64_t of64_Offset, const uint16_t ou16_BitLength,
+                   const stw::opensyde_core::C_OscNodeDataPoolContent * const opc_Min,
+                   const stw::opensyde_core::C_OscNodeDataPoolContent * const opc_Max,
+                   const bool oq_FlagIsString) const;
    int32_t m_LoadGeneric(stw::opensyde_gui_elements::C_OgeWiSpinBoxGroup * const opc_Widget,
+                         QLabel * const opc_ArrayLabel,
                          const stw::opensyde_core::C_OscNodeDataPoolContent & orc_Content, const float64_t of64_Factor,
                          const float64_t of64_Offset, const uint16_t ou16_BitLength,
                          const stw::opensyde_core::C_OscNodeDataPoolContent * const opc_Min,
                          const stw::opensyde_core::C_OscNodeDataPoolContent * const opc_Max) const;
+   int32_t m_SaveInit(const stw::opensyde_gui_elements::C_OgeWiSpinBoxGroup * const opc_Widget,
+                      stw::opensyde_core::C_OscNodeDataPoolContent & orc_Content, const float64_t of64_Factor,
+                      const float64_t of64_Offset) const;
    int32_t m_SaveGeneric(const stw::opensyde_gui_elements::C_OgeWiSpinBoxGroup * const opc_Widget,
                          stw::opensyde_core::C_OscNodeDataPoolContent & orc_Content, const float64_t of64_Factor,
                          const float64_t of64_Offset) const;
@@ -135,10 +159,20 @@ private:
 
    void m_HandleAnyChange(const E_Change oe_Change, const bool oq_AllowSignalsToInformOtherWidgets = true);
    void m_ApplyNewValueFromUi(const E_Change oe_Change);
+   void m_ApplyArrayValueToData(const bool oq_IsArray);
    void m_AdaptOtherValues(const E_Change oe_Change, std::list<E_Change> & orc_Changes,
                            std::list<E_Change> & orc_ErrorChanges, QString & orc_UserNotificationText,
                            QString & orc_UserNotificationAdditionalInformation);
-   void m_InitializeDataWithPotentialNewType(const stw::opensyde_core::C_OscNodeDataPoolContent::E_Type oe_Type);
+   void m_AdaptOtherValuesToValueTypeOrLengthChange(const E_Change oe_Change, std::list<E_Change> & orc_Changes,
+                                                    std::list<E_Change> & orc_ErrorChanges,
+                                                    QString & orc_UserNotificationText,
+                                                    QString & orc_UserNotificationAdditionalInformation);
+   void m_ListChangedFieldsForValueTypeOrLengthChange(const E_Change oe_Change, std::list<E_Change> & orc_Changes,
+                                                      std::list<E_Change> & orc_ErrorChanges);
+   void m_HandleMultiplexerSignalValueChange(QString & orc_UserNotificationText,
+                                             QString & orc_UserNotificationAdditionalInformation);
+   void m_InitializeDataWithPotentialNewTypeOrArray(const stw::opensyde_core::C_OscNodeDataPoolContent::E_Type oe_Type,
+                                                    const bool oq_IsArray, const uint32_t ou32_ArraySize);
    void m_HandleMinValueRange(void);
    void m_HandleMaxValueRange(void);
    void m_HandleInitValueRange(void);
@@ -146,6 +180,7 @@ private:
    void m_UpdateUiForChange(const E_Change oe_Change);
    void m_UpdateErrorForChange(const E_Change oe_Change);
    void m_SendSignalForChange(const E_Change oe_Change);
+   void m_SetInitialArrayTypeComboBoxContent(void) const;
    void m_ConnectAll(void) const;
    void m_DisconnectAll(void) const;
 

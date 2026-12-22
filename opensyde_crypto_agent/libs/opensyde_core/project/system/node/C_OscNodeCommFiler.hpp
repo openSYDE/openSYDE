@@ -96,6 +96,10 @@ private:
       const C_OscCanMessage::E_TxMethodType & ore_NodeComMessageTxMethod);
    static void mh_StringToNodeComMessageTxMethod(const stw::scl::C_SclString & orc_String,
                                                  C_OscCanMessage::E_TxMethodType & ore_Type);
+   static stw::scl::C_SclString mh_J1939StringEncodingToString(
+      const C_OscCanSignal::E_J1939StringEncodingType & ore_J1939StringEncoding);
+   static void mh_StringToJ1939StringEncoding(const stw::scl::C_SclString & orc_String,
+                                              C_OscCanSignal::E_J1939StringEncodingType & ore_Type);
 };
 
 /* -- Extern Global Variables --------------------------------------------------------------------------------------- */

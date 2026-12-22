@@ -67,6 +67,7 @@ private:
    static const int32_t mhs32_VERSION_INDEX_V4;
    static const int32_t mhs32_VERSION_INDEX_V5;
    static const int32_t mhs32_VERSION_INDEX_V6;
+   static const int32_t mhs32_VERSION_INDEX_V7;
 
    void m_OkClicked(void);
    void m_CancelClicked(void);

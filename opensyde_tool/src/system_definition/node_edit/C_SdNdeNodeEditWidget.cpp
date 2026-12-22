@@ -694,7 +694,7 @@ void C_SdNdeNodeEditWidget::m_ReloadDataLogger() const
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-/*! \brief  Reload all applications (e.g. after some got deleted because of X-App support flag change)
+/*! \brief  Reload all applications (e.g. after some got deleted because of X.App support flag change)
 */
 //----------------------------------------------------------------------------------------------------------------------
 void C_SdNdeNodeEditWidget::m_ReloadApplications(void) const

@@ -126,6 +126,8 @@ private:
       const stw::opensyde_core::E_OscSuSequencesNodeState oe_StateExists,
       const stw::opensyde_core::E_OscSuSequencesNodeState oe_StateLoadedd);
    static QString mh_GetSuSequenceNodePreconditionString(const bool oq_FeatureSupported, const bool oq_FeatureError);
+   static void mh_HandleNonMatchingTargetDataBlocksWarning(const C_GiSvSubNodeData & orc_NodeInfo,
+                                                           QString & orc_NewContent);
 
    //Avoid call
    C_SyvUpNodePropertiesDialog(const C_SyvUpNodePropertiesDialog &);

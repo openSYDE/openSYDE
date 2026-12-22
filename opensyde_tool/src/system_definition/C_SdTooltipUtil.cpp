@@ -189,34 +189,69 @@ QString C_SdTooltipUtil::h_GetToolTipContentSignal(const C_OscCanSignal & orc_Si
    }
 
    c_ToolTipContent.append(static_cast<QString>("   ") + C_GtGetText::h_GetText("Min: "));
-   if (C_SdNdeDpContentUtil::h_GetValueAsFloat64(orc_DpListElement.c_MinValue, f64_Value, 0UL) == C_NO_ERR)
+   if (orc_DpListElement.q_InterpretAsString)
    {
-      c_ToolTipContent.append(QString::number(f64_Value));
+      c_ToolTipContent.append("-");
+   }
+   else
+   {
+      if (C_SdNdeDpContentUtil::h_GetValueAsFloat64(orc_DpListElement.c_MinValue, f64_Value, 0UL) == C_NO_ERR)
+      {
+         c_ToolTipContent.append(QString::number(f64_Value));
+      }
    }
    c_ToolTipContent.append("\n");
 
    c_ToolTipContent.append(static_cast<QString>("   ") + C_GtGetText::h_GetText("Max: "));
-   if (C_SdNdeDpContentUtil::h_GetValueAsFloat64(orc_DpListElement.c_MaxValue, f64_Value, 0UL) == C_NO_ERR)
+   if (orc_DpListElement.q_InterpretAsString)
    {
-      c_ToolTipContent.append(QString::number(f64_Value));
+      c_ToolTipContent.append("-");
+   }
+   else
+   {
+      if (C_SdNdeDpContentUtil::h_GetValueAsFloat64(orc_DpListElement.c_MaxValue, f64_Value, 0UL) == C_NO_ERR)
+      {
+         c_ToolTipContent.append(QString::number(f64_Value));
+      }
    }
    c_ToolTipContent.append("\n");
 
    c_ToolTipContent.append(static_cast<QString>("   ") + C_GtGetText::h_GetText("Factor: "));
-   c_ToolTipContent.append(QString::number(orc_DpListElement.f64_Factor));
+   if (orc_DpListElement.q_InterpretAsString)
+   {
+      c_ToolTipContent.append("-");
+   }
+   else
+   {
+      c_ToolTipContent.append(QString::number(orc_DpListElement.f64_Factor));
+   }
    c_ToolTipContent.append("\n");
 
    c_ToolTipContent.append(static_cast<QString>("   ") + C_GtGetText::h_GetText("Offset: "));
-   c_ToolTipContent.append(QString::number(orc_DpListElement.f64_Offset));
+   if (orc_DpListElement.q_InterpretAsString)
+   {
+      c_ToolTipContent.append("-");
+   }
+   else
+   {
+      c_ToolTipContent.append(QString::number(orc_DpListElement.f64_Offset));
+   }
    c_ToolTipContent.append("\n");
 
    if (orc_DpListElement.c_DataSetValues.size() > 0UL)
    {
       c_ToolTipContent.append(static_cast<QString>("   ") + C_GtGetText::h_GetText("Init Value: "));
-      if (C_SdNdeDpContentUtil::h_GetValueAsFloat64(orc_DpListElement.c_DataSetValues[0UL],
-                                                    f64_Value, 0UL) == C_NO_ERR)
+      if (orc_DpListElement.q_InterpretAsString)
       {
-         c_ToolTipContent.append(QString::number(f64_Value));
+         c_ToolTipContent.append("-");
+      }
+      else
+      {
+         if (C_SdNdeDpContentUtil::h_GetValueAsFloat64(orc_DpListElement.c_DataSetValues[0UL],
+                                                       f64_Value, 0UL) == C_NO_ERR)
+         {
+            c_ToolTipContent.append(QString::number(f64_Value));
+         }
       }
    }
 

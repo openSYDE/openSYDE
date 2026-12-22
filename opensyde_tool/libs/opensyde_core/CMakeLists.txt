@@ -3,28 +3,29 @@
 # Some optional parts of the core can be skipped by setting options in the application CMakeLists.txt file before
 #  including this file in order to keep build times low.
 #  List of the groups (all but "COMMON_SOURCES" are skippable):
-#     COMMON_SOURCES             basic infrastructure (also requires a target layer, e.g. for Windows or a
-#                                                      corresponding implementation for e.g. Linux)
-#     ZIPPING                    zip/unzip functionality
-#     IMPORTS                    imports: EDS, DCF, RamView
-#     CODE_GENERATION            source code generation
-#     PROJECT_HANDLING           project handling (including all aspects of System Definition)
-#     PARAM_SET                  parameter set handling (reading and writing syde_psi files)
-#     PROTOCOL_DRIVERS_BASIC     communication protocol drivers basic update
-#     PROTOCOL_DRIVERS_SYSTEM    communication protocol drivers system update
-#     PROTOCOL_DRIVERS_MONITOR   communication protocol drivers monitor (openSYDE CAN Monitor basics)
-#     PROTOCOL_DRIVERS_COMMON    communication protocol drivers common
-#                                (openSYDE, STW Flashloader, KEFEX, Data Dealer, Dispatcher interface)
-#     PROTOCOL_LOGGING           protocol logging
-#     X_CONFIG_GENERATION        X-App configuration generation functionality
-#     X_CERTIFICATES_GENERATION  X-App certificate generation functionality
-#     SYSTEM_PACKAGE_HANDLING    system package base functionality
-#     WINDOWS_DRIVERS            windows target drivers: CAN and Ethernet dispatchers
-#                                 (note: ws2_32 and Iphlpapi libraries also needed to be linked by application)
-#     WINDOWS_TARGET             windows target glue layer (only either Windows or ...
-#     LINUX_TARGET               linux target glue layer    ... linux target glue layer can be used)
-#     SECURITY                   security features like authentication, secure update, secure communication
-#                                 (note: OpenSSL also needed to be provided by application)
+#     COMMON_SOURCES               basic infrastructure (also requires a target layer, e.g. for Windows or a
+#                                                        corresponding implementation for e.g. Linux)
+#     ZIPPING                      zip/unzip functionality
+#     IMPORTS                      imports: EDS, DCF, RamView
+#     CODE_GENERATION              source code generation
+#     PROJECT_HANDLING             project handling (including all aspects of System Definition)
+#     PARAM_SET                    parameter set handling (reading and writing syde_psi files)
+#     PROTOCOL_DRIVERS_BASIC       communication protocol drivers basic update
+#     PROTOCOL_DRIVERS_SYSTEM      communication protocol drivers system update
+#     PROTOCOL_DRIVERS_MONITOR     communication protocol drivers monitor (openSYDE CAN Monitor basics)
+#     PROTOCOL_DRIVERS_COMMON      communication protocol drivers common
+#                                   (openSYDE, STW Flashloader, KEFEX, Data Dealer, Dispatcher interface)
+#     PROTOCOL_LOGGING             protocol logging
+#     X_CONFIG_GENERATION          X-App configuration generation functionality
+#     X_CERTIFICATES_GENERATION    X-App certificate generation functionality
+#     SYSTEM_PACKAGE_HANDLING      system package base functionality
+#     WINDOWS_DRIVERS              windows target drivers: CAN and Ethernet dispatchers
+#                                   (note: ws2_32 and Iphlpapi libraries also needed to be linked by application)
+#     LINUX_DRIVERS                linux target drivers: CAN and Ethernet dispatchers
+#     WINDOWS_TARGET               windows target glue layer (only either Windows or ...
+#     LINUX_TARGET                 linux target glue layer    ... linux target glue layer can be used)
+#     SECURITY                     security features like authentication, secure update, secure communication
+#                                   (note: OpenSSL also needed to be provided by application)
 #     SECURITY_CRYPTO_AGENT_UTILS  utility classes for the security crypto agent
 #
 # This CMakeLists.txt defined the library "opensyde_core" to be linked from the application.
@@ -223,6 +224,8 @@ else()
 
    set(OPENSYDE_CORE_CODE_GENERATION_SOURCES
       ${CMAKE_CURRENT_SOURCE_DIR}/exports/code_generation/C_OscExportCommunicationStack.cpp
+      ${CMAKE_CURRENT_SOURCE_DIR}/exports/code_generation/C_OscExportCommStackJ1939MsgDataPart.cpp
+      ${CMAKE_CURRENT_SOURCE_DIR}/exports/code_generation/C_OscExportCommunicationStackJ1939Part.cpp
       ${CMAKE_CURRENT_SOURCE_DIR}/exports/code_generation/C_OscExportCanOpenConfig.cpp
       ${CMAKE_CURRENT_SOURCE_DIR}/exports/code_generation/C_OscExportCanOpenInit.cpp
       ${CMAKE_CURRENT_SOURCE_DIR}/exports/code_generation/C_OscExportDataPool.cpp
@@ -232,6 +235,8 @@ else()
       ${CMAKE_CURRENT_SOURCE_DIR}/exports/code_generation/C_OscExportUti.cpp
       ${CMAKE_CURRENT_SOURCE_DIR}/exports/code_generation/C_OscExportParamSet.cpp
       ${CMAKE_CURRENT_SOURCE_DIR}/exports/code_generation/C_OscExportCommunicationStack.hpp
+      ${CMAKE_CURRENT_SOURCE_DIR}/exports/code_generation/C_OscExportCommStackJ1939MsgDataPart.hpp
+      ${CMAKE_CURRENT_SOURCE_DIR}/exports/code_generation/C_OscExportCommunicationStackJ1939Part.hpp
       ${CMAKE_CURRENT_SOURCE_DIR}/exports/code_generation/C_OscExportCanOpenConfig.hpp
       ${CMAKE_CURRENT_SOURCE_DIR}/exports/code_generation/C_OscExportCanOpenInit.hpp
       ${CMAKE_CURRENT_SOURCE_DIR}/exports/code_generation/C_OscExportDataPool.hpp
@@ -292,6 +297,7 @@ else()
       ${CMAKE_CURRENT_SOURCE_DIR}/project/system/C_OscSystemDefinitionFiler.cpp
       ${CMAKE_CURRENT_SOURCE_DIR}/project/system/C_OscSystemNameMaxCharLimitChangeReportItem.cpp
       ${CMAKE_CURRENT_SOURCE_DIR}/project/system/C_OscSystemFilerUtil.cpp
+      ${CMAKE_CURRENT_SOURCE_DIR}/project/system/C_OscSystemLoadErrorInfo.cpp
       ${CMAKE_CURRENT_SOURCE_DIR}/project/system/device_definition/C_OscDeviceDefinition.cpp
       ${CMAKE_CURRENT_SOURCE_DIR}/project/system/device_definition/C_OscDeviceDefinitionFiler.cpp
       ${CMAKE_CURRENT_SOURCE_DIR}/project/system/device_definition/C_OscDeviceDefinitionFilerV1.cpp
@@ -396,6 +402,7 @@ else()
       ${CMAKE_CURRENT_SOURCE_DIR}/project/system/C_OscSystemDefinitionFiler.hpp
       ${CMAKE_CURRENT_SOURCE_DIR}/project/system/C_OscSystemNameMaxCharLimitChangeReportItem.hpp
       ${CMAKE_CURRENT_SOURCE_DIR}/project/system/C_OscSystemFilerUtil.hpp
+      ${CMAKE_CURRENT_SOURCE_DIR}/project/system/C_OscSystemLoadErrorInfo.hpp
       ${CMAKE_CURRENT_SOURCE_DIR}/project/system/device_definition/C_OscDeviceDefinition.hpp
       ${CMAKE_CURRENT_SOURCE_DIR}/project/system/device_definition/C_OscDeviceDefinitionFiler.hpp
       ${CMAKE_CURRENT_SOURCE_DIR}/project/system/device_definition/C_OscDeviceDefinitionFilerV1.hpp

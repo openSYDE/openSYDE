@@ -723,6 +723,21 @@ QString C_UsHandler::GetLastKnownJ1939CatalogPath() const
 }
 
 //----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Get last known J1939 look up SPN string length
+
+   \return
+   Flags
+
+   \retval   True    Look up SPN string length
+   \retval   False   Dont look up SPN string length
+*/
+//----------------------------------------------------------------------------------------------------------------------
+bool C_UsHandler::GetLastKnownJ1939LookUpSpnStringLength(void) const
+{
+   return this->mq_LastKnownJ1939LookUpSpnStringLength;
+}
+
+//----------------------------------------------------------------------------------------------------------------------
 /*! \brief  Get last known CSV Export file path
 
    \return
@@ -1504,6 +1519,17 @@ void C_UsHandler::SetLastKnownRamViewProjectPath(const QString & orc_NewPath)
 void C_UsHandler::SetLastKnownJ1939CatalogPath(const QString & orc_NewPath)
 {
    this->mc_LastKnownJ1939CatalogPath = orc_NewPath;
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Set last known J1939 look up spn string length
+
+   \param[in]  oq_Value    Value
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void C_UsHandler::SetLastKnownJ1939LookUpSpnStringLength(const bool oq_Value)
+{
+   this->mq_LastKnownJ1939LookUpSpnStringLength = oq_Value;
 }
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -2981,6 +3007,7 @@ C_UsHandler::C_UsHandler(void) :
    ms32_SdNodEditCoManagerSplitterHorizontal(400),
    ms32_SdNodeEditDataLoggerSplitterHorizontal(400),
    ms32_SdBusEditTreeSplitterHorizontal(0),
+   ms32_SdBusEditTreeSplitterHorizontal2(0),
    ms32_SdBusEditLayoutSplitterHorizontal(0)
 {
    // Load all project independent information

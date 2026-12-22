@@ -170,7 +170,7 @@ C_SdNdeDalTriggerCheckHelper::C_SdNdeDalTriggerCheckHelper()
    \retval   False   Expression not valid
 */
 //----------------------------------------------------------------------------------------------------------------------
-bool C_SdNdeDalTriggerCheckHelper::mh_ParseTokens(const scl::C_SclString & orc_Expression,
+bool C_SdNdeDalTriggerCheckHelper::mh_ParseTokens(const stw::scl::C_SclString & orc_Expression,
                                                   std::vector<data::monitor::Token> & orc_Tokens,
                                                   std::string * const opc_ErrorDetails)
 {
@@ -356,6 +356,42 @@ bool C_SdNdeDalTriggerCheckHelper::mh_CheckTokens(const uint32_t ou32_NodeIndex,
 }
 
 //----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Get components without multi cpu
+
+   \param[in]      orc_ChannelComponents  Channel components
+   \param[in,out]  orc_MultiCpuInfo       Multi cpu info
+
+   \return
+   Components without multi cpu
+*/
+//----------------------------------------------------------------------------------------------------------------------
+std::vector<std::string> C_SdNdeDalTriggerCheckHelper::mh_GetComponentsWithoutMultiCpu(
+   const std::vector<std::string> & orc_ChannelComponents, std::string & orc_MultiCpuInfo)
+{
+   std::vector<std::string> c_Retval = orc_ChannelComponents;
+   if (orc_ChannelComponents.size() > 0UL)
+   {
+      bool q_SquadFound = false;
+      const std::vector<C_OscNodeSquad> & rc_NodeSquads =
+         C_PuiSdHandler::h_GetInstance()->GetOscSystemDefinitionConst().c_NodeSquads;
+      for (std::vector<C_OscNodeSquad>::const_iterator c_ItNodeSquad = rc_NodeSquads.cbegin();
+           (c_ItNodeSquad != rc_NodeSquads.cend()) && (q_SquadFound == false); ++c_ItNodeSquad)
+      {
+         if (c_ItNodeSquad->c_BaseName == orc_ChannelComponents[0UL])
+         {
+            orc_MultiCpuInfo = orc_ChannelComponents[0UL];
+            q_SquadFound = true;
+         }
+      }
+      if (q_SquadFound)
+      {
+         c_Retval.erase(c_Retval.cbegin());
+      }
+   }
+   return c_Retval;
+}
+
+//----------------------------------------------------------------------------------------------------------------------
 /*! \brief  Check channel
 
    \param[in]      ou32_NodeIndex         Node index
@@ -375,16 +411,21 @@ bool C_SdNdeDalTriggerCheckHelper::mh_CheckChannel(const uint32_t ou32_NodeIndex
 {
    bool q_IsValid = false;
 
-   if (orc_ChannelComponents.size() > 5UL)
+   std::string c_MainDevice;
+   const std::vector<std::string> c_ComponentsWithoutMultiCpu = mh_GetComponentsWithoutMultiCpu(orc_ChannelComponents,
+                                                                                                c_MainDevice);
+
+   if (c_ComponentsWithoutMultiCpu.size() > 5UL)
    {
       if (opc_ErrorDetails != NULL)
       {
          *opc_ErrorDetails = C_GtGetText::h_GetText("Variable invalid: too many components");
       }
    }
-   else if (orc_ChannelComponents.size() > 3UL)
+   else if (c_ComponentsWithoutMultiCpu.size() > 3UL)
    {
-      const std::string & rc_UserNodeName = orc_ChannelComponents[0UL];
+      const std::string c_UserNodeName = C_OscNodeSquad::h_CombineNames(
+         c_MainDevice.c_str(), c_ComponentsWithoutMultiCpu[0UL].c_str()).c_str();
       for (uint32_t u32_ItNode = 0UL; u32_ItNode < C_PuiSdHandler::h_GetInstance()->GetOscNodesSize();
            ++u32_ItNode)
       {
@@ -392,11 +433,11 @@ bool C_SdNdeDalTriggerCheckHelper::mh_CheckChannel(const uint32_t ou32_NodeIndex
          tgl_assert(pc_Node != NULL);
          if (pc_Node != NULL)
          {
-            if (pc_Node->c_Properties.c_Name == rc_UserNodeName)
+            if (pc_Node->c_Properties.c_Name == c_UserNodeName)
             {
                if (C_PuiSdUtil::h_CheckXappNodeReachable(ou32_NodeIndex, u32_ItNode))
                {
-                  q_IsValid = mh_CheckChannelDatapool(*pc_Node, orc_ChannelComponents, opc_ErrorDetails, NULL);
+                  q_IsValid = mh_CheckChannelDatapool(*pc_Node, c_ComponentsWithoutMultiCpu, opc_ErrorDetails, NULL);
                }
                else
                {
@@ -615,7 +656,7 @@ bool C_SdNdeDalTriggerCheckHelper::mh_CheckChannelHalType(const opensyde_core::C
    \retval   False   Expression not valid
 */
 //----------------------------------------------------------------------------------------------------------------------
-bool C_SdNdeDalTriggerCheckHelper::mh_ConvertHalListToType(const scl::C_SclString & orc_ListName,
+bool C_SdNdeDalTriggerCheckHelper::mh_ConvertHalListToType(const stw::scl::C_SclString & orc_ListName,
                                                            C_OscHalcDefDomain::E_VariableSelector & ore_Type)
 {
    bool q_IsValid = false;
@@ -1109,32 +1150,37 @@ bool C_SdNdeDalTriggerCheckHelper::mh_TranslateDataElementStringToId(const C_Scl
    {
       c_ChannelComponents.emplace_back(c_Tokens[s32_It].c_str());
    }
-
-   if (c_ChannelComponents.size() > 5UL)
    {
-      //Invalid
-   }
-   else if (c_ChannelComponents.size() > 3UL)
-   {
-      const std::string & rc_UserNodeName = c_ChannelComponents[0UL];
-      for (uint32_t u32_ItNode = 0UL; u32_ItNode < C_PuiSdHandler::h_GetInstance()->GetOscNodesSize();
-           ++u32_ItNode)
+      std::string c_MainDevice;
+      const std::vector<std::string> c_ComponentsWithoutMultiCpu = mh_GetComponentsWithoutMultiCpu(c_ChannelComponents,
+                                                                                                   c_MainDevice);
+      if (c_ComponentsWithoutMultiCpu.size() > 5UL)
       {
-         const C_OscNode * const pc_Node = C_PuiSdHandler::h_GetInstance()->GetOscNodeConst(u32_ItNode);
-         tgl_assert(pc_Node != NULL);
-         if (pc_Node != NULL)
+         //Invalid
+      }
+      else if (c_ComponentsWithoutMultiCpu.size() > 3UL)
+      {
+         const std::string c_UserNodeName = C_OscNodeSquad::h_CombineNames(
+            c_MainDevice.c_str(), c_ComponentsWithoutMultiCpu[0UL].c_str()).c_str();
+         for (uint32_t u32_ItNode = 0UL; u32_ItNode < C_PuiSdHandler::h_GetInstance()->GetOscNodesSize();
+              ++u32_ItNode)
          {
-            if (pc_Node->c_Properties.c_Name == rc_UserNodeName)
+            const C_OscNode * const pc_Node = C_PuiSdHandler::h_GetInstance()->GetOscNodeConst(u32_ItNode);
+            tgl_assert(pc_Node != NULL);
+            if (pc_Node != NULL)
             {
-               orc_ElementId.u32_NodeIndex = u32_ItNode;
-               q_IsValid = mh_CheckChannelDatapool(*pc_Node, c_ChannelComponents, NULL, &orc_ElementId);
+               if (pc_Node->c_Properties.c_Name == c_UserNodeName)
+               {
+                  orc_ElementId.u32_NodeIndex = u32_ItNode;
+                  q_IsValid = mh_CheckChannelDatapool(*pc_Node, c_ComponentsWithoutMultiCpu, NULL, &orc_ElementId);
+               }
             }
          }
       }
-   }
-   else
-   {
-      //Invalid
+      else
+      {
+         //Invalid
+      }
    }
    return q_IsValid;
 }

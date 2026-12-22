@@ -327,12 +327,30 @@ void C_SdTopologyToolbox::m_FillToolboxDynamic(void)
          {
             for (uint32_t u32_ItDevice = 0U; u32_ItDevice < c_Devices.size(); ++u32_ItDevice)
             {
+               const bool q_MultipleVariantsExist =
+                  C_OscSystemDefinition::hc_Devices.
+                  CheckMultipleDeviceVariantsForDevice(c_Devices[u32_ItDevice].c_DeviceName);
+
                if (c_Devices[u32_ItDevice].c_ManufacturerDisplayValue != "Sensor-Technik Wiedemann GmbH")
                {
                   this->mc_Icon.addPixmap(
                      static_cast<QPixmap>(c_Devices[u32_ItDevice].c_ToolboxIcon.c_str()), QIcon::Normal);
                   this->mc_Icon.addPixmap(
                      static_cast<QPixmap>(c_Devices[u32_ItDevice].c_ToolboxIcon.c_str()), QIcon::Selected);
+               }
+               else if (q_MultipleVariantsExist == true)
+               {
+                  this->mc_Icon.addPixmap(
+                     static_cast<QPixmap>("://images/system_definition/PreviewNodeVariantGroup.svg"), QIcon::Normal);
+                  this->mc_Icon.addPixmap(
+                     static_cast<QPixmap>("://images/system_definition/PreviewNodeVariantGroup.svg"), QIcon::Selected);
+               }
+               else if (c_Devices[u32_ItDevice].c_SubDevices.size() > 1)
+               {
+                  this->mc_Icon.addPixmap(
+                     static_cast<QPixmap>("://images/system_definition/PreviewNodeMultiCore.svg"), QIcon::Normal);
+                  this->mc_Icon.addPixmap(
+                     static_cast<QPixmap>("://images/system_definition/PreviewNodeMultiCore.svg"), QIcon::Selected);
                }
                else
                {
@@ -341,7 +359,7 @@ void C_SdTopologyToolbox::m_FillToolboxDynamic(void)
                   this->mc_Icon.addPixmap(static_cast<QPixmap>("://images/system_definition/PreviewNode.svg"),
                                           QIcon::Selected);
                }
-               this->m_FillToolboxWithDynamicNodes(c_Devices[u32_ItDevice]);
+               this->m_FillToolboxWithDynamicNodes(c_Devices[u32_ItDevice], q_MultipleVariantsExist);
             }
          }
       }
@@ -369,8 +387,10 @@ void C_SdTopologyToolbox::m_FillToolboxDynamic(void)
          connect(pc_ClearAllUserNodesButton, &C_OgePubIconOnly::clicked, this,
                  &C_SdTopologyToolbox::m_IconClearAllClicked);
 
-         this->mc_Icon.addPixmap(static_cast<QPixmap>("://images/Icon_toolbox_user_node.svg"), QIcon::Normal);
-         this->mc_Icon.addPixmap(static_cast<QPixmap>("://images/Icon_toolbox_user_node.svg"), QIcon::Selected);
+         this->mc_Icon.addPixmap(static_cast<QPixmap>("://images/system_definition/PreviewNodeUser.svg"),
+                                 QIcon::Normal);
+         this->mc_Icon.addPixmap(static_cast<QPixmap>("://images/system_definition/PreviewNodeUser.svg"),
+                                 QIcon::Selected);
 
          this->mpc_List = C_SebToolboxUtil::h_AddNewList("", this->mpc_Ui->pc_VerticalLayout1, this->mc_ListWidgets,
                                                          this);
@@ -381,7 +401,10 @@ void C_SdTopologyToolbox::m_FillToolboxDynamic(void)
          {
             for (uint32_t u32_ItDevice = 0U; u32_ItDevice < c_Devices.size(); ++u32_ItDevice)
             {
-               this->m_FillToolboxWithDynamicNodes(c_Devices[u32_ItDevice]);
+               this->m_FillToolboxWithDynamicNodes(
+                  c_Devices[u32_ItDevice],
+                  C_OscSystemDefinition::hc_Devices.
+                  CheckMultipleDeviceVariantsForDevice(c_Devices[u32_ItDevice].c_DeviceName));
             }
             if (c_Devices.size() != 0)
             {
@@ -431,15 +454,27 @@ void C_SdTopologyToolbox::m_FillToolboxStatic(void)
 
 //----------------------------------------------------------------------------------------------------------------------
 /*! \brief   Add a device to toolbox
+
+   \param[in]  orc_Device           Device data
+   \param[in]  oq_MultipleVariants  Flag for variant devices:
+                                       true: multiple variants exist
+                                       false: only one variant
 */
 //----------------------------------------------------------------------------------------------------------------------
-void C_SdTopologyToolbox::m_FillToolboxWithDynamicNodes(const C_OscDeviceDefinition & orc_Device)
+void C_SdTopologyToolbox::m_FillToolboxWithDynamicNodes(const C_OscDeviceDefinition & orc_Device,
+                                                        const bool oq_MultipleVariants)
 {
    const QString c_DeviceName = orc_Device.c_DeviceName.c_str();
-   // Tooltip
-   const QString c_DeviceDescription = static_cast<QString>(orc_Device.c_DeviceDescription.c_str());
+   QString c_ToolTipContent = static_cast<QString>(orc_Device.c_DeviceDescription.c_str());
+   bool q_AlreadyAdded = false;
 
-   if (this->mpc_List != NULL)
+   // Check if the device in another variant is already present in the toolbox
+   if (oq_MultipleVariants == true)
+   {
+      q_AlreadyAdded = this->m_HandleDeviceVariant(orc_Device);
+   }
+
+   if ((q_AlreadyAdded == false) && (this->mpc_List != NULL))
    {
       QListWidgetItem * pc_Item;
       this->mpc_List->addItem(orc_Device.GetDisplayName().c_str());
@@ -449,7 +484,72 @@ void C_SdTopologyToolbox::m_FillToolboxWithDynamicNodes(const C_OscDeviceDefinit
       pc_Item->setIcon(this->mc_Icon);
       // Tooltip
       pc_Item->setData(ms32_USER_ROLE_TOOL_TIP_HEADING, orc_Device.GetDisplayName().c_str());
-      pc_Item->setData(ms32_USER_ROLE_TOOL_TIP_CONTENT, c_DeviceDescription);
+      if (oq_MultipleVariants == true)
+      {
+         c_ToolTipContent += "\n\n";
+         c_ToolTipContent += C_GtGetText::h_GetText("Device Variants: ");
+      }
+      pc_Item->setData(ms32_USER_ROLE_TOOL_TIP_CONTENT, c_ToolTipContent);
+      if (oq_MultipleVariants == true)
+      {
+         this->m_AppendDeviceVariantToToolTip(pc_Item, orc_Device.GetDeviceVariantName().c_str(),
+                                              orc_Device.c_VariantDescription.c_str());
+      }
+   }
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Handle device variant
+
+   Check if device is already present in toolbox. If yes, append variant to tooltip content.
+
+   \param[in]  orc_Device  Device data
+
+   \retval   true    Device already present in toolbox
+   \retval   false   Device not present in toolbox (i.e. first found variant)
+*/
+//----------------------------------------------------------------------------------------------------------------------
+bool stw::opensyde_gui::C_SdTopologyToolbox::m_HandleDeviceVariant(
+   const stw::opensyde_core::C_OscDeviceDefinition & orc_Device)
+{
+   bool q_DeviceAlreadyPresent = false;
+
+   for (int32_t s32_ItItem = 0; s32_ItItem < this->mpc_List->count(); ++s32_ItItem)
+   {
+      QListWidgetItem * const pc_Item = this->mpc_List->item(s32_ItItem);
+      if (pc_Item != NULL)
+      {
+         if (pc_Item->data(ms32_USER_ROLE_ADDITIONAL_INFORMATION).toString() == orc_Device.c_DeviceName.c_str())
+         {
+            this->m_AppendDeviceVariantToToolTip(pc_Item,
+                                                 orc_Device.GetDeviceVariantName().c_str(),
+                                                 orc_Device.c_VariantDescription.c_str());
+            q_DeviceAlreadyPresent = true;
+         }
+      }
+   }
+
+   return q_DeviceAlreadyPresent;
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Append variant information to tooltip content
+
+   \param[in]  opc_Item                Pointer to the list widget item to append the variant information to
+   \param[in]  orc_VariantName         Name of the variant to append to the tooltip
+   \param[in]  orc_VariantDescription  Description of the variant to append to the tooltip
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void stw::opensyde_gui::C_SdTopologyToolbox::m_AppendDeviceVariantToToolTip(QListWidgetItem * const opc_Item,
+                                                                            const QString & orc_VariantName,
+                                                                            const QString & orc_VariantDescription)
+{
+   if (opc_Item != NULL)
+   {
+      const QString c_ToolTipContent = opc_Item->data(ms32_USER_ROLE_TOOL_TIP_CONTENT).toString();
+      const QString c_VariantDescription = orc_VariantDescription.isEmpty() ? "" : (": " + orc_VariantDescription);
+      opc_Item->setData(ms32_USER_ROLE_TOOL_TIP_CONTENT,
+                        c_ToolTipContent + "\n- " + orc_VariantName + c_VariantDescription);
    }
 }
 
@@ -667,9 +767,8 @@ int32_t C_SdTopologyToolbox::m_AddUserNodesToIni(const QStringList & orc_UserDev
       for (int32_t s32_ItPath = 0; s32_ItPath < orc_UserDeviceDefPaths.size(); ++s32_ItPath)
       {
          const int32_t s32_Result = C_OscSystemDefinition::hc_Devices.AddDevice(
-            orc_UserDeviceDefPaths[s32_ItPath].toStdString().c_str(),
-            "User Nodes",
-            "../devices/user_devices.ini");
+            orc_UserDeviceDefPaths[s32_ItPath].toStdString().c_str(), "User Nodes",
+            mc_USER_DEVICES_PATH.toStdString().c_str());
 
          if (s32_Result != C_NO_ERR)
          {
@@ -738,7 +837,10 @@ void C_SdTopologyToolbox::m_AddUserNodesToToolbox(void)
          // only add the nodes, which are not already in toolbox
          if (c_ToolboxItems.contains(static_cast<QString>(c_UserDevices[u32_ItDev].c_DeviceName.c_str())) == false)
          {
-            this->m_FillToolboxWithDynamicNodes(c_UserDevices[u32_ItDev]);
+            this->m_FillToolboxWithDynamicNodes(
+               c_UserDevices[u32_ItDev],
+               C_OscSystemDefinition::hc_Devices.
+               CheckMultipleDeviceVariantsForDevice(c_UserDevices[u32_ItDev].c_DeviceName));
          }
       }
 
@@ -810,9 +912,9 @@ int32_t C_SdTopologyToolbox::m_DeleteUserNode(const QPoint & orc_Pos)
          c_Devices.erase(c_ItEraseDevice);
 
          // Delete device from device group "User Nodes" in user_devices.ini-File
-         s32_Return = C_OscSystemDefinition::hc_Devices.ChangeDevices(c_Devices,
-                                                                      c_DeviceGroups[c_DeviceGroups.size() - 1].GetGroupName(),
-                                                                      "../devices/user_devices.ini");
+         s32_Return = C_OscSystemDefinition::hc_Devices.ChangeDevices(
+            c_Devices, c_DeviceGroups[c_DeviceGroups.size() - 1].GetGroupName(),
+            mc_USER_DEVICES_PATH.toStdString().c_str());
 
          // Remove the deleted device from the toolbox
          delete pc_Item;
@@ -885,9 +987,9 @@ int32_t C_SdTopologyToolbox::m_ClearAllUserNodes()
          //delete all devices from device definition vector
          c_Devices.clear();
          //delete devices from device group "User Nodes" in user_devices.ini
-         s32_Return = C_OscSystemDefinition::hc_Devices.ChangeDevices(c_Devices,
-                                                                      c_DeviceGroups[c_DeviceGroups.size() - 1].GetGroupName(),
-                                                                      "../devices/user_devices.ini");
+         s32_Return = C_OscSystemDefinition::hc_Devices.ChangeDevices(
+            c_Devices, c_DeviceGroups[c_DeviceGroups.size() - 1].GetGroupName(),
+            mc_USER_DEVICES_PATH.toStdString().c_str());
 
          //remove all deleted devices from toolbox
          this->mpc_List->clear();

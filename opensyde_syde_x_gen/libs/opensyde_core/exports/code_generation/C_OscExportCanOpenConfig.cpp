@@ -274,7 +274,7 @@ uint16_t C_OscExportCanOpenConfig::h_ConvertOverallCodeVersion(const uint16_t ou
    {
       u16_Return = 1U;
    }
-   else if ((ou16_GenCodeVersion > 0) && (ou16_GenCodeVersion <= 6U))
+   else if ((ou16_GenCodeVersion > 0) && (ou16_GenCodeVersion <= 7U))
    {
       u16_Return = 2U;
    }

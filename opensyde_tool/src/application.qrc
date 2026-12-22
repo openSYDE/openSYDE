@@ -497,7 +497,7 @@
         <file>images/IconDoubleArrowRightDark.svg</file>
         <file>images/IconToolboxDark.svg</file>
         <file>images/graphic_items/Icon_pipette.svg</file>
-        <file>images/Icon_toolbox_user_node.svg</file>
+        <file>images/system_definition/PreviewNodeUser.svg</file>
         <file>images/system_definition/NodeEdit/halc/OtherLargeActive.svg</file>
         <file>images/system_definition/NodeEdit/halc/OtherLargeInactive.svg</file>
         <file>images/system_definition/NodeEdit/halc/OtherSmallActive.svg</file>
@@ -703,5 +703,7 @@
         <file>images/system_views/IconSecurityStatus_1_0_1.svg</file>
         <file>images/system_views/IconSecurityStatus_1_1_0.svg</file>
         <file>images/system_views/IconSecurityStatus_1_1_1.svg</file>
+        <file>images/system_definition/PreviewNodeMultiCore.svg</file>
+        <file>images/system_definition/PreviewNodeVariantGroup.svg</file>
     </qresource>
 </RCC>

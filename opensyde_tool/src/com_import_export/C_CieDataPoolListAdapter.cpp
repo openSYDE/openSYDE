@@ -56,12 +56,13 @@ static const stw::scl::C_SclString mc_MessageLineBreak = "\n"; // must be '\n' f
    * consistent data (guaranteed by DBC import mechanism, this is no customer API function)
 
    \param[in]  orc_CieNode    data of DBC node
+   \param[in]  oe_Protocol    Protocol
 
    \return  project internal openSYDE data structure
 */
 //----------------------------------------------------------------------------------------------------------------------
 C_CieDataPoolListStructure C_CieDataPoolListAdapter::h_GetStructureFromDbcFileImport(
-   const C_CieConverter::C_CieNode & orc_CieNode)
+   const C_CieConverter::C_CieNode & orc_CieNode, const C_OscCanProtocol::E_Type oe_Protocol)
 {
    C_CieDataPoolListStructure c_DataStructure; // return value
 
@@ -72,16 +73,16 @@ C_CieDataPoolListStructure C_CieDataPoolListAdapter::h_GetStructureFromDbcFileIm
    mh_FillUpCoreStructureByDbcValues(orc_CieNode.c_TxMessages,
                                      c_DataStructure.c_Core.c_OscTxMessageData,
                                      c_DataStructure.c_Core.c_OscTxSignalData,
-                                     c_DataStructure.c_Core.c_WarningMessagesPerTxMessage);
+                                     c_DataStructure.c_Core.c_WarningMessagesPerTxMessage, oe_Protocol);
 
    // get Rx core data
    mh_FillUpCoreStructureByDbcValues(orc_CieNode.c_RxMessages,
                                      c_DataStructure.c_Core.c_OscRxMessageData,
                                      c_DataStructure.c_Core.c_OscRxSignalData,
-                                     c_DataStructure.c_Core.c_WarningMessagesPerRxMessage);
+                                     c_DataStructure.c_Core.c_WarningMessagesPerRxMessage, oe_Protocol);
 
    // get data for user interface functionality
-   C_CieDataPoolListAdapter::mh_FillUpUiStructure(c_DataStructure, false);
+   C_CieDataPoolListAdapter::mh_FillUpUiStructure(c_DataStructure, false, NULL, NULL, oe_Protocol);
 
    return c_DataStructure;
 }
@@ -92,6 +93,7 @@ C_CieDataPoolListStructure C_CieDataPoolListAdapter::h_GetStructureFromDbcFileIm
    \param[in]  orc_OscRxMessageData          Imported core Rx message data
    \param[in]  orc_OscTxMessageData          Imported core Tx message data
    \param[in]  orc_InfoMessagesPerMessage    Information messages per message
+   \param[in]  oe_Protocol                   Protocol
 
    \return
    Complete structure as required by our interface
@@ -100,7 +102,8 @@ C_CieDataPoolListStructure C_CieDataPoolListAdapter::h_GetStructureFromDbcFileIm
 C_CieDataPoolListStructure C_CieDataPoolListAdapter::h_GetStructureFromDcfAndEdsFileImport(
    const C_OscEdsDcfImportMessageGroup & orc_OscRxMessageData,
    const C_OscEdsDcfImportMessageGroup & orc_OscTxMessageData,
-   const std::vector<std::vector<stw::scl::C_SclString> > & orc_InfoMessagesPerMessage)
+   const std::vector<std::vector<stw::scl::C_SclString> > & orc_InfoMessagesPerMessage,
+   const C_OscCanProtocol::E_Type oe_Protocol)
 {
    C_CieDataPoolListStructure c_Retval;
 
@@ -151,7 +154,7 @@ C_CieDataPoolListStructure C_CieDataPoolListAdapter::h_GetStructureFromDcfAndEds
 
    //Ui
    mh_FillUpUiStructure(c_Retval, true, &orc_OscRxMessageData.c_SignalDefaultMinMaxValuesUsed,
-                        &orc_OscTxMessageData.c_SignalDefaultMinMaxValuesUsed);
+                        &orc_OscTxMessageData.c_SignalDefaultMinMaxValuesUsed, oe_Protocol);
    return c_Retval;
 }
 
@@ -182,12 +185,13 @@ void C_CieDataPoolListAdapter::h_AssignNode(const C_OscCanInterfaceId & orc_Id,
    \param[out]  orc_CanMessages        project internal core CAN message data
    \param[out]  orc_CanSignalData      project internal core CAN signal data
    \param[out]  orc_WarningMessages    warning message of each CAN message
+   \param[in]   oe_Protocol            Protocol
 */
 //----------------------------------------------------------------------------------------------------------------------
 void C_CieDataPoolListAdapter::mh_FillUpCoreStructureByDbcValues(
    const std::vector<C_CieConverter::C_CieNodeMessage> & orc_CieNodeMessages,
    std::vector<C_OscCanMessage> & orc_CanMessages, std::vector<C_OscNodeDataPoolListElement> & orc_CanSignalData,
-   std::vector<QString> & orc_WarningMessages)
+   std::vector<QString> & orc_WarningMessages, const C_OscCanProtocol::E_Type oe_Protocol)
 {
    uint32_t u32_SignalIndex = 0; // signal index for serialized signal data structure
 
@@ -226,7 +230,8 @@ void C_CieDataPoolListAdapter::mh_FillUpCoreStructureByDbcValues(
 
       if (c_CanMessage.e_TxMethod != C_OscCanMessage::eTX_METHOD_ON_EVENT)
       {
-         c_CanMessage.u32_TimeoutMs = C_PuiSdUtil::h_GetMessageAutoTimeoutTime(c_CanMessage.u32_CycleTimeMs);
+         c_CanMessage.u32_TimeoutMs = C_PuiSdUtil::h_GetMessageAutoTimeoutTimeForAllProtocols(
+            c_CanMessage.u32_CycleTimeMs, c_CanMessage.u32_CanId, c_CanMessage.u16_Dlc, oe_Protocol);
       }
       else
       {
@@ -247,6 +252,7 @@ void C_CieDataPoolListAdapter::mh_FillUpCoreStructureByDbcValues(
          c_CanSignal.e_MultiplexerType = c_CanMessageSignalsIter->e_MultiplexerType;
          c_CanSignal.u16_MultiplexValue = c_CanMessageSignalsIter->u16_MultiplexValue;
          c_CanSignal.u32_J1939SuspectParameterNumber = c_CanMessageSignalsIter->u32_J1939Spn;
+         c_CanSignal.e_J1939StringEncodingType = c_CanMessageSignalsIter->e_J1939StringEncodingType;
          u32_SignalIndex++;
          // store signal in CAN message structure
          c_CanMessage.c_Signals.push_back(c_CanSignal);
@@ -256,6 +262,7 @@ void C_CieDataPoolListAdapter::mh_FillUpCoreStructureByDbcValues(
          C_OscNodeDataPoolListElement c_DataPoolListElement;
 
          c_DataPoolListElement.c_Comment = pc_Element->c_Comment;
+         c_DataPoolListElement.q_InterpretAsString = pc_Element->c_MaxValue.GetArray();
          c_DataPoolListElement.SetType(pc_Element->c_MaxValue.GetType());
          c_DataPoolListElement.c_MaxValue = pc_Element->c_MaxValue;
          c_DataPoolListElement.SetType(pc_Element->c_MinValue.GetType());
@@ -268,10 +275,8 @@ void C_CieDataPoolListAdapter::mh_FillUpCoreStructureByDbcValues(
          c_DataPoolListElement.c_DataSetValues.push_back(pc_Element->c_DataSetValues.at(0));
 
          // placeholder variables, we must set the type and array
-         c_DataPoolListElement.c_Value.SetType(pc_Element->c_MinValue.GetType()); // all elements have the same type
-         c_DataPoolListElement.c_Value.SetArray(false);
-         c_DataPoolListElement.c_NvmValue.SetType(pc_Element->c_MinValue.GetType()); // all elements have the same type
-         c_DataPoolListElement.c_NvmValue.SetArray(false);
+         c_DataPoolListElement.c_Value = c_DataPoolListElement.c_MinValue;
+         c_DataPoolListElement.c_NvmValue = c_DataPoolListElement.c_MinValue;
 
          // entries for current signal of can message adapted and complete
          orc_CanSignalData.push_back(c_DataPoolListElement);
@@ -287,18 +292,19 @@ void C_CieDataPoolListAdapter::mh_FillUpCoreStructureByDbcValues(
 
    This function handles TX methods for messages and calls mh_FillUpUiStructureForSignal for signals.
 
-   \param[in,out]  orc_DataPoolListStructure           openSYDE data structure for data pool lists
-   \param[in,out]  oq_ActivateAutoMinMaxForSignals     Flag to automatically set the auto min max flag if necessary
-   \param[in]      opc_RxSignalDefaultMinMaxValuesUsed Optional flags if imported core Rx signal data uses the default
-                                                       min max values or or specific set values
-   \param[in]      opc_TxSignalDefaultMinMaxValuesUsed Optional flags if imported core Tx signal data uses the default
-                                                       min max values or or specific set values
+   \param[in,out]  orc_DataPoolListStructure             openSYDE data structure for data pool lists
+   \param[in,out]  oq_ActivateAutoMinMaxForSignals       Flag to automatically set the auto min max flag if necessary
+   \param[in]      opc_RxSignalDefaultMinMaxValuesUsed   Optional flags if imported core Rx signal data uses the default
+                                                         min max values or or specific set values
+   \param[in]      opc_TxSignalDefaultMinMaxValuesUsed   Optional flags if imported core Tx signal data uses the default
+                                                         min max values or or specific set values
+   \param[in]      oe_Protocol                           Protocol
 */
 //----------------------------------------------------------------------------------------------------------------------
 void C_CieDataPoolListAdapter::mh_FillUpUiStructure(C_CieDataPoolListStructure & orc_DataPoolListStructure,
                                                     const bool oq_ActivateAutoMinMaxForSignals,
-                                                    const std::vector<uint8_t> * const opc_RxSignalDefaultMinMaxValuesUsed,
-                                                    const std::vector<uint8_t> * const opc_TxSignalDefaultMinMaxValuesUsed)
+                                                    const std::vector<uint8_t> * const opc_RxSignalDefaultMinMaxValuesUsed, const std::vector<uint8_t> * const opc_TxSignalDefaultMinMaxValuesUsed,
+                                                    const C_OscCanProtocol::E_Type oe_Protocol)
 {
    C_PuiSdNodeDataPoolListElement c_DefaultUiSignal;
    uint32_t u32_SignalCounter = 0U;
@@ -343,7 +349,10 @@ void C_CieDataPoolListAdapter::mh_FillUpUiStructure(C_CieDataPoolListStructure &
       else
       {
          if ((c_MessageIter->e_TxMethod == C_OscCanMessage::eTX_METHOD_ON_EVENT) ||
-             (c_MessageIter->u32_TimeoutMs != C_PuiSdUtil::h_GetMessageAutoTimeoutTime(c_MessageIter->u32_CycleTimeMs)))
+             (c_MessageIter->u32_TimeoutMs !=
+              C_PuiSdUtil::h_GetMessageAutoTimeoutTimeForAllProtocols(c_MessageIter->u32_CycleTimeMs,
+                                                                      c_MessageIter->u32_CanId, c_MessageIter->u16_Dlc,
+                                                                      oe_Protocol)))
          {
             // Using the specific value as custom value
             c_UiMessage.e_ReceiveTimeoutMode = C_PuiSdNodeCanMessage::eRX_TIMEOUT_MODE_CUSTOM;
@@ -511,6 +520,7 @@ int32_t C_CieDataPoolListAdapter::h_ConvertToDbcImportMessage(const uint32_t ou3
          c_CurrentCieSignal.e_MultiplexerType = rc_CurrentOscCanSignal.e_MultiplexerType;
          c_CurrentCieSignal.u16_MultiplexValue = rc_CurrentOscCanSignal.u16_MultiplexValue;
          c_CurrentCieSignal.u32_J1939Spn = rc_CurrentOscCanSignal.u32_J1939SuspectParameterNumber;
+         c_CurrentCieSignal.e_J1939StringEncodingType = rc_CurrentOscCanSignal.e_J1939StringEncodingType;
 
          // fill up data pool list elements of signal
          const C_OscNodeDataPoolListElement * const pc_OscElement = C_PuiSdHandler::h_GetInstance()->

@@ -87,6 +87,7 @@ public:
    const stw::opensyde_core::C_OscSuSequencesNodeUpdateStates & GetNodeUpdateStates(void) const;
    bool IsNodeConnectStatesSet(void) const;
    bool IsNodeUpdateStatesSet(void) const;
+   std::list<stw::scl::C_SclString> GetNonMatchingTargetDataBlocks(void) const;
 
 private:
    void m_CheckThirdParty(void);
@@ -97,6 +98,7 @@ private:
    void m_InitPackageDataForOtherFiles(const stw::opensyde_core::C_OscViewNodeUpdate & orc_UpdateInformation);
    void m_InitStatusFromPackage(const stw::opensyde_gui_logic::C_SyvUpDeviceInfo & orc_DeviceApplicationInfos,
                                 const stw::opensyde_core::C_OscNode & orc_Node);
+   void m_HandleMissingDataBlocks(void) const;
 
    uint32_t mu32_ViewIndex;
    uint32_t mu32_NodeIndex;

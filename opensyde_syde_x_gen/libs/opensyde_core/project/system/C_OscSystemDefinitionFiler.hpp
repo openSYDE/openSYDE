@@ -19,6 +19,7 @@
 #include "C_OscSystemBus.hpp"
 #include "C_OscSystemBusFiler.hpp"
 #include "C_OscSystemDefinition.hpp"
+#include "C_OscSystemLoadErrorInfo.hpp"
 #include "C_OscXmlParser.hpp"
 
 /* -- Namespace ----------------------------------------------------------------------------------------------------- */
@@ -41,7 +42,7 @@ public:
                                              const std::vector<uint8_t> * const opc_NodesToLoad = NULL,
                                              const bool oq_SkipContent = false,
                                              const stw::scl::C_SclString * const opc_ExpectedNodeName = NULL,
-                                             std::vector<stw::scl::C_SclString> * const opc_ErrorDetailsMissingDevices = NULL);
+                                             C_OscSystemLoadErrorInfo * const opc_ErrorInfo = NULL);
    static int32_t h_SaveSystemDefinitionFile(const C_OscSystemDefinition & orc_SystemDefinition,
                                              const stw::scl::C_SclString & orc_Path,
                                              std::vector<stw::scl::C_SclString> * const opc_CreatedFiles = NULL);
@@ -52,7 +53,7 @@ public:
                               const std::vector<uint8_t> * const opc_NodesToLoad = NULL,
                               const bool oq_SkipContent = false,
                               const stw::scl::C_SclString * const opc_ExpectedNodeName = NULL,
-                              std::vector<stw::scl::C_SclString> * const opc_ErrorDetailsMissingDevices = NULL);
+                              C_OscSystemLoadErrorInfo * const opc_ErrorInfo = NULL);
    static int32_t h_LoadBuses(std::vector<C_OscSystemBus> & orc_Buses, C_OscXmlParserBase & orc_XmlParser);
    static int32_t h_SaveNodes(const std::vector<C_OscNode> & orc_Nodes, C_OscXmlParserBase & orc_XmlParser,
                               const stw::scl::C_SclString & orc_BasePath,
@@ -67,13 +68,15 @@ public:
                                          const std::vector<uint8_t> * const opc_NodesToLoad = NULL,
                                          const bool oq_SkipContent = false,
                                          const stw::scl::C_SclString * const opc_ExpectedNodeName = NULL,
-                                         std::vector<stw::scl::C_SclString> * const opc_ErrorDetailsMissingDevices = NULL);
+                                         C_OscSystemLoadErrorInfo * const opc_ErrorInfo = NULL);
    static int32_t h_SaveSystemDefinition(const C_OscSystemDefinition & orc_SystemDefinition,
                                          C_OscXmlParserBase & orc_XmlParser, const stw::scl::C_SclString & orc_BasePath,
                                          std::vector<stw::scl::C_SclString> * const opc_CreatedFiles);
 
    static void h_SplitDeviceType(const stw::scl::C_SclString & orc_CompleteType, stw::scl::C_SclString & orc_MainType,
                                  stw::scl::C_SclString & orc_SubType);
+   static void h_CheckSysDefAgainstDevDef(const C_OscSystemDefinition & orc_SystemDefinition,
+                                          C_OscSystemLoadErrorInfo * const opc_ErrorInfo);
 
    ///known file versions
    static const uint16_t hu16_FILE_VERSION_1 = 1U;

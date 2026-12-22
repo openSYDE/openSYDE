@@ -1268,7 +1268,7 @@ int32_t C_CamMetTreeModel::h_EnumToColumn(const C_CamMetTreeModel::E_Columns oe_
 //----------------------------------------------------------------------------------------------------------------------
 /*! \brief  Get message at row
 
-   \param[in]  os32_Row  Current row
+   \param[in]  os32_Row    Current row
 
    \return
    NULL Message not found
@@ -1289,10 +1289,10 @@ const C_CamMetTreeLoggerData * C_CamMetTreeModel::GetMessageData(const int32_t o
    else
    {
       //If unique messages: look in map
-      const QMap<C_SclString, C_SclString>::const_iterator c_ItOrder =
+      const QVector<std::pair<stw::scl::C_SclString, stw::scl::C_SclString> >::const_iterator c_ItOrder =
          this->mc_UniqueMessagesOrdering.begin() + os32_Row;
       const QMap<C_SclString, C_CamMetTreeLoggerData>::const_iterator c_It =
-         this->mc_UniqueMessages.find(c_ItOrder.value());
+         this->mc_UniqueMessages.find(c_ItOrder->second);
       if (c_It != this->mc_UniqueMessages.end())
       {
          pc_Retval = &c_It.value();
@@ -1858,11 +1858,11 @@ void C_CamMetTreeModel::m_HandleNewUniqueMessageForExistingUniqueMessage(const C
    rc_Message.c_TimeStampRelative = C_OscComMessageLoggerData::h_GetTimestampAsString(u64_RelativeTimestamp);
 
    //Search existing item index
-   for (QMap<stw::scl::C_SclString,
-             stw::scl::C_SclString>::const_iterator c_ItMsg = this->mc_UniqueMessagesOrdering.begin();
+   for (QVector<std::pair<stw::scl::C_SclString, stw::scl::C_SclString> >::const_iterator c_ItMsg =
+           this->mc_UniqueMessagesOrdering.begin();
         c_ItMsg != this->mc_UniqueMessagesOrdering.end(); ++c_ItMsg)
    {
-      if (c_ItMsg.value() == orc_ExistingMessageKey)
+      if (c_ItMsg->second == orc_ExistingMessageKey)
       {
          break;
       }
@@ -1913,7 +1913,7 @@ void C_CamMetTreeModel::m_HandleNewUniqueMessage(const C_CamMetTreeLoggerData & 
    QMap<C_SclString, C_CamMetTreeLoggerData>::iterator c_NewPos;
    //Handle begin!
    C_TblTreSimpleItem * const pc_NewItem = new C_TblTreSimpleItem();
-   const int32_t s32_EstimatedPosIndex = this->m_GetPosIndexForUniqueMessage(orc_Message.c_TimeStampAbsoluteStart);
+   const int32_t s32_EstimatedPosIndex = static_cast<int32_t>(this->mc_UniqueMessagesOrdering.size());
    //Update tree with known index
    m_UpdateTreeItemBasedOnMessage(pc_NewItem, orc_Message, false, s32_EstimatedPosIndex);
    this->mpc_RootItemStatic->InsertChild(s32_EstimatedPosIndex, pc_NewItem);
@@ -1928,7 +1928,9 @@ void C_CamMetTreeModel::m_HandleNewUniqueMessage(const C_CamMetTreeLoggerData & 
    }
 
    //Insert new item
-   this->mc_UniqueMessagesOrdering.insert(orc_Message.c_TimeStampAbsoluteStart, orc_Message.c_CanIdDec);
+   this->mc_UniqueMessagesOrdering.emplaceBack(std::pair<stw::scl::C_SclString,
+                                                         stw::scl::C_SclString>(orc_Message.c_TimeStampAbsoluteStart,
+                                                                                orc_Message.c_CanIdDec));
    c_NewPos = this->mc_UniqueMessages.insert(orc_Message.c_CanIdDec, orc_Message);
    // New message, new data. Update the timestamp of the CAN message data and its bytes
    c_NewPos->c_GreyOutInformation.u32_DataChangedTimeStamp =
@@ -1950,32 +1952,6 @@ void C_CamMetTreeModel::m_HandleNewUniqueMessage(const C_CamMetTreeLoggerData & 
    {
       this->endInsertRows();
    }
-}
-
-//----------------------------------------------------------------------------------------------------------------------
-/*! \brief  Get message row index for the current timestamp (may be estimated)
-
-   \param[in]  orc_AbsoluteTimeStamp   Time stamp to work with
-
-   \return
-   Index of new message (may be estimated)
-*/
-//----------------------------------------------------------------------------------------------------------------------
-int32_t C_CamMetTreeModel::m_GetPosIndexForUniqueMessage(const C_SclString & orc_AbsoluteTimeStamp) const
-{
-   int32_t s32_EstimatedPosIndex = 0;
-   //Get first valid item after the position it should be at
-   const QMap<C_SclString, C_SclString>::const_iterator c_EstimatedPos = this->mc_UniqueMessagesOrdering.upperBound(
-      orc_AbsoluteTimeStamp);
-
-   //Calc estimated new position index
-   for (QMap<C_SclString, C_SclString>::const_iterator c_ItUniqueMessages = this->mc_UniqueMessagesOrdering.begin();
-        (c_ItUniqueMessages != this->mc_UniqueMessagesOrdering.end()) && (c_ItUniqueMessages != c_EstimatedPos);
-        ++c_ItUniqueMessages)
-   {
-      ++s32_EstimatedPosIndex;
-   }
-   return s32_EstimatedPosIndex;
 }
 
 //----------------------------------------------------------------------------------------------------------------------

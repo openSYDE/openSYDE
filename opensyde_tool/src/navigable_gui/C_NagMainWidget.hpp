@@ -16,6 +16,7 @@
 
 #include "stwtypes.hpp"
 #include "C_SclString.hpp"
+#include "C_OscSystemLoadErrorInfo.hpp"
 
 /* -- Namespace ----------------------------------------------------------------------------------------------------- */
 
@@ -89,10 +90,10 @@ private:
    void m_OnClear(void);
    void m_OnIndexClicked(const QModelIndex & orc_ModelIndex);
    int32_t m_LoadConcreteProject(uint16_t * const opu16_FileVersion,
-                                 std::vector<stw::scl::C_SclString> * const opc_ErrorDetailsMissingDevices);
+                                 stw::opensyde_core::C_OscSystemLoadErrorInfo * const opc_ErrorInfo);
    int32_t m_GetPassword(QString & orc_Password);
    void m_CancelPasswordDialog(uint16_t ou16_ProjectFileVersion,
-                               std::vector<stw::scl::C_SclString> * const opc_ErrorDetailsMissingDevices);
+                               stw::opensyde_core::C_OscSystemLoadErrorInfo * const opc_ErrorInfo);
    void m_SetNameStringLength(void);
 
    Ui::C_NagMainWidget * mpc_Ui;

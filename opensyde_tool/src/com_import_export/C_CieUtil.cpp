@@ -465,12 +465,13 @@ int32_t C_CieUtil::h_GetDeviceInfo(const uint32_t ou32_DeviceNodeIndex, const ui
             orc_NodeAssignment.c_ImportData =
                C_CieDataPoolListAdapter::h_GetStructureFromDcfAndEdsFileImport(c_OscRxMessageData,
                                                                                c_OscTxMessageData,
-                                                                               c_ImportMessagesPerMessage);
+                                                                               c_ImportMessagesPerMessage,
+                                                                               C_OscCanProtocol::eCAN_OPEN);
             orc_InvalidNodeAssignment.c_ImportData =
                C_CieDataPoolListAdapter::h_GetStructureFromDcfAndEdsFileImport(
                   c_InvalidOscRxMessageData,
                   c_InvalidOscTxMessageData,
-                  c_InvalidImportMessagesPerMessage);
+                  c_InvalidImportMessagesPerMessage, C_OscCanProtocol::eCAN_OPEN);
             if (C_PuiSdHandler::h_GetInstance()->TranslateCanInterfaceIndexToId(ou32_DeviceNodeIndex,
                                                                                 ou32_DeviceNodeInterfaceIndex,
                                                                                 u8_InterfaceId) == C_NO_ERR)
@@ -731,7 +732,8 @@ int32_t C_CieUtil::mh_ImportDbcFile(const uint32_t ou32_BusIndex, const C_OscCan
                // get openSYDE Ui data pool list structure
                C_CieImportDataAssignment c_NodeAssignmentConverted;
                c_NodeAssignmentConverted.c_ImportData =
-                  C_CieDataPoolListAdapter::h_GetStructureFromDbcFileImport(rc_CurrentAssignment.c_CieNode);
+                  C_CieDataPoolListAdapter::h_GetStructureFromDbcFileImport(rc_CurrentAssignment.c_CieNode,
+                                                                            oe_ProtocolType);
                if ((rc_CurrentAssignment.s32_AssignedOsyNodeIndex >= 0) &&
                    (rc_CurrentAssignment.s32_AssignedOsyInterfaceIndex >= 0))
                {
@@ -881,7 +883,8 @@ int32_t C_CieUtil::mh_ImportDcfEdsFile(const uint32_t ou32_BusIndex, const C_Osc
                c_NodeAssignment.c_ImportData =
                   C_CieDataPoolListAdapter::h_GetStructureFromDcfAndEdsFileImport(c_OscRxMessageData,
                                                                                   c_OscTxMessageData,
-                                                                                  c_ImportMessagesPerMessage);
+                                                                                  c_ImportMessagesPerMessage,
+                                                                                  oe_ProtocolType);
                if ((c_NodeAssignment.c_ImportData.c_Core.c_OscRxMessageData.size() > 0UL) ||
                    (c_NodeAssignment.c_ImportData.c_Core.c_OscTxMessageData.size() > 0UL))
                {

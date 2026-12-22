@@ -34,6 +34,7 @@ using namespace stw::opensyde_gui_elements;
 using namespace stw::opensyde_core;
 
 /* -- Module Global Constants --------------------------------------------------------------------------------------- */
+const int32_t C_SdNdeDpUtil::hs32_COMBO_BOX_TYPE_INDEX_STRING = 10;
 
 /* -- Types --------------------------------------------------------------------------------------------------------- */
 
@@ -101,7 +102,7 @@ void C_SdNdeDpUtil::h_ConvertToElementGeneric(const stw::opensyde_core::C_OscNod
    case eELEMENT_VALUE_TYPE:
       if (orc_OscElement.q_InterpretAsString == true)
       {
-         orc_Generic = 10;
+         orc_Generic = C_SdNdeDpUtil::hs32_COMBO_BOX_TYPE_INDEX_STRING;
       }
       else
       {
@@ -217,6 +218,30 @@ int8_t C_SdNdeDpUtil::h_ConvertContentTypeToComboBox(const C_OscNodeDataPoolCont
    }
 
    return s8_Retval;
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Fill content type combo box
+
+   \param[in,out]  opc_ComboBox  Combo box
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void C_SdNdeDpUtil::h_FillContentTypeComboBox(QComboBox * const opc_ComboBox)
+{
+   if (opc_ComboBox != NULL)
+   {
+      opc_ComboBox->addItem(C_GtGetText::h_GetText("uint8 - data type 8bit unsigned"));
+      opc_ComboBox->addItem(C_GtGetText::h_GetText("sint8 - data type 8bit signed"));
+      opc_ComboBox->addItem(C_GtGetText::h_GetText("uint16 - data type 16bit unsigned"));
+      opc_ComboBox->addItem(C_GtGetText::h_GetText("sint16 - data type 16bit signed"));
+      opc_ComboBox->addItem(C_GtGetText::h_GetText("uint32 - data type 32bit unsigned"));
+      opc_ComboBox->addItem(C_GtGetText::h_GetText("sint32 - data type 32bit signed"));
+      opc_ComboBox->addItem(C_GtGetText::h_GetText("uint64 - data type 64bit unsigned"));
+      opc_ComboBox->addItem(C_GtGetText::h_GetText("sint64 - data type 64bit signed"));
+      opc_ComboBox->addItem(C_GtGetText::h_GetText("float32 - data type IEEE 32bit float"));
+      opc_ComboBox->addItem(C_GtGetText::h_GetText("float64 - data type IEEE 64bit float"));
+      opc_ComboBox->addItem(C_GtGetText::h_GetText("string - character array"));
+   }
 }
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -449,7 +474,7 @@ QWidget * C_SdNdeDpUtil::h_CreateGenericEditor(QWidget * const opc_Parent, const
             pc_LineEdit = new C_OgeLeParam(opc_Parent);
          }
          //Restrict count
-         pc_LineEdit->setMaxLength(static_cast<int32_t>(orc_Min.GetArraySize()) - 1);
+         pc_LineEdit->setMaxLength(h_GetLineEditSize(orc_Min));
          pc_Retval = pc_LineEdit;
       }
       else if (c_Data.type() == QVariant::Point)
@@ -481,6 +506,20 @@ QWidget * C_SdNdeDpUtil::h_CreateGenericEditor(QWidget * const opc_Parent, const
       }
    }
    return pc_Retval;
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Get line edit size
+
+   \param[in]  orc_Min  Min
+
+   \return
+   Line edit size
+*/
+//----------------------------------------------------------------------------------------------------------------------
+int32_t C_SdNdeDpUtil::h_GetLineEditSize(const opensyde_core::C_OscNodeDataPoolContent & orc_Min)
+{
+   return static_cast<int32_t>(orc_Min.GetArraySize()) - 1;
 }
 
 //----------------------------------------------------------------------------------------------------------------------

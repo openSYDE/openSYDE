@@ -74,8 +74,11 @@ padding-bottom: 1px;
 }
 
 /* Grid */
-stw--opensyde_gui--C_CamGenSigTableView::item {
+stw--opensyde_gui--C_CamGenSigTableView::item 
+{
 margin: 1px;
+/*use items background color on margin too (else when pressing mouse and moving over columns, a grey line appears):*/
+background-clip: margin; 
 }
 
 stw--opensyde_gui--C_CamGenTableView::indicator:checked:enabled,

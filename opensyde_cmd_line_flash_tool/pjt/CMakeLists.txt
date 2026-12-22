@@ -35,6 +35,7 @@ set(OPENSYDE_CORE_SKIP_SYSTEM_PACKAGE_HANDLING     1)
 set(OPENSYDE_CORE_SKIP_WINDOWS_DRIVERS             0)
 set(OPENSYDE_CORE_SKIP_WINDOWS_TARGET              0)
 set(OPENSYDE_CORE_SKIP_SECURITY                    1)
+set(OPENSYDE_CORE_SKIP_SECURITY_CRYPTO_AGENT_UTILS 1)
 
 # warn a lot
 # Unfortunately forcing C90 by using "-Wc90-c99-compat" or "-std=c89" would (correctly) also prohibit

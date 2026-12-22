@@ -621,7 +621,7 @@ void C_SdNdeDpProperties::m_OkClicked(void)
    {
       c_Details += static_cast<QString>(
          C_GtGetText::h_GetText("The selected related Data Block \"%1\" already owns a Datapool of protocol type %2. "
-                                "Maximum one COMM Datapool for each of OSI Layer 2, ECeS and ECoS is allowed."))
+                                "Maximum one COMM Datapool for each protocol type is allowed."))
                    .arg(this->mpc_Ui->pc_ComboBoxApplication->currentText())
                    .arg(C_PuiSdUtil::h_ConvertProtocolTypeToString(this->m_GetSelectedProtocol()));
       // Do not accept

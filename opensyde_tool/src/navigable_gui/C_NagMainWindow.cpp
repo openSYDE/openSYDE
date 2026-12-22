@@ -111,12 +111,12 @@ C_NagMainWindow::C_NagMainWindow(const uint16_t ou16_Timer) :
    // load devices so they are known to UI
    //lint -e{1938}  static const is guaranteed preinitialized before main
    stw::opensyde_core::C_OscSystemDefinition::hc_Devices.LoadFromFile(
-      C_Uti::h_GetAbsolutePathFromExe("../devices/devices.ini").toStdString().c_str(), false, NULL);
+      C_Uti::h_GetAbsolutePathFromExe(mc_DEVICES_PATH).toStdString().c_str(), false, NULL);
 
    C_PuiUtil::h_ChangeRelativePathsInUserDevicesIniToDevicesFolder();
    //lint -e{1938}  static const is guaranteed preinitialized before main
    stw::opensyde_core::C_OscSystemDefinition::hc_Devices.LoadFromFile(
-      C_Uti::h_GetAbsolutePathFromExe("../devices/user_devices.ini").toStdString().c_str(), true, NULL);
+      C_Uti::h_GetAbsolutePathFromExe(mc_USER_DEVICES_PATH).toStdString().c_str(), true, NULL);
 
    this->mpc_MainWidget = new C_NagMainWidget(this->mpc_Ui->pc_workAreaWidget);
    this->mpc_UseCaseWidget = new C_NagUseCaseViewWidget(this->mpc_Ui->pc_workAreaWidget);

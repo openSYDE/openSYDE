@@ -74,6 +74,7 @@ public:
    void SetCurrentColumnWidths(const std::vector<int32_t> & orc_ColumnWidths);
    std::vector<int32_t> GetCurrentColumnWidths(void) const;
    void CanFilterMsgDropped(void);
+   void MsgDroppedToMessageGenerator();
 
 protected:
    void showEvent(QShowEvent * const opc_Event) override;
@@ -101,6 +102,7 @@ private:
    QAction * mpc_ActionExpandAll;
    QAction * mpc_ActionCollapseAll;
    QAction * mpc_AddFilter;
+   QAction * mpc_AddToMessageGenerator;
    bool mq_UniqueMessageMode;
    bool mq_IsRunning;
    const bool mq_AllowSorting;
@@ -120,7 +122,9 @@ private:
    void m_ExpandAll(void);
    void m_CollapseAll(void);
    void m_AddFilter();
+   void m_AddToMessageGenerator();
    void m_OnAddFilterClicked();
+   void m_OnAddToMessageGeneratorClicked();
    void m_OnCollapse(const QModelIndex & orc_Index);
    std::vector<int32_t> m_GetCurrentColumnPositionIndices(void) const;
    void m_SetColumnPositionIndices(const std::vector<int32_t> & orc_NewColPositionIndices);
@@ -141,6 +145,10 @@ private:
 Q_SIGNALS:
    void SigEmitAddFilter();
    void SigEmitAddFilterToParentWidget(const QList<int32_t> oc_CanMsgId, const QList<uint8_t> oc_CanMsgXtd);
+   void SigEmitAddToMessageGenerator();
+   void SigEmitAddToMessageGeneratorWidget(const QList<int32_t> oc_CanMsgId, const QList<uint8_t> oc_CanMsgXtd,
+                                           const QList<uint8_t> oc_CanMsgDlc, const QList<uint8_t> oc_CanMsgRtr,
+                                           const QList<QList<uint8_t> > oc_CanMsgData);
 };
 
 /* -- Extern Global Variables --------------------------------------------------------------------------------------- */

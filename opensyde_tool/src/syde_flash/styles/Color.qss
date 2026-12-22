@@ -31,6 +31,7 @@ stw--opensyde_gui_elements--C_CamOgeCbxWhite QListView::item:!selected:hover,
 stw--opensyde_gui_elements--C_CamOgeCbxTableSmall QListView::item:!selected:hover,
 stw--opensyde_gui--C_FlaConNodeConfigPopup,
 stw--opensyde_gui--C_FlaSenSearchNodePopup,
+stw--opensyde_gui--C_FlaUpListWidget,
 stw--opensyde_gui--C_SyvDcConnectedNodeList,
 stw--opensyde_gui--C_FlaUpHexFileView,
 stw--opensyde_gui--C_FlaBottomBar

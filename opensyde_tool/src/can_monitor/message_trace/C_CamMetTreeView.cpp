@@ -88,6 +88,7 @@ C_CamMetTreeView::C_CamMetTreeView(QWidget * const opc_Parent) :
    this->header()->setStretchLastSection(false);
 
    this->setSelectionMode(QAbstractItemView::ExtendedSelection);
+   this->setWordWrap(false);
 
    //Buttons
    this->mpc_PushButtonScrollTop = new C_OgePubIconOnly(this->verticalScrollBar());
@@ -143,6 +144,7 @@ C_CamMetTreeView::C_CamMetTreeView(QWidget * const opc_Parent) :
       &C_CamMetTreeView::m_RestoreUserSettings);
 
    connect(this, &C_CamMetTreeView::SigEmitAddFilter, this, &C_CamMetTreeView::m_AddFilter);
+   connect(this, &C_CamMetTreeView::SigEmitAddToMessageGenerator, this, &C_CamMetTreeView::m_AddToMessageGenerator);
 
    this->setDropIndicatorShown(true);
    this->setDragEnabled(true);
@@ -504,6 +506,18 @@ void C_CamMetTreeView::CanFilterMsgDropped()
 {
    C_CamMetTreeView::m_AddFilter();
 }
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Function call of connect mechanism from parent widget constructor. Adding message to message generator
+  widget on dragged item by calling the function "m_AddFilter"
+
+   \return
+   void
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void C_CamMetTreeView::MsgDroppedToMessageGenerator()
+{
+   this->m_AddToMessageGenerator();
+}
 
 //----------------------------------------------------------------------------------------------------------------------
 /*! \brief  Overwritten show event slot
@@ -803,8 +817,14 @@ void C_CamMetTreeView::m_SetupContextMenu(void)
                                                            static_cast<int32_t>(Qt::CTRL) +
                                                            static_cast<int32_t>(Qt::Key_C));
 
+   this->mpc_ContextMenu->addSeparator();
+
    this->mpc_AddFilter = this->mpc_ContextMenu->addAction(C_GtGetText::h_GetText("Add to Receive Filter"),
                                                           this, &C_CamMetTreeView::m_OnAddFilterClicked);
+   this->mpc_AddToMessageGenerator = this->mpc_ContextMenu->addAction(C_GtGetText::h_GetText(
+                                                                         "Add to Message Generator"),
+                                                                      this,
+                                                                      &C_CamMetTreeView::m_OnAddToMessageGeneratorClicked);
 
    this->mpc_ContextMenu->addSeparator();
 
@@ -1156,6 +1176,112 @@ void C_CamMetTreeView::m_AddFilter()
       this->clearSelection();
    }
 }
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  For adding Message Generator from context menu and by drag and drop action, getting the selected row index
+ *  complete data. Sending QList of selected messages Can Id's, DLC, Data, XTD and RTR to parent widget for further process
+ *  Here the SelectedRowIndexs = (number of selected rows X number of columns in a row) so we filtering
+ *  extact number of rows selected by using (SelectedRowIndexs.size() % columns in a row)
+
+   \return
+   Emit signal, which will be caught in parent widget (C_CamMainWindow)
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void C_CamMetTreeView::m_AddToMessageGenerator()
+{
+   if (this->selectionModel()->hasSelection())
+   {
+      QList<int32_t> c_SelectedRowListMessagesCanId;
+      QList<uint8_t> c_SelectedRowListMessagesXtd;
+      QList<uint8_t> c_SelectedRowListMessagesDlc;
+      QList<uint8_t> c_SelectedRowListMessagesRtr;
+      QList<QList<uint8_t> > c_SelectedRowListMessagesData;
+
+      QSet<int32_t> c_ProcessedRows;
+
+      const QModelIndexList c_Indices =
+         this->selectionModel()->selectedIndexes();
+
+      for (QModelIndexList::const_iterator c_It = c_Indices.begin();
+           c_It != c_Indices.end();
+           ++c_It)
+      {
+         const QModelIndex & rc_Index = *c_It;
+
+         int32_t s32_Row = 0;
+
+         if (rc_Index.parent().isValid() == false)
+         {
+            s32_Row =
+               this->mc_SortProxyModel.mapToSource(rc_Index).row();
+         }
+         else
+         {
+            s32_Row =
+               this->mc_SortProxyModel.mapToSource(
+                  rc_Index.parent()).row();
+         }
+
+         if (c_ProcessedRows.contains(s32_Row) == false)
+         {
+            c_ProcessedRows.insert(s32_Row);
+
+            const auto * const pc_MessageData =
+               this->mc_Model.GetMessageData(s32_Row);
+
+            if (pc_MessageData != NULL)
+            {
+               if (pc_MessageData->c_CanMsg.u8_XTD == 0U)
+               {
+                  c_SelectedRowListMessagesCanId <<
+                     pc_MessageData->c_CanIdDec.ToInt();
+               }
+               else
+               {
+                  c_SelectedRowListMessagesCanId <<
+                     static_cast<int32_t>(
+                     pc_MessageData->c_CanMsg.u32_ID);
+               }
+
+               c_SelectedRowListMessagesXtd <<
+                  pc_MessageData->c_CanMsg.u8_XTD;
+
+               c_SelectedRowListMessagesDlc <<
+                  pc_MessageData->c_CanMsg.u8_DLC;
+
+               c_SelectedRowListMessagesRtr <<
+                  pc_MessageData->c_CanMsg.u8_RTR;
+
+               QList<uint8_t> c_Data;
+
+               for (uint8_t u8_Index = 0U;
+                    u8_Index < pc_MessageData->c_CanMsg.u8_DLC;
+                    ++u8_Index)
+               {
+                  c_Data.append(
+                     pc_MessageData->c_CanMsg.au8_Data[u8_Index]);
+               }
+
+               c_SelectedRowListMessagesData.append(c_Data);
+            }
+         }
+      }
+
+      const int32_t s32_MessageCount =
+         static_cast<int32_t>(c_SelectedRowListMessagesCanId.size());
+
+      if (s32_MessageCount > 0)
+      {
+         Q_EMIT (this->SigEmitAddToMessageGeneratorWidget(
+                    c_SelectedRowListMessagesCanId,
+                    c_SelectedRowListMessagesXtd,
+                    c_SelectedRowListMessagesDlc,
+                    c_SelectedRowListMessagesRtr,
+                    c_SelectedRowListMessagesData));
+      }
+
+      this->clearSelection();
+   }
+}
 
 //----------------------------------------------------------------------------------------------------------------------
 /*! \brief  Function call on context menu "Add filter" action click. Emit an signal which can be used in connect
@@ -1168,6 +1294,18 @@ void C_CamMetTreeView::m_AddFilter()
 void C_CamMetTreeView::m_OnAddFilterClicked()
 {
    Q_EMIT C_CamMetTreeView::SigEmitAddFilter();
+}
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Function call on context menu "Add to Message Generator" action click. Emit an signal which can be used in connect
+ *  mechanism from constructor
+
+   \return
+   Emit an signal
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void C_CamMetTreeView::m_OnAddToMessageGeneratorClicked()
+{
+   Q_EMIT C_CamMetTreeView::SigEmitAddToMessageGenerator();
 }
 //----------------------------------------------------------------------------------------------------------------------
 /*! \brief  Expand all messages and update geometry

@@ -17,6 +17,7 @@
 
 #include "C_TblTreItem.hpp"
 #include "C_TblTreModel.hpp"
+#include "C_CieConverter.hpp"
 #include "C_OscCanMessage.hpp"
 #include "C_OscNodeDataPoolListElement.hpp"
 
@@ -54,9 +55,12 @@ private:
    void m_Init(void);
    C_TblTreItem * m_CreateAndFillDatabaseNode(const QString & orc_File, C_TblTreSimpleItem * const opc_ParentItem);
    void m_CreateAndFillMessageNode(const stw::opensyde_core::C_OscCanMessage & orc_Message,
-                                   C_TblTreSimpleItem * const opc_ParentItem);
+                                   C_TblTreSimpleItem * const opc_ParentItem, const bool oq_ContainsStringSignal);
    static void mh_CombineIndices(std::vector<std::array<QString, 2> > & orc_BigVectorToAppendTo,
                                  const std::vector<std::array<QString, 2> > & orc_SmallVectorToAdd);
+   static bool mh_CheckContainsStringSignal(const C_CieConverter::C_CieCanMessage & orc_Message);
+   static bool mh_CheckContainsStringSignal(const stw::opensyde_core::C_OscCanMessage & orc_Message,
+                                            const stw::opensyde_core::C_OscNodeDataPoolList & orc_List);
 };
 
 /* -- Extern Global Variables --------------------------------------------------------------------------------------- */

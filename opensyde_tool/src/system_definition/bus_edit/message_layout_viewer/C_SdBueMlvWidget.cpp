@@ -62,9 +62,7 @@ C_SdBueMlvWidget::C_SdBueMlvWidget(QWidget * const opc_Parent) :
    this->mpc_Scene = new C_SdBueMlvGraphicsScene();
 
    this->mpc_Ui->pc_GraphicsView->setScene(this->mpc_Scene);
-
-   this->mpc_Scene->setSceneRect(0.0, 0.0, static_cast<float64_t>(this->mpc_Ui->pc_GraphicsView->width()),
-                                 static_cast<float64_t>(this->mpc_Ui->pc_GraphicsView->height()));
+   this->mpc_Scene->UpdateSceneRect();
 
    this->mpc_Ui->pc_GraphicsView->horizontalScrollBar()->setValue(0);
    this->mpc_Ui->pc_GraphicsView->verticalScrollBar()->setValue(0);
@@ -196,6 +194,28 @@ void C_SdBueMlvWidget::SelectSignal(const C_OscCanMessageIdentificationIndices &
    if (this->mpc_Scene != NULL)
    {
       this->mpc_Scene->SetSignal(ou32_SignalIndex);
+
+      // J1939: Scroll to the selected signal
+      if (this->me_Protocol == C_OscCanProtocol::eJ1939)
+      {
+         const QRectF c_SignalBounds = this->mpc_Scene->GetSignalBoundingRect(ou32_SignalIndex);
+
+         if (c_SignalBounds.isValid())
+         {
+            const QRectF c_VisibleBounds = this->mpc_Ui->pc_GraphicsView->mapToScene(
+               this->mpc_Ui->pc_GraphicsView->viewport()->rect()).boundingRect();
+            const bool q_SignalFitsInView = (c_SignalBounds.width() <= c_VisibleBounds.width()) &&
+                                            (c_SignalBounds.height() <= c_VisibleBounds.height());
+
+            // A signal larger than 8byte can never be shown completely. Do not scroll in this case
+            // if at least a part of it is already visible to avoid an unexpected jump of the view
+            if ((q_SignalFitsInView == true) ||
+                (c_SignalBounds.intersects(c_VisibleBounds) == false))
+            {
+               this->mpc_Ui->pc_GraphicsView->ensureVisible(c_SignalBounds);
+            }
+         }
+      }
    }
 }
 
@@ -222,9 +242,7 @@ void C_SdBueMlvWidget::resizeEvent(QResizeEvent * const opc_Event)
 
    if (this->mpc_Scene != NULL)
    {
-      this->mpc_Scene->setSceneRect(0.0, 0.0,
-                                    static_cast<float64_t>(this->mpc_Ui->pc_GraphicsView->width()),
-                                    static_cast<float64_t>(this->mpc_Ui->pc_GraphicsView->height()));
+      this->mpc_Scene->UpdateSceneRect();
    }
 }
 

@@ -22,6 +22,7 @@
 #include "C_SdTooltipUtil.hpp"
 #include "C_SdNdeDpContentUtil.hpp"
 #include "TglUtils.hpp"
+#include "C_CieImportDbc.hpp"
 #include "C_SdBueCoAddSignalsModel.hpp"
 
 /* -- Used Namespaces ----------------------------------------------------------------------------------------------- */
@@ -140,6 +141,15 @@ QVariant C_SdBueSignalTableModel::headerData(const int32_t os32_Section, const Q
          case eVALUE_TYPE:
             c_Retval = C_GtGetText::h_GetText("Value type");
             break;
+         case eIS_STRING:
+            c_Retval = C_GtGetText::h_GetText("Is string");
+            break;
+         case eSTRING_LENGTH:
+            c_Retval = C_GtGetText::h_GetText("String length");
+            break;
+         case eSTRING_ENCODING:
+            c_Retval = C_GtGetText::h_GetText("String encoding");
+            break;
          case eINITIAL_VALUE:
             c_Retval = C_GtGetText::h_GetText("Initial value");
             break;
@@ -214,7 +224,7 @@ int32_t C_SdBueSignalTableModel::columnCount(const QModelIndex & orc_Parent) con
    if (!orc_Parent.isValid())
    {
       //For table parent should always be invalid
-      s32_Retval = 19;
+      s32_Retval = 22;
    }
    return s32_Retval;
 }
@@ -250,6 +260,17 @@ QVariant C_SdBueSignalTableModel::data(const QModelIndex & orc_Index, const int3
                c_Retval = this->mc_SigInfoAll[s32_Index].c_SignalData.s32_AutoMinMax;
             }
          }
+         else if (e_Col == eIS_STRING)
+         {
+            const int32_t s32_Index = orc_Index.row();
+            if (static_cast<uint32_t>(s32_Index) < this->mc_SigInfoAll.size())
+            {
+               c_Retval = this->mc_SigInfoAll[s32_Index].c_SignalData.s32_IsString;
+            }
+         }
+         else
+         {
+         }
       }
       else if (os32_Role == ms32_USER_ROLE_ICON)
       {
@@ -282,6 +303,9 @@ QVariant C_SdBueSignalTableModel::data(const QModelIndex & orc_Index, const int3
          case eSTART_BIT:
          case eJ1939_SPN:
          case eCAN_OPEN_INDEX:
+         case eIS_STRING:
+         case eSTRING_LENGTH:
+         case eSTRING_ENCODING:
             //No decoration
             break;
          default:
@@ -328,7 +352,7 @@ Qt::ItemFlags C_SdBueSignalTableModel::flags(const QModelIndex & orc_Index) cons
       //Each item
       c_Retval = QAbstractTableModel::flags(orc_Index);
       //Add edit
-      if (e_Col == eAUTO_MIN_MAX)
+      if ((e_Col == eAUTO_MIN_MAX) || (e_Col == eIS_STRING))
       {
          //Check box
          c_Retval = c_Retval | Qt::ItemIsUserCheckable;
@@ -396,24 +420,33 @@ C_SdBueSignalTableModel::E_Columns C_SdBueSignalTableModel::h_ColumnToEnum(const
       e_Retval = eVALUE_TYPE;
       break;
    case 12:
-      e_Retval = eINITIAL_VALUE;
+      e_Retval = eIS_STRING;
       break;
    case 13:
-      e_Retval = eFACTOR;
+      e_Retval = eSTRING_LENGTH;
       break;
    case 14:
-      e_Retval = eOFFSET;
+      e_Retval = eSTRING_ENCODING;
       break;
    case 15:
-      e_Retval = eAUTO_MIN_MAX;
+      e_Retval = eINITIAL_VALUE;
       break;
    case 16:
-      e_Retval = eMINIMUM_VALUE;
+      e_Retval = eFACTOR;
       break;
    case 17:
-      e_Retval = eMAXIMUM_VALUE;
+      e_Retval = eOFFSET;
       break;
    case 18:
+      e_Retval = eAUTO_MIN_MAX;
+      break;
+   case 19:
+      e_Retval = eMINIMUM_VALUE;
+      break;
+   case 20:
+      e_Retval = eMAXIMUM_VALUE;
+      break;
+   case 21:
       e_Retval = eUNIT;
       break;
    default:
@@ -476,26 +509,35 @@ int32_t C_SdBueSignalTableModel::h_EnumToColumn(const C_SdBueSignalTableModel::E
    case eVALUE_TYPE:
       s32_Retval = 11;
       break;
-   case eINITIAL_VALUE:
+   case eIS_STRING:
       s32_Retval = 12;
       break;
-   case eFACTOR:
+   case eSTRING_LENGTH:
       s32_Retval = 13;
       break;
-   case eOFFSET:
+   case eSTRING_ENCODING:
       s32_Retval = 14;
       break;
-   case eAUTO_MIN_MAX:
+   case eINITIAL_VALUE:
       s32_Retval = 15;
       break;
-   case eMINIMUM_VALUE:
+   case eFACTOR:
       s32_Retval = 16;
       break;
-   case eMAXIMUM_VALUE:
+   case eOFFSET:
       s32_Retval = 17;
       break;
-   case eUNIT:
+   case eAUTO_MIN_MAX:
       s32_Retval = 18;
+      break;
+   case eMINIMUM_VALUE:
+      s32_Retval = 19;
+      break;
+   case eMAXIMUM_VALUE:
+      s32_Retval = 20;
+      break;
+   case eUNIT:
+      s32_Retval = 21;
       break;
    default:
       s32_Retval = -1;
@@ -651,6 +693,15 @@ QVariant C_SdBueSignalTableModel::m_GetDisplayAndEditValue(const QModelIndex & o
       case eVALUE_TYPE:
          c_Retval = this->mc_SigInfoAll[s32_Index].c_SignalData.c_ValueType;
          break;
+      case eIS_STRING:
+         c_Retval = "";
+         break;
+      case eSTRING_LENGTH:
+         c_Retval = this->mc_SigInfoAll[s32_Index].c_SignalData.c_StringLength;
+         break;
+      case eSTRING_ENCODING:
+         c_Retval = this->mc_SigInfoAll[s32_Index].c_SignalData.c_StringDelimiter;
+         break;
       case eINITIAL_VALUE:
          c_Retval = this->mc_SigInfoAll[s32_Index].c_SignalData.c_InitValue;
          break;
@@ -716,6 +767,9 @@ QFont C_SdBueSignalTableModel::m_GetFontValue(const C_SdBueSignalTableModel::E_C
    case eMAXIMUM_VALUE:
    case eJ1939_SPN:
    case eCAN_OPEN_INDEX:
+   case eIS_STRING:
+   case eSTRING_LENGTH:
+   case eSTRING_ENCODING:
    case eUNIT:
       c_Font = mc_STYLE_GUIDE_FONT_REGULAR_14;
       break;
@@ -799,36 +853,63 @@ void C_SdBueSignalTableModel::m_FillSigInfo(void)
                c_SigData.u16_BitLength = pc_OscSignal->u16_ComBitLength;
                c_SigData.c_ByteOrder = C_SdUtil::h_ConvertByteOrderToName(pc_OscSignal->e_ComByteOrder);
                c_SigData.c_ValueType = C_SdTooltipUtil::h_ConvertTypeToNameSimplified(pc_OscSignalCommon->GetType());
-               if (pc_OscSignalCommon->c_DataSetValues.size() > 0)
-               {
-                  c_SigData.c_InitValue = C_SdNdeDpContentUtil::h_ConvertScaledContentToGeneric(
-                     pc_OscSignalCommon->c_DataSetValues[0],
-                     pc_OscSignalCommon->f64_Factor,
-                     pc_OscSignalCommon->f64_Offset, 0);
-               }
-               c_SigData.c_Factor = pc_OscSignalCommon->f64_Factor;
-               c_SigData.c_Offset = pc_OscSignalCommon->f64_Offset;
 
-               if (pc_UiSignalCommon->q_AutoMinMaxActive == true)
+               if (pc_OscSignalCommon->GetArray() == true)
                {
-                  c_SigData.s32_AutoMinMax = static_cast<int32_t>(Qt::Checked);
+                  c_SigData.s32_IsString = static_cast<int32_t>(Qt::Checked);
+                  c_SigData.c_StringLength = QString::number(pc_OscSignalCommon->GetArraySize());
+                  c_SigData.c_StringDelimiter = C_CieImportDbc::h_GetJ1939EncodingTypeString(
+                     pc_OscSignal->e_J1939StringEncodingType).c_str();
+                  c_SigData.c_InitValue = "-";
+                  c_SigData.c_MinValue = "-";
+                  c_SigData.c_MaxValue = "-";
+                  c_SigData.c_Factor = "-";
+                  c_SigData.c_Offset = "-";
+                  c_SigData.c_Unit = "-";
+                  if (pc_UiSignalCommon->q_AutoMinMaxActive == true)
+                  {
+                     c_SigData.s32_AutoMinMax = static_cast<int32_t>(Qt::PartiallyChecked);
+                  }
+                  else
+                  {
+                     c_SigData.s32_AutoMinMax = static_cast<int32_t>(Qt::Unchecked);
+                  }
                }
                else
                {
-                  c_SigData.s32_AutoMinMax = static_cast<int32_t>(Qt::Unchecked);
-               }
+                  c_SigData.s32_IsString = static_cast<int32_t>(Qt::Unchecked);
+                  c_SigData.c_StringLength = "-";
+                  c_SigData.c_StringDelimiter = "-";
+                  if (pc_OscSignalCommon->c_DataSetValues.size() > 0)
+                  {
+                     c_SigData.c_InitValue = C_SdNdeDpContentUtil::h_ConvertScaledContentToGeneric(
+                        pc_OscSignalCommon->c_DataSetValues[0],
+                        pc_OscSignalCommon->f64_Factor,
+                        pc_OscSignalCommon->f64_Offset, 0);
+                  }
+                  c_SigData.c_MinValue = C_SdNdeDpContentUtil::h_ConvertScaledContentToGeneric(
+                     pc_OscSignalCommon->c_MinValue,
+                     pc_OscSignalCommon->f64_Factor,
+                     pc_OscSignalCommon->f64_Offset,
+                     0);
+                  c_SigData.c_MaxValue = C_SdNdeDpContentUtil::h_ConvertScaledContentToGeneric(
+                     pc_OscSignalCommon->c_MaxValue,
+                     pc_OscSignalCommon->f64_Factor,
+                     pc_OscSignalCommon->f64_Offset,
+                     0);
+                  c_SigData.c_Factor = pc_OscSignalCommon->f64_Factor;
+                  c_SigData.c_Offset = pc_OscSignalCommon->f64_Offset;
+                  c_SigData.c_Unit = static_cast<QString>(pc_OscSignalCommon->c_Unit.c_str());
 
-               c_SigData.c_MinValue = C_SdNdeDpContentUtil::h_ConvertScaledContentToGeneric(
-                  pc_OscSignalCommon->c_MinValue,
-                  pc_OscSignalCommon->f64_Factor,
-                  pc_OscSignalCommon->f64_Offset,
-                  0);
-               c_SigData.c_MaxValue = C_SdNdeDpContentUtil::h_ConvertScaledContentToGeneric(
-                  pc_OscSignalCommon->c_MaxValue,
-                  pc_OscSignalCommon->f64_Factor,
-                  pc_OscSignalCommon->f64_Offset,
-                  0);
-               c_SigData.c_Unit = static_cast<QString>(pc_OscSignalCommon->c_Unit.c_str());
+                  if (pc_UiSignalCommon->q_AutoMinMaxActive == true)
+                  {
+                     c_SigData.s32_AutoMinMax = static_cast<int32_t>(Qt::Checked);
+                  }
+                  else
+                  {
+                     c_SigData.s32_AutoMinMax = static_cast<int32_t>(Qt::Unchecked);
+                  }
+               }
 
                // The icon
                c_TmpIcon.append(QString::number(20));

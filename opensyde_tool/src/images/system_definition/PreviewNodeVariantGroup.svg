@@ -1,0 +1,367 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   xmlns:dc="http://purl.org/dc/elements/1.1/"
+   xmlns:cc="http://creativecommons.org/ns#"
+   xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+   xmlns:svg="http://www.w3.org/2000/svg"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:xlink="http://www.w3.org/1999/xlink"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   inkscape:version="1.0 (4035a4fb49, 2020-05-01)"
+   sodipodi:docname="PreviewNode.svg"
+   id="svg57"
+   xml:space="preserve"
+   style="enable-background:new 0 0 48 48;"
+   viewBox="0 0 48 48"
+   y="0px"
+   x="0px"
+   version="1.1"><metadata
+   id="metadata63"><rdf:RDF><cc:Work
+       rdf:about=""><dc:format>image/svg+xml</dc:format><dc:type
+         rdf:resource="http://purl.org/dc/dcmitype/StillImage" /></cc:Work></rdf:RDF></metadata><defs
+   id="defs61"><linearGradient
+     id="linearGradient929"
+     gradientUnits="userSpaceOnUse"
+     x1="3.3685999"
+     y1="16.491199"
+     x2="44.631401"
+     y2="31.5096"><stop
+       offset="0.3333"
+       style="stop-color:#FBFBFC"
+       id="stop32-8" /><stop
+       offset="0.6045"
+       style="stop-color:#F1F1F1"
+       id="stop34-3" /><stop
+       offset="1"
+       style="stop-color:#E6E6E6"
+       id="stop36-7" /></linearGradient><linearGradient
+     id="linearGradient1056"
+     gradientUnits="userSpaceOnUse"
+     x1="-817.75732"
+     y1="245.4104"
+     x2="-817.75732"
+     y2="240.4104"
+     gradientTransform="translate(841.7573,-203.41)"><stop
+       offset="0"
+       style="stop-color:#616193"
+       id="stop5-2" /><stop
+       offset="0.4839"
+       style="stop-color:#8181A9"
+       id="stop7-8" /><stop
+       offset="1"
+       style="stop-color:#616193"
+       id="stop9-1" /></linearGradient><linearGradient
+     id="SVGID_2_-7"
+     gradientUnits="userSpaceOnUse"
+     x1="-2095.1997"
+     y1="-948.06982"
+     x2="-2095.1997"
+     y2="-953.06982"
+     gradientTransform="rotate(90,-1533.6349,585.5651)"><stop
+       offset="0"
+       style="stop-color:#616193"
+       id="stop14-2" /><stop
+       offset="0.4839"
+       style="stop-color:#8181A9"
+       id="stop16-3" /><stop
+       offset="1"
+       style="stop-color:#616193"
+       id="stop18-9" /></linearGradient><linearGradient
+     id="SVGID_3_-6"
+     gradientUnits="userSpaceOnUse"
+     x1="-2095.1997"
+     y1="-328.06979"
+     x2="-2095.1997"
+     y2="-333.06979"
+     gradientTransform="matrix(0,1,1,0,376.0698,2119.2)"><stop
+       offset="0"
+       style="stop-color:#616193"
+       id="stop23-2" /><stop
+       offset="0.4839"
+       style="stop-color:#8181A9"
+       id="stop25-1" /><stop
+       offset="1"
+       style="stop-color:#616193"
+       id="stop27-9" /></linearGradient><linearGradient
+     inkscape:collect="always"
+     xlink:href="#linearGradient929"
+     id="linearGradient1076-1"
+     gradientUnits="userSpaceOnUse"
+     x1="3.3685999"
+     y1="16.491199"
+     x2="44.631401"
+     y2="31.5096" /></defs><sodipodi:namedview
+   inkscape:current-layer="Icons"
+   inkscape:window-maximized="1"
+   inkscape:window-y="-8"
+   inkscape:window-x="-8"
+   inkscape:cy="30.707184"
+   inkscape:cx="43.120227"
+   inkscape:zoom="8.6092701"
+   showgrid="false"
+   id="namedview59"
+   inkscape:window-height="1009"
+   inkscape:window-width="1920"
+   inkscape:pageshadow="2"
+   inkscape:pageopacity="0"
+   guidetolerance="10"
+   gridtolerance="10"
+   objecttolerance="10"
+   borderopacity="1"
+   bordercolor="#666666"
+   pagecolor="#ffffff" />
+<style
+   id="style2"
+   type="text/css">
+	.st0{opacity:0.2;fill:#FF0000;}
+	.st1{fill:#5757AA;}
+	.st2{fill:#CECED9;}
+	.st3{fill:#9B9BAA;}
+	.st4{fill:#5EA343;}
+	.st5{fill:#7F7FBB;}
+	.st6{opacity:0.2;fill:none;}
+	.st7{fill:#38396D;}
+	.st8{fill:#FFFFFF;}
+	.st9{fill:#E63A3F;}
+	.st10{fill:#FAFAFA;}
+	.st11{fill:none;stroke:#7F7FBB;stroke-width:2;stroke-linecap:round;stroke-miterlimit:10;}
+	.st12{fill:none;stroke:#5757AA;stroke-width:2;stroke-linecap:round;stroke-miterlimit:10;}
+	.st13{fill:#CBEBC1;}
+	.st14{fill:#EDEDF2;}
+	.st15{fill:url(#SVGID_1_);}
+	.st16{fill:url(#SVGID_2_);}
+	.st17{fill:url(#SVGID_3_);}
+	.st18{fill:url(#SVGID_4_);}
+	.st19{fill:none;stroke:#5757AA;stroke-width:1.8947;stroke-miterlimit:10;}
+	.st20{fill:#CCCCCC;stroke:#CECED9;stroke-miterlimit:10;}
+	.st21{fill:none;stroke:#CECED9;stroke-width:1.6733;stroke-linecap:round;stroke-miterlimit:10;}
+	.st22{fill:#E1E1E5;}
+	.st23{fill:#82828F;}
+	.st24{fill:#39396D;}
+	.st25{fill:url(#SVGID_5_);}
+	.st26{fill:#2B2B5B;}
+	.st27{fill:url(#SVGID_6_);}
+	.st28{fill:url(#SVGID_7_);}
+	.st29{fill:#201F43;}
+	.st30{opacity:0.3;fill:#5757AA;}
+	.st31{opacity:0.7;fill:#5757AA;}
+	.st32{opacity:0.5;fill:#5757AA;}
+	.st33{opacity:0.9;fill:#5757AA;}
+	.st34{opacity:0.6;fill:#5757AA;}
+	.st35{opacity:0.4;fill:#5757AA;}
+	.st36{opacity:0.8;fill:#5757AA;}
+	.st37{opacity:0.3;fill:#FFFFFF;}
+	.st38{opacity:0.7;fill:#FFFFFF;}
+	.st39{opacity:0.5;fill:#FFFFFF;}
+	.st40{opacity:0.9;fill:#FFFFFF;}
+	.st41{opacity:0.6;fill:#FFFFFF;}
+	.st42{opacity:0.4;fill:#FFFFFF;}
+	.st43{opacity:0.8;fill:#FFFFFF;}
+	.st44{fill:#7EB569;}
+	.st45{fill:url(#SVGID_8_);}
+	.st46{fill:url(#SVGID_9_);}
+	.st47{fill:url(#SVGID_10_);}
+	.st48{fill:url(#SVGID_11_);}
+	.st49{fill:none;stroke:#FFFFFF;stroke-miterlimit:10;}
+	.st50{fill:none;stroke:#5757AA;stroke-width:2;stroke-miterlimit:10;}
+	.st51{fill:none;stroke:#FFFFFF;stroke-width:3;stroke-miterlimit:10;}
+	.st52{fill:none;stroke:#5757AA;stroke-miterlimit:10;}
+	.st53{fill:#FFB300;}
+	.st54{fill:#4F4FBD;}
+	.st55{fill:#16162C;}
+	.st56{fill:#5C5C5C;}
+	.st57{fill:#575769;}
+	.st58{fill:#029B88;}
+	.st59{fill:#5D5D5D;}
+	.st60{fill:#616196;}
+	.st61{fill:#1E1E21;}
+	.st62{fill:#5858BF;}
+	.st63{fill:url(#SVGID_12_);}
+	.st64{fill:#2F3036;}
+	.st65{fill:#060708;}
+	.st66{fill:#DECA45;}
+	.st67{fill:#AA3636;}
+	.st68{opacity:0.5;}
+	.st69{fill:#616193;}
+	.st70{fill:none;stroke:#5EA343;stroke-width:6.0526;stroke-miterlimit:10;}
+	.st71{opacity:0.1;fill:#E63A3F;}
+	.st72{fill:#B2B2BD;}
+	.st73{fill:#DFEDD9;}
+	.st74{fill:url(#SVGID_13_);}
+	.st75{fill:none;stroke:#5757AA;stroke-width:2;stroke-linecap:square;stroke-miterlimit:10;}
+	.st76{fill:url(#SVGID_14_);}
+	.st77{fill:url(#SVGID_15_);}
+	.st78{fill:url(#SVGID_16_);}
+	.st79{fill:url(#SVGID_17_);}
+	.st80{fill:#ABABD4;}
+	.st81{fill:#474763;}
+	.st82{fill:none;stroke:#39396D;stroke-width:2;stroke-miterlimit:10;}
+	.st83{fill:#BFBFDE;}
+	.st84{fill:none;stroke:#39396D;stroke-width:1.5;stroke-miterlimit:10;}
+	.st85{fill:#939393;}
+	.st86{fill:#7F7FBB;stroke:#39396D;stroke-width:2;stroke-miterlimit:10;}
+	.st87{fill:#5857A1;}
+	.st88{fill:url(#SVGID_18_);}
+	.st89{fill:url(#SVGID_19_);}
+	.st90{fill:url(#SVGID_20_);}
+	.st91{fill:url(#SVGID_21_);}
+	.st92{display:none;}
+	.st93{display:inline;fill:none;stroke:#FF00FF;stroke-miterlimit:10;}
+</style>
+<g
+   id="background">
+</g>
+<g
+   id="Icons">
+	
+		<linearGradient
+   gradientTransform="matrix(1 0 0 1 841.7573 -203.41)"
+   y2="240.4104"
+   x2="-817.7573"
+   y1="245.4104"
+   x1="-817.7573"
+   gradientUnits="userSpaceOnUse"
+   id="SVGID_1_">
+		<stop
+   id="stop5"
+   style="stop-color:#616193"
+   offset="0" />
+		<stop
+   id="stop7"
+   style="stop-color:#8181A9"
+   offset="0.4839" />
+		<stop
+   id="stop9"
+   style="stop-color:#616193"
+   offset="1" />
+	</linearGradient>
+	<g
+   id="g43-1-5"
+   transform="translate(2.4375,-2.9375)"><linearGradient
+     y2="31.5096"
+     x2="44.631401"
+     y1="16.491199"
+     x1="3.3685999"
+     gradientUnits="userSpaceOnUse"
+     id="linearGradient1120"><stop
+       id="stop1012-0"
+       style="stop-color:#FBFBFC"
+       offset="0.3333" /><stop
+       id="stop1014-8"
+       style="stop-color:#F1F1F1"
+       offset="0.6045" /><stop
+       id="stop1016-8"
+       style="stop-color:#E6E6E6"
+       offset="1" /></linearGradient><path
+     id="path39-4-6"
+     d="M 8,37.5 C 6.1,37.5 4.5,35.9 4.5,34 V 14 c 0,-1.9 1.6,-3.5 3.5,-3.5 h 32 c 1.9,0 3.5,1.6 3.5,3.5 v 20 c 0,1.9 -1.6,3.5 -3.5,3.5 z"
+     class="st18"
+     style="fill:url(#linearGradient1076-1)" /><path
+     id="path41-7-8"
+     d="m 40,11 c 1.7,0 3,1.3 3,3 v 20 c 0,1.7 -1.3,3 -3,3 H 8 C 6.3,37 5,35.7 5,34 V 14 c 0,-1.7 1.3,-3 3,-3 h 32 m 0,-1 H 8 c -2.2,0 -4,1.8 -4,4 v 20 c 0,2.2 1.8,4 4,4 h 32 c 2.2,0 4,-1.8 4,-4 V 14 c 0,-2.2 -1.8,-4 -4,-4 z"
+     class="st2" /></g><polygon
+   id="polygon12"
+   points="33.5,37 31.6,42 16.4,42 14.5,37  "
+   class="st15" />
+	
+		<linearGradient
+   gradientTransform="matrix(4.489700e-11 1 -1 4.489700e-11 -948.0698 2119.2)"
+   y2="-953.0698"
+   x2="-2095.1997"
+   y1="-948.0698"
+   x1="-2095.1997"
+   gradientUnits="userSpaceOnUse"
+   id="SVGID_2_">
+		<stop
+   id="stop14"
+   style="stop-color:#616193"
+   offset="0" />
+		<stop
+   id="stop16"
+   style="stop-color:#8181A9"
+   offset="0.4839" />
+		<stop
+   id="stop18"
+   style="stop-color:#616193"
+   offset="1" />
+	</linearGradient>
+	<polygon
+   id="polygon21"
+   points="5,34.1 0,32 0,16 5,13.9  "
+   class="st16" />
+	
+		<linearGradient
+   gradientTransform="matrix(-4.489700e-11 1 1 4.489700e-11 376.0698 2119.2)"
+   y2="-333.0698"
+   x2="-2095.1997"
+   y1="-328.0698"
+   x1="-2095.1997"
+   gradientUnits="userSpaceOnUse"
+   id="SVGID_3_">
+		<stop
+   id="stop23"
+   style="stop-color:#616193"
+   offset="0" />
+		<stop
+   id="stop25"
+   style="stop-color:#8181A9"
+   offset="0.4839" />
+		<stop
+   id="stop27"
+   style="stop-color:#616193"
+   offset="1" />
+	</linearGradient>
+	<polygon
+   id="polygon30"
+   points="43,34.1 48,32 48,16 43,13.9  "
+   class="st17" />
+	<g
+   id="g43">
+		<linearGradient
+   y2="31.5096"
+   x2="44.6314"
+   y1="16.4912"
+   x1="3.3686"
+   gradientUnits="userSpaceOnUse"
+   id="SVGID_4_">
+			<stop
+   id="stop32"
+   style="stop-color:#FBFBFC"
+   offset="0.3333" />
+			<stop
+   id="stop34"
+   style="stop-color:#F1F1F1"
+   offset="0.6045" />
+			<stop
+   id="stop36"
+   style="stop-color:#E6E6E6"
+   offset="1" />
+		</linearGradient>
+		<path
+   id="path39"
+   d="M8,37.5c-1.9,0-3.5-1.6-3.5-3.5V14c0-1.9,1.6-3.5,3.5-3.5h32c1.9,0,3.5,1.6,3.5,3.5v20    c0,1.9-1.6,3.5-3.5,3.5H8z"
+   class="st18" />
+		<path
+   id="path41"
+   d="M40,11c1.7,0,3,1.3,3,3v20c0,1.7-1.3,3-3,3H8c-1.7,0-3-1.3-3-3V14c0-1.7,1.3-3,3-3H40 M40,10H8    c-2.2,0-4,1.8-4,4v20c0,2.2,1.8,4,4,4h32c2.2,0,4-1.8,4-4V14C44,11.8,42.2,10,40,10L40,10z"
+   class="st2" />
+	</g>
+	
+	<g
+   id="g51">
+		
+	</g>
+</g>
+<g
+   class="st92"
+   id="Export">
+	<rect
+   id="rect54"
+   height="69"
+   width="65"
+   class="st93"
+   y="-8.5"
+   x="-4.5" />
+</g>
+</svg>

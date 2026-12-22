@@ -1,9 +1,9 @@
 //----------------------------------------------------------------------------------------------------------------------
 /*!
    \file
-   \brief       Creating General X-App settings
+   \brief       Creating General X.App settings
 
-   Creating General X-App settings
+   Creating General X.App settings
 
    \copyright   Copyright 2025 Sensor-Technik Wiedemann GmbH. All rights reserved.
 */
@@ -54,28 +54,26 @@ C_SdNdeDalLogJobGeneralSettingsWidget::C_SdNdeDalLogJobGeneralSettingsWidget(QWi
 
    // panel colors
    this->mpc_Ui->pc_WiHardwareDescriptionFilePanel->SetBackgroundColor(11);
-   this->mpc_Ui->pc_LabelHardwareDescriptionFileTitle->SetBackgroundColor(0);
-   this->mpc_Ui->pc_LabelHardwareDescriptionFileTitle->SetForegroundColor(3);
-   this->mpc_Ui->pc_LabelHardwareDescriptionFileTitle->SetFontPixel(16, true);
-   this->mpc_Ui->pc_LabelHardwareDescriptionFileTitle->setText(C_GtGetText::h_GetText("General X.App Settings"));
-
+   this->mpc_Ui->pc_LabelHardwareDescriptionFileTitle->hide();
    //labels
    this->mpc_Ui->pc_LabelClientInterface->setText(C_GtGetText::h_GetText("Client Interface"));
    this->mpc_Ui->pc_LabelPollingInterval->setText(C_GtGetText::h_GetText("Polling Interval COMM Data"));
    this->mpc_Ui->pc_LabelRemoteDataRequestInterval->setText(C_GtGetText::h_GetText("Remote Data Request Interval"));
 
    //Tool tips
-   this->mpc_Ui->pc_LabelClientInterface->SetToolTipInformation(C_GtGetText::h_GetText("Client Interface"),
+   this->mpc_Ui->pc_LabelClientInterface->SetToolTipInformation(C_GtGetText::h_GetText(
+                                                                   "X.App Setting: Client Interface"),
                                                                 C_GtGetText::h_GetText(
                                                                    "X.App client interface to use when communicating with other topology devices."));
 
-   this->mpc_Ui->pc_LabelPollingInterval->SetToolTipInformation(C_GtGetText::h_GetText("Polling Interval COMM Data"),
+   this->mpc_Ui->pc_LabelPollingInterval->SetToolTipInformation(C_GtGetText::h_GetText(
+                                                                   "X.App Setting: Polling Interval COMM Data"),
                                                                 C_GtGetText::h_GetText(
                                                                    "Polling interval for checking (local) COMM data elements.\n"
                                                                    "Use-case: Option for tuning the CPU load of the file-based device."));
 
    this->mpc_Ui->pc_LabelRemoteDataRequestInterval->SetToolTipInformation(C_GtGetText::h_GetText(
-                                                                             "Remote Data Request Interval"),
+                                                                             "X.App Setting: Remote Data Request Interval"),
                                                                           C_GtGetText::h_GetText(
                                                                              "Interval of the X.App to requests remote data from other topology devices. For remote requests the openSYDE protocol is used. This may cause higher bus load.\n"
                                                                              "Use-case: Option for tuning the bus load of file-based device."));
@@ -245,7 +243,7 @@ void C_SdNdeDalLogJobGeneralSettingsWidget::m_OnClientInterfaceChanged(const int
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-/*! \brief  Slot for X-App general settings data value changed
+/*! \brief  Slot for X.App general settings data value changed
 */
 //----------------------------------------------------------------------------------------------------------------------
 void C_SdNdeDalLogJobGeneralSettingsWidget::m_OnXappSettingsChanged()

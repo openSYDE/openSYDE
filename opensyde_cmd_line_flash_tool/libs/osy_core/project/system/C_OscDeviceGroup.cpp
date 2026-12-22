@@ -56,6 +56,7 @@ C_OscDeviceGroup::C_OscDeviceGroup(void)
 
    \param[in]   orc_Name               Searched device name
    \param[in]   orc_MainDeviceName     Main device name (empty if none exists)
+   \param[in]   orc_DeviceVariantName  Device variant name
    \param[out]  oru32_SubDeviceIndex   Sub device index
 
    \return
@@ -65,6 +66,7 @@ C_OscDeviceGroup::C_OscDeviceGroup(void)
 //----------------------------------------------------------------------------------------------------------------------
 const C_OscDeviceDefinition * C_OscDeviceGroup::LookForDevice(const C_SclString & orc_Name,
                                                               const C_SclString & orc_MainDeviceName,
+                                                              const C_SclString & orc_DeviceVariantName,
                                                               uint32_t & oru32_SubDeviceIndex) const
 {
    const C_OscDeviceDefinition * pc_Device = NULL;
@@ -74,14 +76,16 @@ const C_OscDeviceDefinition * C_OscDeviceGroup::LookForDevice(const C_SclString 
       if (orc_MainDeviceName.IsEmpty())
       {
          oru32_SubDeviceIndex = 0UL;
-         if (this->mc_Devices[u32_ItDevice].c_DeviceName == orc_Name)
+         if ((this->mc_Devices[u32_ItDevice].c_DeviceName == orc_Name) &&
+             (this->mc_Devices[u32_ItDevice].c_VariantName == orc_DeviceVariantName))
          {
             pc_Device = &(this->mc_Devices[u32_ItDevice]);
          }
       }
       else
       {
-         if (this->mc_Devices[u32_ItDevice].c_DeviceName == orc_MainDeviceName)
+         if ((this->mc_Devices[u32_ItDevice].c_DeviceName == orc_MainDeviceName) &&
+             (this->mc_Devices[u32_ItDevice].c_VariantName == orc_DeviceVariantName))
          {
             for (uint32_t u32_ItSubDevice = 0U; u32_ItSubDevice < this->mc_Devices[u32_ItDevice].c_SubDevices.size();
                  ++u32_ItSubDevice)
@@ -101,6 +105,57 @@ const C_OscDeviceDefinition * C_OscDeviceGroup::LookForDevice(const C_SclString 
 }
 
 //----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Look for device variants
+
+   \param[in]      orc_Name            Name
+   \param[in,out]  orc_FoundVariants   Found variants
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void C_OscDeviceGroup::LookForDeviceVariants(const stw::scl::C_SclString & orc_Name,
+                                             std::vector<const C_OscDeviceDefinition *> & orc_FoundVariants) const
+{
+   for (uint32_t u32_ItDevice = 0U; u32_ItDevice < this->mc_Devices.size(); ++u32_ItDevice)
+   {
+      if (this->mc_Devices[u32_ItDevice].c_DeviceName == orc_Name)
+      {
+         orc_FoundVariants.push_back(&(this->mc_Devices[u32_ItDevice]));
+      }
+   }
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Check multiple device variants for device
+
+   \param[in]      orc_Name         Name
+   \param[in,out]  oru32_Counter    Counter
+
+   \return
+   Flags
+
+   \retval   True    Multiple device variants found
+   \retval   False   Zero or one device variants found
+*/
+//----------------------------------------------------------------------------------------------------------------------
+bool C_OscDeviceGroup::CheckMultipleDeviceVariantsForDevice(const stw::scl::C_SclString & orc_Name,
+                                                            uint32_t & oru32_Counter) const
+{
+   bool q_Retval = false;
+
+   for (uint32_t u32_ItDevice = 0U; (u32_ItDevice < this->mc_Devices.size()) && (q_Retval == false); ++u32_ItDevice)
+   {
+      if (this->mc_Devices[u32_ItDevice].c_DeviceName == orc_Name)
+      {
+         ++oru32_Counter;
+         if (oru32_Counter > 1UL)
+         {
+            q_Retval = true;
+         }
+      }
+   }
+   return q_Retval;
+}
+
+//----------------------------------------------------------------------------------------------------------------------
 /*! \brief  Check if the device name and the device alias name already exist
 
    Pre check the new device with all existing devices in one device group.
@@ -112,9 +167,10 @@ const C_OscDeviceDefinition * C_OscDeviceGroup::LookForDevice(const C_SclString 
    it's compared with the device name again. So the comparison of whether the alias
    name is the same as the device name could be executed twice.
 
-   \param[in]  orc_DeviceName       Name of the device definition
-   \param[in]  orc_DeviceNameAlias  Alias name of the device definition
-   \param[in]  orc_DevicePath       File path of the device definition
+   \param[in]  orc_DeviceName          Name of the device definition
+   \param[in]  orc_DeviceNameAlias     Alias name of the device definition
+   \param[in]  orc_DeviceVariantName   Device variant name
+   \param[in]  orc_DevicePath          File path of the device definition
 
    \return
    false    Device isn't existing
@@ -122,6 +178,7 @@ const C_OscDeviceDefinition * C_OscDeviceGroup::LookForDevice(const C_SclString 
 */
 //----------------------------------------------------------------------------------------------------------------------
 bool C_OscDeviceGroup::PreCheckDevice(const C_SclString & orc_DeviceName, const C_SclString & orc_DeviceNameAlias,
+                                      const C_SclString & orc_DeviceVariantName,
                                       const C_SclString & orc_DevicePath) const
 {
    bool q_IsEqual = false;
@@ -130,17 +187,42 @@ bool C_OscDeviceGroup::PreCheckDevice(const C_SclString & orc_DeviceName, const 
    {
       const C_OscDeviceDefinition & rc_DeviceDefinition = this->mc_Devices[u32_ItDevice];
 
-      if ((orc_DeviceName == rc_DeviceDefinition.c_DeviceName) ||
-          (orc_DeviceNameAlias == rc_DeviceDefinition.c_DeviceName) ||
-          (orc_DeviceName == rc_DeviceDefinition.c_DeviceNameAlias) ||
-          (orc_DeviceNameAlias == rc_DeviceDefinition.GetDisplayName()) ||
+      if ((((orc_DeviceName == rc_DeviceDefinition.c_DeviceName) ||
+            (orc_DeviceNameAlias == rc_DeviceDefinition.c_DeviceName) ||
+            (orc_DeviceName == rc_DeviceDefinition.c_DeviceNameAlias) ||
+            (orc_DeviceNameAlias == rc_DeviceDefinition.GetDisplayName())) &&
+           (orc_DeviceVariantName == rc_DeviceDefinition.c_VariantName)) ||
           (orc_DevicePath.UpperCase() == rc_DeviceDefinition.c_FilePath.UpperCase()))
       {
+         osc_write_log_warning("Device precheck", "Device \"" + orc_DeviceName +
+                               "\" (alias \"" + orc_DeviceNameAlias +
+                               "\", variant \"" + orc_DeviceVariantName +
+                               "\") with path \"" + orc_DevicePath +
+                               "\" already exists in the group \"" + this->mc_GroupName + "\". "
+                               "Existing device: \"" + rc_DeviceDefinition.c_DeviceName +
+                               "\" (alias \"" + rc_DeviceDefinition.c_DeviceNameAlias +
+                               "\", variant \"" + rc_DeviceDefinition.c_VariantName +
+                               "\") with path \"" + rc_DeviceDefinition.c_FilePath + "\".");
          q_IsEqual = true;
          break;
       }
    }
    return q_IsEqual;
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief   Remove device from group at given index
+
+   \param[in]  ou32_Index  Device index to remove
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void C_OscDeviceGroup::RemoveDevice(const uint32_t ou32_Index)
+{
+   if (ou32_Index < this->mc_Devices.size())
+   {
+      this->mc_Devices.erase(
+         this->mc_Devices.begin() + static_cast<std::vector<C_OscDeviceDefinition>::difference_type>(ou32_Index));
+   }
 }
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -182,20 +264,26 @@ int32_t C_OscDeviceGroup::LoadGroup(C_SclIniFile & orc_Ini, const C_SclString & 
          }
          else
          {
-            C_SclString c_FullDevicePath;
+            const C_SclString c_FullDevicePath = h_GetFullDevicePathFromDeviceIniEntry(c_DevicePath, orc_BasePath);
             C_OscDeviceDefinition c_DeviceDefinition;
-            if (TglFileExists(c_DevicePath) == 0)
-            {
-               c_FullDevicePath = orc_BasePath + c_DevicePath;
-            }
-            else
-            {
-               c_FullDevicePath = c_DevicePath;
-            }
 
             if (C_OscDeviceDefinitionFiler::h_Load(c_DeviceDefinition, c_FullDevicePath) == C_NO_ERR)
             {
-               this->mc_Devices.push_back(c_DeviceDefinition);
+               // precheck device inside group
+               if (PreCheckDevice(c_DeviceDefinition.c_DeviceName, c_DeviceDefinition.c_DeviceNameAlias,
+                                  c_DeviceDefinition.c_VariantName, c_DeviceDefinition.c_FilePath) == false)
+               {
+                  this->mc_Devices.push_back(c_DeviceDefinition);
+               }
+               else
+               {
+                  osc_write_log_warning("Load device descriptions",
+                                        "Device already exists in this group \"" + this->mc_GroupName +
+                                        "\" and was not added again: \"" + c_DeviceDefinition.c_DeviceName +
+                                        "\" (alias \"" + c_DeviceDefinition.c_DeviceNameAlias +
+                                        "\", variant \"" + c_DeviceDefinition.c_VariantName +
+                                        "\") with path \"" + c_DeviceDefinition.c_FilePath + "\".");
+               }
             }
             else
             {
@@ -217,6 +305,29 @@ int32_t C_OscDeviceGroup::LoadGroup(C_SclIniFile & orc_Ini, const C_SclString & 
 void C_OscDeviceGroup::SetGroupName(const C_SclString & orc_GroupName)
 {
    this->mc_GroupName = orc_GroupName;
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Get full device path from device ini entry
+
+   \param[in]  orc_IniEntryPath  Ini entry path
+   \param[in]  orc_BasePath      Base path
+
+   \return
+   Full device path from device ini entry
+*/
+//----------------------------------------------------------------------------------------------------------------------
+C_SclString C_OscDeviceGroup::h_GetFullDevicePathFromDeviceIniEntry(const C_SclString & orc_IniEntryPath,
+                                                                    const C_SclString & orc_BasePath)
+{
+   C_SclString c_FullDevicePath = orc_BasePath + orc_IniEntryPath;
+
+   // Check first if device is stored relative to devices.ini
+   if (TglFileExists(c_FullDevicePath) == 0)
+   {
+      c_FullDevicePath = orc_IniEntryPath;
+   }
+   return c_FullDevicePath;
 }
 
 //----------------------------------------------------------------------------------------------------------------------

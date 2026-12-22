@@ -115,7 +115,9 @@ void C_SdBueJ1939AddMessagesFromCatalogTreeModel::m_FillMessageInfo()
       //PGN
       {
          C_OscCanUtilJ1939PgInfo c_PgInfo;
-         C_OscCanUtil::h_GetJ1939PgInfoFromCanId(rc_Message.c_CanMessage.u32_CanId, c_PgInfo);
+         C_OscCanUtil::h_GetJ1939PgInfoFromCanIdAndDlc(rc_Message.c_CanMessage.u32_CanId,
+                                                       rc_Message.c_CanMessage.u16_Dlc,
+                                                       c_PgInfo);
          c_MessageData.c_J1939Pgn = C_OscCanUtil::h_GetVisiblePgn(c_PgInfo.u32_Pgn);
       }
 

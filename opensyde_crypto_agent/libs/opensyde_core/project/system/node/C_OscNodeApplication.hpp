@@ -32,7 +32,7 @@ public:
 
    void CalcHash(uint32_t & oru32_HashValue) const;
 
-   static const uint16_t hu16_HIGHEST_KNOWN_CODE_VERSION = 6U;
+   static const uint16_t hu16_HIGHEST_KNOWN_CODE_VERSION = 7U;
    ///< highest known structure format version in openSYDE core library
 
    enum E_Type ///< possible application types

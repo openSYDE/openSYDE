@@ -1,9 +1,9 @@
 //----------------------------------------------------------------------------------------------------------------------
 /*!
    \file
-   \brief       X-app properties
+   \brief       X.App properties
 
-   X-app properties
+   X.App properties
 
    \copyright   Copyright 2025 Sensor-Technik Wiedemann GmbH. All rights reserved.
 */

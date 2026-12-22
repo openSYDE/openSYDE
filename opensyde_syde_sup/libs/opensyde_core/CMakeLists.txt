@@ -224,6 +224,8 @@ else()
 
    set(OPENSYDE_CORE_CODE_GENERATION_SOURCES
       ${CMAKE_CURRENT_SOURCE_DIR}/exports/code_generation/C_OscExportCommunicationStack.cpp
+      ${CMAKE_CURRENT_SOURCE_DIR}/exports/code_generation/C_OscExportCommStackJ1939MsgDataPart.cpp
+      ${CMAKE_CURRENT_SOURCE_DIR}/exports/code_generation/C_OscExportCommunicationStackJ1939Part.cpp
       ${CMAKE_CURRENT_SOURCE_DIR}/exports/code_generation/C_OscExportCanOpenConfig.cpp
       ${CMAKE_CURRENT_SOURCE_DIR}/exports/code_generation/C_OscExportCanOpenInit.cpp
       ${CMAKE_CURRENT_SOURCE_DIR}/exports/code_generation/C_OscExportDataPool.cpp
@@ -233,6 +235,8 @@ else()
       ${CMAKE_CURRENT_SOURCE_DIR}/exports/code_generation/C_OscExportUti.cpp
       ${CMAKE_CURRENT_SOURCE_DIR}/exports/code_generation/C_OscExportParamSet.cpp
       ${CMAKE_CURRENT_SOURCE_DIR}/exports/code_generation/C_OscExportCommunicationStack.hpp
+      ${CMAKE_CURRENT_SOURCE_DIR}/exports/code_generation/C_OscExportCommStackJ1939MsgDataPart.hpp
+      ${CMAKE_CURRENT_SOURCE_DIR}/exports/code_generation/C_OscExportCommunicationStackJ1939Part.hpp
       ${CMAKE_CURRENT_SOURCE_DIR}/exports/code_generation/C_OscExportCanOpenConfig.hpp
       ${CMAKE_CURRENT_SOURCE_DIR}/exports/code_generation/C_OscExportCanOpenInit.hpp
       ${CMAKE_CURRENT_SOURCE_DIR}/exports/code_generation/C_OscExportDataPool.hpp
@@ -293,6 +297,7 @@ else()
       ${CMAKE_CURRENT_SOURCE_DIR}/project/system/C_OscSystemDefinitionFiler.cpp
       ${CMAKE_CURRENT_SOURCE_DIR}/project/system/C_OscSystemNameMaxCharLimitChangeReportItem.cpp
       ${CMAKE_CURRENT_SOURCE_DIR}/project/system/C_OscSystemFilerUtil.cpp
+      ${CMAKE_CURRENT_SOURCE_DIR}/project/system/C_OscSystemLoadErrorInfo.cpp
       ${CMAKE_CURRENT_SOURCE_DIR}/project/system/device_definition/C_OscDeviceDefinition.cpp
       ${CMAKE_CURRENT_SOURCE_DIR}/project/system/device_definition/C_OscDeviceDefinitionFiler.cpp
       ${CMAKE_CURRENT_SOURCE_DIR}/project/system/device_definition/C_OscDeviceDefinitionFilerV1.cpp
@@ -397,6 +402,7 @@ else()
       ${CMAKE_CURRENT_SOURCE_DIR}/project/system/C_OscSystemDefinitionFiler.hpp
       ${CMAKE_CURRENT_SOURCE_DIR}/project/system/C_OscSystemNameMaxCharLimitChangeReportItem.hpp
       ${CMAKE_CURRENT_SOURCE_DIR}/project/system/C_OscSystemFilerUtil.hpp
+      ${CMAKE_CURRENT_SOURCE_DIR}/project/system/C_OscSystemLoadErrorInfo.hpp
       ${CMAKE_CURRENT_SOURCE_DIR}/project/system/device_definition/C_OscDeviceDefinition.hpp
       ${CMAKE_CURRENT_SOURCE_DIR}/project/system/device_definition/C_OscDeviceDefinitionFiler.hpp
       ${CMAKE_CURRENT_SOURCE_DIR}/project/system/device_definition/C_OscDeviceDefinitionFilerV1.hpp

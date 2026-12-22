@@ -61,6 +61,7 @@ private:
    void m_OnSearch(const QString & orc_Text) const;
    void m_SetupContextMenu(void);
    void m_OnCustomContextMenuRequested(const QPoint & orc_Pos);
+   void m_OnCheckBoxJ1939StringBySpnChanged(void);
    void m_LoadCatalog();
    void m_SetStatus() const;
    void m_UpdateUi() const;
@@ -77,6 +78,7 @@ private:
       std::vector<stw::opensyde_gui_logic::C_CieConverter::C_CieNodeMessage> & orc_FilteredMessages);
    void m_SetMessageMode();
    void m_SelectAllMessages();
+   void m_RestoreLastKnownJ1939LookUpSpnStringLength(void);
 
    //Avoid call
    C_SdBueJ1939AddMessagesFromCatalogDialog(const C_SdBueJ1939AddMessagesFromCatalogDialog &);
@@ -87,6 +89,7 @@ private:
    //lint -e{1725} Only problematic if copy or assignment is allowed
    stw::opensyde_gui_elements::C_OgePopUpDialog & mrc_ParentDialog;
    QString mc_CatalogFilePath;
+   bool mq_LookUpSpnStringLength;
    int32_t ms32_ImportCatalogReturn;
    std::vector<stw::opensyde_gui_logic::C_CieConverter::C_CieNodeMessage> mc_MessagesImportedFromCatalog;
    E_MessageMode me_Mode;

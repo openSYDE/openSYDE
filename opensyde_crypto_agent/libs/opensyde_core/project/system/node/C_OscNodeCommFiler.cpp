@@ -66,20 +66,20 @@ int32_t C_OscNodeCommFiler::h_LoadNodeComProtocolFile(C_OscCanProtocol & orc_Nod
       }
       catch (...)
       {
-         osc_write_log_error("Loading node definition", "\"file-version\" could not be converted to a number.");
+         osc_write_log_error("Loading node definition", "\"file-version\" could not be converted to a number: " +
+                             c_XmlParser.GetNodeContent());
          s32_Retval = C_CONFIG;
       }
 
       //is the file version one we know ?
       if (s32_Retval == C_NO_ERR)
       {
-         osc_write_log_info("Loading node definition", "Value of \"file-version\": " +
-                            C_SclString::IntToStr(u16_FileVersion));
          //Check file version
          if (u16_FileVersion != 1U)
          {
             osc_write_log_error("Loading node definition",
-                                "Version defined by \"file-version\" is not supported.");
+                                "Version defined by \"file-version\" is not supported: "  +
+                                C_SclString::IntToStr(u16_FileVersion));
             s32_Retval = C_CONFIG;
          }
       }
@@ -1227,6 +1227,8 @@ void C_OscNodeCommFiler::mh_SaveSignalJ1939Part(const C_OscCanSignal & orc_NodeC
                                                 C_OscXmlParserBase & orc_XmlParser)
 {
    orc_XmlParser.SetAttributeUint32("spn", orc_NodeCommSignal.u32_J1939SuspectParameterNumber);
+   orc_XmlParser.CreateNodeChild("j1939-string-encoding",
+                                 mh_J1939StringEncodingToString(orc_NodeCommSignal.e_J1939StringEncodingType));
 }
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -1252,6 +1254,13 @@ int32_t C_OscNodeCommFiler::mh_LoadSignalJ1939Part(C_OscCanSignal & orc_NodeComm
       if (s32_Retval == C_NO_ERR)
       {
          orc_NodeCommSignal.u32_J1939SuspectParameterNumber = u32_Value;
+         if (orc_XmlParser.SelectNodeChild("j1939-string-encoding") == "j1939-string-encoding")
+         {
+            mh_StringToJ1939StringEncoding(
+               orc_XmlParser.GetNodeContent(), orc_NodeCommSignal.e_J1939StringEncodingType);
+            //Return
+            tgl_assert(orc_XmlParser.SelectNodeParent() == "j1939-suspect-parameter");
+         }
       }
       //Return
       tgl_assert(orc_XmlParser.SelectNodeParent() == "com-signal");
@@ -1479,4 +1488,60 @@ void C_OscNodeCommFiler::mh_StringToNodeComMessageTxMethod(const C_SclString & o
       osc_write_log_warning("Loading project file", "Invalid transmission type \"" + orc_String + "\" in file. " \
                             "Assuming \"on_change\".");
    }
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief   Transform string to J1939 string encoding type
+
+   \param[in]   orc_String    String to interpret
+   \param[out]  ore_Type      J1939 string encoding type
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void C_OscNodeCommFiler::mh_StringToJ1939StringEncoding(const C_SclString & orc_String,
+                                                        C_OscCanSignal::E_J1939StringEncodingType & ore_Type)
+{
+   if (orc_String == "string-delimiter")
+   {
+      ore_Type = C_OscCanSignal::eJ1939_STR_ENC_STRING_DELIMITER;
+   }
+   else if (orc_String == "ascii")
+   {
+      ore_Type = C_OscCanSignal::eJ1939_STR_ENC_ASCII;
+   }
+   else
+   {
+      //best guess:
+      ore_Type = C_OscCanSignal::eJ1939_STR_ENC_ASCII;
+      osc_write_log_warning("Loading project file", "Invalid J1939 string encoding type \"" + orc_String + "\" in file. " \
+                            "Assuming \"ascii\".");
+   }
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief   Transform J1939 string encoding type to string
+
+   \param[in]  ore_J1939StringEncoding    J1939 string encoding
+
+   \return
+   Stringified J1939 string encoding type
+*/
+//----------------------------------------------------------------------------------------------------------------------
+C_SclString C_OscNodeCommFiler::mh_J1939StringEncodingToString(
+   const C_OscCanSignal::E_J1939StringEncodingType & ore_J1939StringEncoding)
+{
+   C_SclString c_Retval;
+
+   switch (ore_J1939StringEncoding)
+   {
+   case C_OscCanSignal::eJ1939_STR_ENC_STRING_DELIMITER:
+      c_Retval = "string-delimiter";
+      break;
+   case C_OscCanSignal::eJ1939_STR_ENC_ASCII:
+      c_Retval = "ascii";
+      break;
+   default:
+      c_Retval = "invalid";
+      break;
+   }
+   return c_Retval;
 }

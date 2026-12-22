@@ -33,7 +33,7 @@ class C_SdBueJ1939PgPropertiesDialog :
    Q_OBJECT
 
 public:
-   explicit C_SdBueJ1939PgPropertiesDialog(const uint32_t ou32_CanId,
+   explicit C_SdBueJ1939PgPropertiesDialog(const uint32_t ou32_CanId, const uint16_t ou16_Dlc,
                                            stw::opensyde_gui_elements::C_OgePopUpDialog & orc_Parent,
                                            const QString & orc_MessageName);
    ~C_SdBueJ1939PgPropertiesDialog(void) override;
@@ -51,6 +51,7 @@ private:
    stw::opensyde_gui_elements::C_OgePopUpDialog & mrc_ParentDialog;
    stw::opensyde_core::C_OscCanUtilJ1939PgInfo mc_PgInfo;
    QString mc_MessageName;
+   const uint16_t mu16_Dlc;
 
    void m_OkClicked(void);
    void m_CancelClicked(void);

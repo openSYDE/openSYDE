@@ -44,9 +44,10 @@ public:
    void AddNodes(const std::vector<QString> & orc_EntryNames, const std::vector<QString> & orc_EntryDatapoolNames,
                  const std::vector<uint32_t> & orc_NodeIndexes, const std::vector<uint32_t> & orc_InterfaceIndexes,
                  const std::vector<uint32_t> & orc_DatapoolIndexes,
-                 const std::vector<stw::opensyde_gui_logic::C_PuiSdNodeCanMessage::E_RxTimeoutMode> & orc_ReceiveTimeoutModes, const std::vector<uint32_t> & orc_ReceiveTimeoutValues, const bool oq_ReadOnly, const QString & orc_SpecificTooltip);
-   void SetLastKnownCycleTimeValue(const uint32_t ou32_Value);
-   void SetRxTimeoutPreconditions(const bool oq_TxMethodOnEvent, const bool oq_DisableOptionPossible);
+                 const std::vector<stw::opensyde_gui_logic::C_PuiSdNodeCanMessage::E_RxTimeoutMode> & orc_ReceiveTimeoutModes, const std::vector<uint32_t> & orc_ReceiveTimeoutValues, const bool oq_ReadOnly, const QString & orc_SpecificTooltip, const uint32_t ou32_AutoReceiveTimeoutValue);
+   void SetLastKnownCycleTimeValue(const uint32_t ou32_Value, const uint32_t ou32_AutoReceiveTimeoutValue);
+   void SetRxTimeoutPreconditions(const bool oq_TxMethodOnEvent, const bool oq_DisableOptionPossible,
+                                  const uint32_t ou32_AutoReceiveTimeoutValue);
    void SetRxTimeoutConfigurationReadOnly(const bool oq_TimeoutConfigurationReadOnly);
    void CheckNodes(const std::vector<uint32_t> & orc_NodeIndexes, const std::vector<uint32_t> & orc_InterfaceIndexes,
                    const std::vector<uint32_t> & orc_DatapoolIndexes) const;

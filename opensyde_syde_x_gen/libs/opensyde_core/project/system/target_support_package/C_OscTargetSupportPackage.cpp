@@ -38,6 +38,27 @@ C_OscTargetSupportPackage::C_OscTargetSupportPackage()
 }
 
 //----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Get device variant name
+
+   \return
+   Device variant name
+*/
+//----------------------------------------------------------------------------------------------------------------------
+stw::scl::C_SclString C_OscTargetSupportPackage::GetDeviceVariantName(void) const
+{
+   stw::scl::C_SclString c_Retval;
+   if (this->c_VariantName == "")
+   {
+      c_Retval = "Default";
+   }
+   else
+   {
+      c_Retval = this->c_VariantName;
+   }
+   return c_Retval;
+}
+
+//----------------------------------------------------------------------------------------------------------------------
 /*! \brief   Clear elements
 
    Sets all strings to "" and other values to default.
@@ -46,6 +67,7 @@ C_OscTargetSupportPackage::C_OscTargetSupportPackage()
 void C_OscTargetSupportPackage::Clear(void)
 {
    c_DeviceName = "";
+   c_VariantName = "";
    c_Comment = "";
    c_TemplatePath = "";
 }

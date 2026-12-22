@@ -47,6 +47,7 @@
 #include "C_OscSystemDefinitionFiler.hpp"
 #include "C_SdNodeToNodeConnectionSetupWidget.hpp"
 #include "C_SdManTopologyBusConnectorReconnectManager.hpp"
+#include "C_SdNodeVariantSelectionDialog.hpp"
 #include "C_OgeWiCustomMessage.hpp"
 #include "C_Uti.hpp"
 #include "C_UsHandler.hpp"
@@ -156,17 +157,18 @@ C_SdTopologyScene::~C_SdTopologyScene()
 //----------------------------------------------------------------------------------------------------------------------
 /*! \brief   Adds a new node
 
-   \param[in]  orc_NodeType      Node type
-   \param[in]  orc_Pos           Position to place item at
-   \param[in]  opu64_UniqueId    Optional pointer to unique ID to use for new item
+   \param[in]  orc_NodeType               Node type
+   \param[in]  orc_NodeDeviceVariantName  Node device variant name
+   \param[in]  orc_Pos                    Position to place item at
+   \param[in]  opu64_UniqueId             Optional pointer to unique ID to use for new item
 */
 //----------------------------------------------------------------------------------------------------------------------
-void C_SdTopologyScene::AddNode(const QString & orc_NodeType, const QPointF & orc_Pos,
-                                const uint64_t * const opu64_UniqueId)
+void C_SdTopologyScene::AddNode(const QString & orc_NodeType, const QString & orc_NodeDeviceVariantName,
+                                const QPointF & orc_Pos, const uint64_t * const opu64_UniqueId)
 {
    uint32_t u32_Tmp;
    const C_OscDeviceDefinition * const pc_MainDevice = C_OscSystemDefinition::hc_Devices.LookForDevice(
-      orc_NodeType.toStdString().c_str(), "", u32_Tmp);
+      orc_NodeType.toStdString().c_str(), "", orc_NodeDeviceVariantName.toStdString().c_str(), u32_Tmp);
 
    if (pc_MainDevice != NULL)
    {
@@ -197,7 +199,7 @@ void C_SdTopologyScene::AddNode(const QString & orc_NodeType, const QPointF & or
       {
          stw::opensyde_core::C_OscNode c_OscNode;
          //Object
-         this->m_InitNodeData(c_OscNode, orc_NodeType, "");
+         this->m_InitNodeData(c_OscNode, orc_NodeType, "", orc_NodeDeviceVariantName);
          s32_Index = C_PuiSdHandler::h_GetInstance()->AddNodeAndSort(c_OscNode, c_UiNode, orc_NodeType, "");
       }
       else
@@ -212,7 +214,7 @@ void C_SdTopologyScene::AddNode(const QString & orc_NodeType, const QPointF & or
             stw::opensyde_core::C_OscNode c_OscNode;
             //Object
             this->m_InitNodeData(c_OscNode,
-                                 rc_Title.c_str(), orc_NodeType);
+                                 rc_Title.c_str(), orc_NodeType, orc_NodeDeviceVariantName);
             c_OscNodes.push_back(c_OscNode);
             c_OscNodeNames.emplace_back(rc_Title.c_str());
             c_UiNodes.push_back(c_UiNode);
@@ -1529,55 +1531,76 @@ bool C_SdTopologyScene::m_AddOfMime(const QMimeData * const opc_MimeData, const 
    {
       C_SdManUnoTopologyAddCommand::E_ElementType e_Type = C_SdManUnoTopologyAddCommand::E_ElementType::eUNKNOWN;
       QString c_Text;
+
+      QString c_NodeVariantName;
       if (opc_MimeData->hasFormat("text/plain") == true)
       {
-         uint32_t u32_SubDevice;
-         const C_OscDeviceDefinition * pc_Node;
+         std::vector<const C_OscDeviceDefinition *> c_AvailableNodeVariants;
+         bool q_Continue = true;
          c_Text = opc_MimeData->text();
 
-         // check if it is a node
-         pc_Node = C_OscSystemDefinition::hc_Devices.LookForDevice(c_Text.toStdString().c_str(), "", u32_SubDevice);
-         if (pc_Node != NULL)
+         C_OscSystemDefinition::hc_Devices.LookForDeviceVariants(c_Text.toStdString().c_str(), c_AvailableNodeVariants);
+
+         if (c_AvailableNodeVariants.size() > 1)
          {
-            e_Type = C_SdManUnoTopologyAddCommand::E_ElementType::eNODE;
+            // only continue if the user did not cancel the dialog
+            q_Continue = m_AskUserForVariant(c_Text, c_AvailableNodeVariants, c_NodeVariantName);
          }
-         else if (c_Text == mc_CAN_BUS)
+         else if (c_AvailableNodeVariants.size() == 1)
          {
-            e_Type = C_SdManUnoTopologyAddCommand::E_ElementType::eCAN_BUS;
-         }
-         else if (c_Text == mc_ETHERNET_BUS)
-         {
-            e_Type = C_SdManUnoTopologyAddCommand::E_ElementType::eETHERNET_BUS;
-         }
-         else if (c_Text == C_SebScene::mhc_BOUNDARY)
-         {
-            e_Type = C_SdManUnoTopologyAddCommand::E_ElementType::eBOUNDARY;
-         }
-         else if (c_Text == C_SebScene::mhc_LINE)
-         {
-            e_Type = C_SdManUnoTopologyAddCommand::E_ElementType::eLINE_ARROW;
+            c_NodeVariantName = c_AvailableNodeVariants.front()->c_VariantName.c_str();
+            q_Continue = true;
          }
          else
          {
-            // check if it is an image file
-            const bool q_ImageFileExist = C_SebUtil::h_CheckFilePathForImage(c_Text);
+            // no node
+         }
 
-            if (q_ImageFileExist == true)
+         if (q_Continue == true)
+         {
+            // check if it is a node
+            if (c_AvailableNodeVariants.size() > 0)
             {
-               e_Type = C_SdManUnoTopologyAddCommand::E_ElementType::eIMAGE;
+               e_Type = C_SdManUnoTopologyAddCommand::E_ElementType::eNODE;
             }
-            else if (c_Text == C_SebScene::mhc_IMAGE)
+            else if (c_Text == mc_CAN_BUS)
             {
-               this->m_AddImageWithFileDialog(orc_Position);
+               e_Type = C_SdManUnoTopologyAddCommand::E_ElementType::eCAN_BUS;
             }
-            else if (c_Text != "")
+            else if (c_Text == mc_ETHERNET_BUS)
             {
-               // no known element, add the text as text element
-               e_Type = C_SdManUnoTopologyAddCommand::E_ElementType::eTEXT_ELEMENT;
+               e_Type = C_SdManUnoTopologyAddCommand::E_ElementType::eETHERNET_BUS;
+            }
+            else if (c_Text == C_SebScene::mhc_BOUNDARY)
+            {
+               e_Type = C_SdManUnoTopologyAddCommand::E_ElementType::eBOUNDARY;
+            }
+            else if (c_Text == C_SebScene::mhc_LINE)
+            {
+               e_Type = C_SdManUnoTopologyAddCommand::E_ElementType::eLINE_ARROW;
             }
             else
             {
-               // nothing to do
+               // check if it is an image file
+               const bool q_ImageFileExist = C_SebUtil::h_CheckFilePathForImage(c_Text);
+
+               if (q_ImageFileExist == true)
+               {
+                  e_Type = C_SdManUnoTopologyAddCommand::E_ElementType::eIMAGE;
+               }
+               else if (c_Text == C_SebScene::mhc_IMAGE)
+               {
+                  this->m_AddImageWithFileDialog(orc_Position);
+               }
+               else if (c_Text != "")
+               {
+                  // no known element, add the text as text element
+                  e_Type = C_SdManUnoTopologyAddCommand::E_ElementType::eTEXT_ELEMENT;
+               }
+               else
+               {
+                  // nothing to do
+               }
             }
          }
       }
@@ -1608,8 +1631,7 @@ bool C_SdTopologyScene::m_AddOfMime(const QMimeData * const opc_MimeData, const 
       }
       else if (e_Type != C_SdManUnoTopologyAddCommand::E_ElementType::eUNKNOWN)
       {
-         this->mc_UndoManager.DoAddGeneric(e_Type, m_GetNewUniqueId(),
-                                           orc_Position, c_Text);
+         this->mc_UndoManager.DoAddGeneric(e_Type, m_GetNewUniqueId(), orc_Position, c_Text, c_NodeVariantName);
       }
       else
       {
@@ -3807,19 +3829,21 @@ void C_SdTopologyScene::m_RevertOverrideCursor(void)
 //----------------------------------------------------------------------------------------------------------------------
 /*! \brief  Init node data
 
-   \param[in,out]  orc_OscNode      newly created node
-   \param[in]      orc_NodeType     Node type
-   \param[in]      orc_MainDevice   Main device
+   \param[in,out]  orc_OscNode                  newly created node
+   \param[in]      orc_NodeType                 Node type
+   \param[in]      orc_MainDevice               Main device
+   \param[in]      orc_NodeDeviceVariantName    Node device variant name
 */
 //----------------------------------------------------------------------------------------------------------------------
 void C_SdTopologyScene::m_InitNodeData(C_OscNode & orc_OscNode, const QString & orc_NodeType,
-                                       const QString & orc_MainDevice) const
+                                       const QString & orc_MainDevice, const QString & orc_NodeDeviceVariantName) const
 {
    uint32_t u32_SubDeviceIndex = 0UL;
 
    orc_OscNode.pc_DeviceDefinition =
       C_OscSystemDefinition::hc_Devices.LookForDevice(
-         orc_NodeType.toStdString().c_str(), orc_MainDevice.toStdString().c_str(), u32_SubDeviceIndex);
+         orc_NodeType.toStdString().c_str(),
+         orc_MainDevice.toStdString().c_str(), orc_NodeDeviceVariantName.toStdString().c_str(), u32_SubDeviceIndex);
    orc_OscNode.u32_SubDeviceIndex = u32_SubDeviceIndex;
    tgl_assert(orc_OscNode.pc_DeviceDefinition != NULL);
    if (orc_OscNode.pc_DeviceDefinition != NULL)
@@ -3854,8 +3878,9 @@ void C_SdTopologyScene::m_InitNodeData(C_OscNode & orc_OscNode, const QString & 
             orc_OscNode.c_DeviceType = C_OscNodeSquad::h_CombineNames(
                orc_MainDevice.toStdString().c_str(), orc_NodeType.toStdString().c_str());
          }
+         orc_OscNode.c_VariantType = orc_NodeDeviceVariantName.toStdString().c_str();
          //---Init COM IF Settings (BEFORE initial datablock)
-         this->m_InitNodeComIfSettings(orc_OscNode, orc_NodeType, orc_MainDevice);
+         this->m_InitNodeComIfSettings(orc_OscNode, orc_NodeType, orc_MainDevice, orc_NodeDeviceVariantName);
       }
    }
 }
@@ -3866,13 +3891,15 @@ void C_SdTopologyScene::m_InitNodeData(C_OscNode & orc_OscNode, const QString & 
    This function is called after node create.
    Default concept: Activate all services if they are supported by the device type
 
-   \param[in,out]  orc_OscNode      newly created node
-   \param[in]      orc_NodeType     Node type
-   \param[in]      orc_MainDevice   Main device
+   \param[in,out]  orc_OscNode                  newly created node
+   \param[in]      orc_NodeType                 Node type
+   \param[in]      orc_MainDevice               Main device
+   \param[in]      orc_NodeDeviceVariantName    Node device variant name
 */
 //----------------------------------------------------------------------------------------------------------------------
 void C_SdTopologyScene::m_InitNodeComIfSettings(C_OscNode & orc_OscNode, const QString & orc_NodeType,
-                                                const QString & orc_MainDevice) const
+                                                const QString & orc_MainDevice,
+                                                const QString & orc_NodeDeviceVariantName) const
 {
    uint32_t u32_SubDeviceIndex = 0UL;
    //get available services of nodes device type
@@ -3882,6 +3909,7 @@ void C_SdTopologyScene::m_InitNodeComIfSettings(C_OscNode & orc_OscNode, const Q
    const C_OscDeviceDefinition * const pc_DeviceDefinition =
       C_OscSystemDefinition::hc_Devices.LookForDevice(orc_NodeType.toStdString().c_str(),
                                                       orc_MainDevice.toStdString().c_str(),
+                                                      orc_NodeDeviceVariantName.toStdString().c_str(),
                                                       u32_SubDeviceIndex);
 
    tgl_assert(pc_DeviceDefinition != NULL);
@@ -3941,14 +3969,66 @@ void C_SdTopologyScene::m_InitNodeComIfSettings(C_OscNode & orc_OscNode, const Q
 }
 
 //----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Open dialog for selecting a variant for the node
+
+   \param[in]  orc_DeviceName   Device name
+   \param[in]  orc_NodeVariants List of available node variants
+   \param[out] orc_NodeVariant  Selected variant name
+
+   \retval  true   User selected a variant
+   \retval  false  User canceled the dialog
+*/
+//----------------------------------------------------------------------------------------------------------------------
+bool C_SdTopologyScene::m_AskUserForVariant(const QString & orc_DeviceName,
+                                            const std::vector<const C_OscDeviceDefinition *> & orc_NodeVariants,
+                                            QString & orc_NodeVariant)
+{
+   bool q_SelectionValid = false;
+
+   //Clean up state
+   this->m_HandleHideToolTip();
+   m_RevertOverrideCursor();
+
+   // Open the dialog
+   {
+      QGraphicsView * const pc_View = this->views().at(0);
+      const QPointer<C_OgePopUpDialog> c_New = new C_OgePopUpDialog(pc_View, pc_View);
+      const C_SdNodeVariantSelectionDialog * const pc_Dialog =
+         new C_SdNodeVariantSelectionDialog(*c_New, orc_DeviceName, orc_NodeVariants);
+
+      //Resize
+      c_New->SetSize(QSize(600, 425));
+
+      if (c_New->exec() == static_cast<int32_t>(QDialog::Accepted))
+      {
+         const int32_t s32_SelectedVariant = pc_Dialog->GetSelectedVariant();
+         tgl_assert(s32_SelectedVariant < static_cast<int32_t>(orc_NodeVariants.size()));
+         if ((s32_SelectedVariant >= 0) && (s32_SelectedVariant < static_cast<int32_t>(orc_NodeVariants.size())))
+         {
+            orc_NodeVariant = orc_NodeVariants[s32_SelectedVariant]->c_VariantName.c_str();
+            q_SelectionValid = true;
+         }
+      }
+
+      if (c_New != NULL)
+      {
+         c_New->HideOverlay();
+         c_New->deleteLater();
+      }
+   } //lint !e429  //no memory leak because of the parent of pc_Dialog and the Qt memory management
+
+   return q_SelectionValid;
+}
+
+//----------------------------------------------------------------------------------------------------------------------
 /*! \brief  Activate TSP shortcut
 
    \param[in]      orc_NodeName     Node name
    \param[in]      oru32_SubNodeIndex   Node Index
 */
 //----------------------------------------------------------------------------------------------------------------------
-bool stw::opensyde_gui::C_SdTopologyScene::m_ActivateTspShortcut(const scl::C_SclString & orc_NodeName,
-                                                                 const uint32_t & oru32_SubNodeIndex)
+bool C_SdTopologyScene::m_ActivateTspShortcut(const scl::C_SclString & orc_NodeName,
+                                              const uint32_t & oru32_SubNodeIndex)
 {
    const uint32_t u32_FLAG = mu32_FLAG_OPEN_PROPERTIES;
    const QString c_SUB_NODE_TITLE = static_cast<QString>(orc_NodeName.c_str());

@@ -47,15 +47,15 @@ using namespace stw::scl;
    * Load system definition
    * for each node set a pointer to the used device definition
 
-   \param[out]     orc_SystemDefinition            Pointer to storage
-   \param[in]      orc_PathSystemDefinition        Path to system definition
-   \param[in]      orc_PathDeviceDefinitions       Path to device definition description file
-   \param[in]      oq_UseDeviceDefinitions         Flag for using device definitions, if the flag is true
-                                                   orc_PathDeviceDefinitions can be an empty string.
-                                                   It is highly recommended to use the device definitions.
-                                                   Purpose for not using the device definition is when only read
-                                                   access to a part of the system definition is necessary.
-   \param[in,out]  opc_ErrorDetailsMissingDevices  (Optional parameter) if C_OVERFLOW contains types of all missing devices
+   \param[out]     orc_SystemDefinition         Pointer to storage
+   \param[in]      orc_PathSystemDefinition     Path to system definition
+   \param[in]      orc_PathDeviceDefinitions    Path to device definition description file
+   \param[in]      oq_UseDeviceDefinitions      Flag for using device definitions, if the flag is true
+                                                orc_PathDeviceDefinitions can be an empty string.
+                                                It is highly recommended to use the device definitions.
+                                                Purpose for not using the device definition is when only read
+                                                access to a part of the system definition is necessary.
+   \param[in,out]  opc_ErrorInfo                Optional storage for system load error details
 
    \return
    C_NO_ERR    data read
@@ -69,7 +69,7 @@ using namespace stw::scl;
 int32_t C_OscSystemDefinitionFilerV2::h_LoadSystemDefinitionFile(C_OscSystemDefinition & orc_SystemDefinition,
                                                                  const stw::scl::C_SclString & orc_PathSystemDefinition,
                                                                  const stw::scl::C_SclString & orc_PathDeviceDefinitions, const bool oq_UseDeviceDefinitions,
-                                                                 std::vector<stw::scl::C_SclString> * const opc_ErrorDetailsMissingDevices)
+                                                                 C_OscSystemLoadErrorInfo * const opc_ErrorInfo)
 {
    int32_t s32_Retval = C_NO_ERR;
 
@@ -80,7 +80,7 @@ int32_t C_OscSystemDefinitionFilerV2::h_LoadSystemDefinitionFile(C_OscSystemDefi
       if (s32_Retval == C_NO_ERR)
       {
          s32_Retval = h_LoadSystemDefinition(orc_SystemDefinition, c_XmlParser, orc_PathDeviceDefinitions,
-                                             oq_UseDeviceDefinitions, opc_ErrorDetailsMissingDevices);
+                                             oq_UseDeviceDefinitions, opc_ErrorInfo);
       }
       else
       {
@@ -219,12 +219,12 @@ void C_OscSystemDefinitionFilerV2::h_SaveSystemDefinitionString(const C_OscSyste
     The caller is responsible to provide a static life-time of orc_DeviceDefinitions.
     Otherwise the "device definition" pointers in C_OscNode will point to invalid data.
 
-   \param[in]      ou16_XmlFormatVersion           version of XML format
-   \param[out]     orc_Nodes                       data storage
-   \param[in,out]  orc_XmlParser                   XML with "nodes" active
-   \param[in]      orc_DeviceDefinitions           List of known devices (must contain all device types used by nodes)
-   \param[in]      oq_UseDeviceDefinitions         Flag for using device definitions
-   \param[in,out]  opc_ErrorDetailsMissingDevices  (Optional parameter) if C_OVERFLOW contains types of all missing devices
+   \param[in]      ou16_XmlFormatVersion     version of XML format
+   \param[out]     orc_Nodes                 data storage
+   \param[in,out]  orc_XmlParser             XML with "nodes" active
+   \param[in]      orc_DeviceDefinitions     List of known devices (must contain all device types used by nodes)
+   \param[in]      oq_UseDeviceDefinitions   Flag for using device definitions
+   \param[in,out]  opc_ErrorInfo             Optional storage for system load error details
 
    \return
    C_NO_ERR    no error
@@ -237,7 +237,7 @@ int32_t C_OscSystemDefinitionFilerV2::h_LoadNodes(const uint16_t ou16_XmlFormatV
                                                   C_OscXmlParserBase & orc_XmlParser,
                                                   const C_OscDeviceManager & orc_DeviceDefinitions,
                                                   const bool oq_UseDeviceDefinitions,
-                                                  std::vector<stw::scl::C_SclString> * const opc_ErrorDetailsMissingDevices)
+                                                  C_OscSystemLoadErrorInfo * const opc_ErrorInfo)
 
 {
    int32_t s32_Retval = C_NO_ERR;
@@ -297,7 +297,7 @@ int32_t C_OscSystemDefinitionFilerV2::h_LoadNodes(const uint16_t ou16_XmlFormatV
       for (uint32_t u32_NodeIndex = 0U; u32_NodeIndex < orc_Nodes.size(); u32_NodeIndex++)
       {
          const C_OscDeviceDefinition * const pc_Device =
-            orc_DeviceDefinitions.LookForDevice(orc_Nodes[u32_NodeIndex].c_DeviceType, "",
+            orc_DeviceDefinitions.LookForDevice(orc_Nodes[u32_NodeIndex].c_DeviceType, "", "",
                                                 orc_Nodes[u32_NodeIndex].u32_SubDeviceIndex);
          if (pc_Device == NULL)
          {
@@ -306,13 +306,16 @@ int32_t C_OscSystemDefinitionFilerV2::h_LoadNodes(const uint16_t ou16_XmlFormatV
                                 "System Definition contains node \"" + orc_Nodes[u32_NodeIndex].c_Properties.c_Name +
                                 "\" of device type \"" +
                                 orc_Nodes[u32_NodeIndex].c_DeviceType + "\" which is not a known device.");
-            if (opc_ErrorDetailsMissingDevices == NULL)
+            if (opc_ErrorInfo == NULL)
             {
                break;
             }
             else
             {
-               opc_ErrorDetailsMissingDevices->push_back(orc_Nodes[u32_NodeIndex].c_DeviceType);
+               C_OscSystemLoadErrorInfo::C_MissingDevice c_MissingDevice;
+               c_MissingDevice.c_DeviceType = orc_Nodes[u32_NodeIndex].c_DeviceType;
+               c_MissingDevice.c_VariantType = orc_Nodes[u32_NodeIndex].GetDeviceVariantName();
+               opc_ErrorInfo->c_ErrorsMissingDevices.push_back(c_MissingDevice);
             }
          }
          else
@@ -444,11 +447,11 @@ void C_OscSystemDefinitionFilerV2::h_SaveBuses(const std::vector<C_OscSystemBus>
    * Load system definition
    * for each node set a pointer to the used device definition
 
-   \param[out]     orc_SystemDefinition            Pointer to storage
-   \param[in,out]  orc_XmlParser                   XML with default state
-   \param[in]      orc_PathDeviceDefinitions       Path to device definition description file
-   \param[in]      oq_UseDeviceDefinitions         Flag for using device definitions
-   \param[in,out]  opc_ErrorDetailsMissingDevices  (Optional parameter) if C_OVERFLOW contains types of all missing devices
+   \param[out]     orc_SystemDefinition         Pointer to storage
+   \param[in,out]  orc_XmlParser                XML with default state
+   \param[in]      orc_PathDeviceDefinitions    Path to device definition description file
+   \param[in]      oq_UseDeviceDefinitions      Flag for using device definitions
+   \param[in,out]  opc_ErrorInfo                Optional storage for system load error details
 
    \return
    C_NO_ERR    data read
@@ -461,7 +464,7 @@ int32_t C_OscSystemDefinitionFilerV2::h_LoadSystemDefinition(C_OscSystemDefiniti
                                                              C_OscXmlParserBase & orc_XmlParser,
                                                              const stw::scl::C_SclString & orc_PathDeviceDefinitions,
                                                              const bool oq_UseDeviceDefinitions,
-                                                             std::vector<stw::scl::C_SclString> * const opc_ErrorDetailsMissingDevices)
+                                                             C_OscSystemLoadErrorInfo * const opc_ErrorInfo)
 {
    int32_t s32_Retval = C_NO_ERR;
 
@@ -489,19 +492,19 @@ int32_t C_OscSystemDefinitionFilerV2::h_LoadSystemDefinition(C_OscSystemDefiniti
          }
          catch (...)
          {
-            osc_write_log_error("Loading System Definition", "\"file-version\" could not be converted to a number.");
+            osc_write_log_error("Loading System Definition", "\"file-version\" could not be converted to a number: " +
+                                orc_XmlParser.GetNodeContent());
             s32_Retval = C_CONFIG;
          }
 
          //is the file version one we know ?
          if (s32_Retval == C_NO_ERR)
          {
-            osc_write_log_info("Loading System Definition", "Value of \"file-version\": " +
-                               C_SclString::IntToStr(u16_FileVersion));
             if ((u16_FileVersion != hu16_FILE_VERSION_1) && (u16_FileVersion != hu16_FILE_VERSION_2))
             {
                osc_write_log_error("Loading System Definition",
-                                   "Version defined by \"file-version\" is not supported.");
+                                   "Version defined by \"file-version\" is not supported: "  +
+                                   C_SclString::IntToStr(u16_FileVersion));
                s32_Retval = C_CONFIG;
             }
          }
@@ -522,7 +525,7 @@ int32_t C_OscSystemDefinitionFilerV2::h_LoadSystemDefinition(C_OscSystemDefiniti
          {
             s32_Retval = h_LoadNodes(u16_FileVersion, orc_SystemDefinition.c_Nodes, orc_XmlParser,
                                      C_OscSystemDefinition::hc_Devices, oq_UseDeviceDefinitions,
-                                     opc_ErrorDetailsMissingDevices);
+                                     opc_ErrorInfo);
             if (s32_Retval == C_NO_ERR)
             {
                //Return

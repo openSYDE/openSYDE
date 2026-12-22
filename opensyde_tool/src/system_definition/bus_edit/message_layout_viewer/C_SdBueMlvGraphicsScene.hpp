@@ -20,6 +20,7 @@
 #include <QCursor>
 #include <QObject>
 #include <QAction>
+#include <QTimer>
 
 #include "C_SdBueMlvBorderItem.hpp"
 #include "C_SdBueMlvEmptyItem.hpp"
@@ -54,9 +55,11 @@ public:
                    const bool oq_MultiplexedMessage, const uint16_t ou16_MultiplexValue);
    void SetMultiplexValue(const uint16_t ou16_MultiplexValue);
    void SetSignal(const uint32_t ou32_SignalIndex);
+   QRectF GetSignalBoundingRect(const uint32_t ou32_SignalIndex) const;
    void Clear(void);
    void DisplayToolTip(const QPointF & orc_ScenePos);
    void RefreshColors(void);
+   void UpdateSceneRect(void);
 
    //The signals keyword is necessary for Qt signal slot functionality
    //lint -save -e1736
@@ -121,11 +124,15 @@ private:
    C_SdBueMlvSignalManager::C_SignalItemColors m_GetConcreteColors(const uint8_t ou8_Index);
    void m_SetColorsUnused(const C_SdBueMlvSignalManager::C_SignalItemColors & orc_Colors);
    void m_PrepareNextColorSection(void);
+   uint16_t m_GetRequiredByteCount(void) const;
+   void m_AdaptDataSizes(void);
 
    void m_SceneRectChanged(void);
    void m_SearchClickedItem(const QPointF & orc_Pos);
    void m_BringActualSignalToTop(void);
    void m_ChangeCursor(const Qt::CursorShape oe_Cursor);
+   void m_HandleAutoScroll(const QPointF & orc_ScenePos, QPointF & orc_AdaptedScenePos);
+   void m_HandleAutoScrollTimeout(void);
    int32_t m_GetGridIndex(const QPointF & orc_Pos) const;
 
    void m_HandleHideToolTip(void);
@@ -182,6 +189,9 @@ private:
    QPointF mc_LastMousePos;
    int32_t ms32_LastGridIndex;
    bool mq_SignalChanged;
+   // Timer for autoscrolling
+   QTimer mc_AutoScrollTimer;
+   bool mq_AutoScrollUp; // true: scroll direction "up", false: scroll direction "down"
 
    static const float64_t mhf64_SPACE;
    static const float64_t mhf64_Z_ORDER_BELOW_ALL_ITEMS;
@@ -189,10 +199,11 @@ private:
    static const float64_t mhf64_Z_ORDER_INTERACTION;
    static const float64_t mhf64_Z_ORDER_EMPTY_ITEM;
    static const float64_t mhf64_Z_ORDER_HINT_ITEM;
+   static const int32_t mhs32_AUTO_SCROLL_TIMEOUT_MS;
    static const uint8_t mhu8_MAX_NUM_BITS;
 
    // Array for grid states. It saves the pointer to the signals on each bit
-   std::set<C_SdBueMlvSignalManager *> mac_SetGridState[64];
+   std::vector<std::set<C_SdBueMlvSignalManager *> > mac_SetGridState;
    uint16_t mu16_LastGridPosFilled;
 
    // Color configuration for the signals
@@ -204,9 +215,7 @@ private:
 
    // CANopen specific
    bool mq_CoFixedMapping;
-
-   bool mq_ResizingEnabled;
-   bool mq_ByteAligned;
+   bool mq_ByteAlignedByProtocol;
 };
 
 /* -- Extern Global Variables --------------------------------------------------------------------------------------- */

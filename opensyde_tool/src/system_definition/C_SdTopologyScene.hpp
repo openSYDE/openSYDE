@@ -10,6 +10,7 @@
 #define C_SDTOPOLOGYSCENE_HPP
 
 /* -- Includes ------------------------------------------------------------------------------------------------------ */
+#include <list>
 #include <QMimeData>
 #include <QMap>
 #include <QTransform>
@@ -35,6 +36,7 @@
 #include "C_SdTopologyDataSnapshot.hpp"
 #include "C_PuiBsTemporaryDataId.hpp"
 #include "C_OgeWiCustomMessage.hpp"
+#include "C_OscDeviceDefinition.hpp"
 
 /* -- Namespace ----------------------------------------------------------------------------------------------------- */
 namespace stw
@@ -54,7 +56,8 @@ public:
    explicit C_SdTopologyScene(const bool & orq_LoadSystemDefintion, QObject * const opc_Parent = NULL);
    ~C_SdTopologyScene() override;
 
-   void AddNode(const QString & orc_NodeType, const QPointF & orc_Pos, const uint64_t * const opu64_UniqueId);
+   void AddNode(const QString & orc_NodeType, const QString & orc_NodeDeviceVariantName, const QPointF & orc_Pos,
+                const uint64_t * const opu64_UniqueId);
    void AddCanBus(const QPointF & orc_Pos, const uint64_t * const opu64_UniqueId, const float64_t of64_ZetValue,
                   C_GiTextElementBus * const opc_TextElementBus, const QString * const opc_NameProposal = NULL);
    void AddEthernetBus(const QPointF & orc_Pos, const uint64_t * const opu64_UniqueId, const float64_t of64_ZetValue,
@@ -165,7 +168,6 @@ private:
                                                                      const QMap<uint32_t,
                                                                                 uint32_t> & orc_MapOldBusIndexToNewBusIndex);
    void m_SelectionChanged(void);
-   void m_HandleArrowButton(const bool & orq_Selection);
    void m_StartConnector(const QPointF & orc_LineStart, const QPointF & orc_SceneTriggerPos);
 
    void m_EditPressed(void);
@@ -248,9 +250,12 @@ private:
    void m_RemoveTemporaryLine(C_GiLiTemporaryLine ** const opc_TemporaryLine);
    void m_RevertOverrideCursor(void);
    void m_InitNodeData(stw::opensyde_core::C_OscNode & orc_OscNode, const QString & orc_NodeType,
-                       const QString & orc_MainDevice) const;
+                       const QString & orc_MainDevice, const QString & orc_NodeDeviceVariantName) const;
    void m_InitNodeComIfSettings(stw::opensyde_core::C_OscNode & orc_OscNode, const QString & orc_NodeType,
-                                const QString & orc_MainDevice) const;
+                                const QString & orc_MainDevice, const QString & orc_NodeDeviceVariantName) const;
+   bool m_AskUserForVariant(const QString & orc_DeviceName,
+                            const std::vector<const stw::opensyde_core::C_OscDeviceDefinition *> & orc_NodeVariants,
+                            QString & orc_NodeVariant);
 
    bool m_ActivateTspShortcut (const scl::C_SclString & orc_NodeName, const uint32_t & oru32_SubNodeIndex);
    void m_AddTspForAllSubNodes(const uint32_t & oru32_SubDevicesSize, const uint32_t & oru32_OriginalOscNodeSize,

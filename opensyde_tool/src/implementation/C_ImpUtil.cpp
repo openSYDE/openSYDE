@@ -559,7 +559,7 @@ QString C_ImpUtil::h_GetSydeCoderCePath()
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-/*! \brief   Get location of X-App Support generator path (standard file generator)
+/*! \brief   Get location of X.App Support generator path (standard file generator)
 
    \return
    Connectors directory location
@@ -982,7 +982,7 @@ void C_ImpUtil::mh_CheckNodeDatapoolsAssignmentForExportCode(const uint32_t ou32
 
    if (pc_Node != NULL)
    {
-      //Skip X-App nodes
+      //Skip X.App nodes
       if (pc_Node->c_Properties.q_XappSupport == false)
       {
          //Only check nodes that really have programmable applications (assignment not mandatory for PSI generation)
@@ -1150,7 +1150,7 @@ int32_t C_ImpUtil::mh_ExecuteCodeGenerator(const QString & orc_NodeName, const Q
    c_Arguments.append("-s"); // system definition
    c_Arguments.append(c_SysDefPath);
    c_Arguments.append("-d"); // devices ini file
-   c_Arguments.append(C_Uti::h_GetAbsolutePathFromExe("../devices/devices.ini"));
+   c_Arguments.append(C_Uti::h_GetAbsolutePathFromExe(mc_DEVICES_PATH));
    c_Arguments.append("-o"); // export folder
    c_Arguments.append(orc_ExportFolder);
    c_Arguments.append("-n"); // node name

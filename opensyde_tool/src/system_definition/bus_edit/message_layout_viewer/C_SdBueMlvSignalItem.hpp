@@ -43,7 +43,8 @@ public:
    void Update(const float64_t of64_SingleItemWidth, const float64_t of64_SingleItemHeight);
    void SetBitPosition(const uint16_t ou16_ByteRow, const uint16_t ou16_StartBit, const uint16_t ou16_LastBit);
    void SetShowSignificantBit(const bool oq_Msb, const bool oq_Lsb);
-   void SetResizeItem(const bool oq_LeftResizeItem, const bool oq_RightResizeItem, const bool oq_IsResizeable);
+   void SetResizeItem(const bool oq_LeftResizeItem, const bool oq_RightResizeItem, const bool oq_TopResizeItem,
+                      const bool oq_BottomResizeItem, const bool oq_IsResizeable);
    void SetHovered(const bool oq_Hover);
    void SetError(const bool oq_Active);
    void SetSelected(const bool oq_Selected);
@@ -52,6 +53,8 @@ public:
    bool ContainsPoint(const QPointF & orc_Pos) const;
    bool ContainsLeftResizeItemPoint(const QPointF & orc_Pos) const;
    bool ContainsRightResizeItemPoint(const QPointF & orc_Pos) const;
+   bool ContainsTopResizeItemPoint(const QPointF & orc_Pos) const;
+   bool ContainsBottomResizeItemPoint(const QPointF & orc_Pos) const;
 
    void paint(QPainter * const opc_Painter, const QStyleOptionGraphicsItem * const opc_Option,
               QWidget * const opc_Widget) override;
@@ -74,6 +77,8 @@ private:
    C_SdBueMlvSignalItem(const C_SdBueMlvSignalItem &);
    C_SdBueMlvSignalItem & operator =(const C_SdBueMlvSignalItem &) &; //lint !e1511 //we want to hide the base function
 
+   static bool mh_ContainsPixel(const QRectF & orc_Rect, const QPointF & orc_Pos);
+
    uint16_t mu16_ByteRow;
    uint16_t mu16_StartBit;
    uint16_t mu16_LastBit;
@@ -81,17 +86,24 @@ private:
    bool mq_ShowLsb;
    bool mq_ShowLeftResizeItem;
    bool mq_ShowRightResizeItem;
+   bool mq_ShowTopResizeItem;
+   bool mq_ShowBottomResizeItem;
    bool mq_IsResizeable;
    bool mq_Hovered;
 
    QFont mc_ByteOrderFont;
    QRectF mc_LeftResizeItemRectDraw;
    QRectF mc_RightResizeItemRectDraw;
+   QRectF mc_TopResizeItemRectDraw;
+   QRectF mc_BottomResizeItemRectDraw;
    QRectF mc_LeftResizeItemRectClick;
    QRectF mc_RightResizeItemRectClick;
+   QRectF mc_TopResizeItemRectClick;
+   QRectF mc_BottomResizeItemRectClick;
 
    const float64_t mf64_Space;
-   static const float64_t mhf64_RESIZE_ITEM_HEIGHT;
+   static const float64_t mhf64_RESIZE_ITEM_LENGTH;
+   static const float64_t mhf64_RESIZE_ITEM_WIDTH;
    static const float64_t mhf64_RESIZE_ITEM_CLICK_OFFSET;
    QColor mc_DrawReizeItemColor;
 };

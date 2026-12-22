@@ -18,22 +18,25 @@
 #include "stwtypes.hpp"
 #include "stwerrors.hpp"
 
-#include "C_CieImportDbc.hpp"
-
 #include "TglFile.hpp"
 #include "TglUtils.hpp"
 
-#include "C_OscNodeDataPoolContent.hpp"
-#include "C_OscLoggingHandler.hpp"
-#include "C_OscNodeDataPoolContentUtil.hpp"
+#include "constants.hpp"
 #include "C_OscUtils.hpp"
+#include "C_GtGetText.hpp"
+#include "C_CieImportDbc.hpp"
+#include "C_OscLoggingHandler.hpp"
 #include "C_SdNdeDpContentUtil.hpp"
+#include "C_OscNodeDataPoolContent.hpp"
+#include "C_OscNodeDataPoolContentUtil.hpp"
+#include "C_CieImportDbcJ1939SpnLookUpData.hpp"
 
 /* -- Used Namespaces ----------------------------------------------------------------------------------------------- */
 using namespace stw::scl;
 using namespace stw::errors;
-using namespace stw::opensyde_gui_logic;
+using namespace stw::opensyde_gui;
 using namespace stw::opensyde_core;
+using namespace stw::opensyde_gui_logic;
 
 /* -- Module Global Constants --------------------------------------------------------------------------------------- */
 const C_SclString C_CieImportDbc::mhc_SEND_TYPE = "GenMsgSendType";
@@ -66,6 +69,7 @@ C_SclString C_CieImportDbc::mhc_ErrorMessage = "";    // empty string
    \param[out]  orc_WarningMessages       list of global warnings e.g. why some messages could not be imported
    \param[out]  orc_ErrorMessage          error message with reason for failed import
    \param[in]   oq_AddUnmappedMessages    Optional flag to include unmapped messages in the output
+   \param[in]   oq_LookUpSpnStringLength  Look up SPN string length
 
    \return
    C_NO_ERR    required data from file successfully stored in orc_Definition
@@ -78,7 +82,7 @@ C_SclString C_CieImportDbc::mhc_ErrorMessage = "";    // empty string
 int32_t C_CieImportDbc::h_ImportNetwork(const C_SclString & orc_File,
                                         C_CieConverter::C_CieCommDefinition & orc_Definition,
                                         C_SclStringList & orc_WarningMessages, C_SclString & orc_ErrorMessage,
-                                        const bool oq_AddUnmappedMessages)
+                                        const bool oq_AddUnmappedMessages, const bool oq_LookUpSpnStringLength)
 {
    int32_t s32_Return;
 
@@ -126,7 +130,8 @@ int32_t C_CieImportDbc::h_ImportNetwork(const C_SclString & orc_File,
 
          for (const auto & rc_DbcMessage : c_DbcNetwork.messages)
          {
-            const int32_t s32_Tmp = mh_GetMessage(c_DbcNetwork, rc_DbcMessage.second, rc_Node);
+            const int32_t s32_Tmp =
+               mh_GetMessage(c_DbcNetwork, rc_DbcMessage.second, rc_Node, oq_LookUpSpnStringLength);
             // check if message is assigned to a node
             if (s32_Tmp != C_CONFIG)
             {
@@ -165,7 +170,7 @@ int32_t C_CieImportDbc::h_ImportNetwork(const C_SclString & orc_File,
                {
                   //Add found valid message to unmapped messages
                   if (mh_ConvertAndAddMessage(c_DbcNetwork, c_DbcMessage->second,
-                                              orc_Definition.c_UnmappedMessages) != C_NO_ERR)
+                                              orc_Definition.c_UnmappedMessages, oq_LookUpSpnStringLength) != C_NO_ERR)
                   {
                      s32_Return = C_WARN;
                   }
@@ -196,6 +201,61 @@ int32_t C_CieImportDbc::h_ImportNetwork(const C_SclString & orc_File,
    orc_ErrorMessage = mhc_ErrorMessage;       // set error message for caller
 
    return s32_Return;
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Get dbc SigType definition
+
+   \return
+   Dbc SigType definition
+*/
+//----------------------------------------------------------------------------------------------------------------------
+std::vector<std::string> C_CieImportDbc::h_GetDbcSigTypeDefinition()
+{
+   const std::vector<std::string> c_Retval =
+   {"Default", "Range", "RangeSigned", "ASCII", "Discrete", "Control", "ReferencePGN", "DTC", "StringDelimiter",
+    "StringLength", "StringLengthControl", "MessageCounter", "MessageChecksum"};
+
+   return c_Retval;
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Get dbc OSY string length attribute name
+
+   \return
+   Dbc OSY string length attribute name
+*/
+//----------------------------------------------------------------------------------------------------------------------
+std::string C_CieImportDbc::h_GetDbcOsyStringLengthAttributeName(void)
+{
+   return "OsyStringLength";
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Get J1939 encoding type string
+
+   \param[in]  oe_Type  Type
+
+   \return
+   J1939 encoding type string
+*/
+//----------------------------------------------------------------------------------------------------------------------
+std::string C_CieImportDbc::h_GetJ1939EncodingTypeString(const C_OscCanSignal::E_J1939StringEncodingType oe_Type)
+{
+   std::string c_Retval;
+   switch (oe_Type)
+   {
+   case C_OscCanSignal::eJ1939_STR_ENC_ASCII:
+      c_Retval = C_GtGetText::h_GetText("ASCII");
+      break;
+   case C_OscCanSignal::eJ1939_STR_ENC_STRING_DELIMITER:
+      c_Retval = C_GtGetText::h_GetText("StringDelimiter");
+      break;
+   default:
+      c_Retval = C_GtGetText::h_GetText("error");
+      break;
+   }
+   return c_Retval;
 }
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -283,9 +343,10 @@ void C_CieImportDbc::mh_GetNode(const Vector::DBC::Node & orc_DbcNode, C_CieConv
 //----------------------------------------------------------------------------------------------------------------------
 /*! \brief    Get message definition
 
-   \param[in]       orc_DbcNetwork  Dbc network
-   \param[in]       orc_DbcMessage  message definition from DBC file
-   \param[in, out]  orc_Node        target node definitions
+   \param[in]       orc_DbcNetwork              Dbc network
+   \param[in]       orc_DbcMessage              message definition from DBC file
+   \param[in, out]  orc_Node                    target node definitions
+   \param[in]       oq_LookUpSpnStringLength    Look up SPN string length
 
    \return
    C_NO_ERR    all data successfully retrieved
@@ -294,7 +355,8 @@ void C_CieImportDbc::mh_GetNode(const Vector::DBC::Node & orc_DbcNode, C_CieConv
 */
 //----------------------------------------------------------------------------------------------------------------------
 int32_t C_CieImportDbc::mh_GetMessage(const Vector::DBC::Network & orc_DbcNetwork,
-                                      const Vector::DBC::Message & orc_DbcMessage, C_CieConverter::C_CieNode & orc_Node)
+                                      const Vector::DBC::Message & orc_DbcMessage, C_CieConverter::C_CieNode & orc_Node,
+                                      const bool oq_LookUpSpnStringLength)
 {
    int32_t s32_Return = C_NO_ERR;
    bool q_IsTxMessage = false;
@@ -347,7 +409,8 @@ int32_t C_CieImportDbc::mh_GetMessage(const Vector::DBC::Network & orc_DbcNetwor
    if (q_IsTxMessage == true)
    {
       // add message if valid
-      if (mh_ConvertAndAddMessage(orc_DbcNetwork, orc_DbcMessage, orc_Node.c_TxMessages) != C_NO_ERR)
+      if (mh_ConvertAndAddMessage(orc_DbcNetwork, orc_DbcMessage, orc_Node.c_TxMessages,
+                                  oq_LookUpSpnStringLength) != C_NO_ERR)
       {
          s32_Return = C_WARN;
       }
@@ -355,7 +418,8 @@ int32_t C_CieImportDbc::mh_GetMessage(const Vector::DBC::Network & orc_DbcNetwor
    else if (q_IsRxMessage == true)
    {
       // add message if valid
-      if (mh_ConvertAndAddMessage(orc_DbcNetwork, orc_DbcMessage, orc_Node.c_RxMessages) != C_NO_ERR)
+      if (mh_ConvertAndAddMessage(orc_DbcNetwork, orc_DbcMessage, orc_Node.c_RxMessages,
+                                  oq_LookUpSpnStringLength) != C_NO_ERR)
       {
          s32_Return = C_WARN;
       }
@@ -372,9 +436,10 @@ int32_t C_CieImportDbc::mh_GetMessage(const Vector::DBC::Network & orc_DbcNetwor
 //----------------------------------------------------------------------------------------------------------------------
 /*! \brief  Parse and convert message
 
-   \param[in]      orc_DbcNetwork   Dbc network
-   \param[in]      orc_DbcMessage   Message to convert
-   \param[in,out]  orc_Message      Converted message
+   \param[in]      orc_DbcNetwork            Dbc network
+   \param[in]      orc_DbcMessage            Message to convert
+   \param[in,out]  orc_Message               Converted message
+   \param[in]      oq_LookUpSpnStringLength  Look up SPN string length
 
    \retval   C_NO_ERR   No error occurred
    \retval   C_WARN     Could not find at least one thing
@@ -383,7 +448,8 @@ int32_t C_CieImportDbc::mh_GetMessage(const Vector::DBC::Network & orc_DbcNetwor
 //----------------------------------------------------------------------------------------------------------------------
 int32_t C_CieImportDbc::mh_PrepareMessage(const Vector::DBC::Network & orc_DbcNetwork,
                                           const Vector::DBC::Message & orc_DbcMessage,
-                                          C_CieConverter::C_CieNodeMessage & orc_Message)
+                                          C_CieConverter::C_CieNodeMessage & orc_Message,
+                                          const bool oq_LookUpSpnStringLength)
 {
    int32_t s32_Return = C_NO_ERR;
 
@@ -418,7 +484,8 @@ int32_t C_CieImportDbc::mh_PrepareMessage(const Vector::DBC::Network & orc_DbcNe
       for (const auto & rc_DbcSignal : orc_DbcMessage.signals)
       {
          // If a multiplexer signal exists the message is a multiplexed message
-         if (mh_GetSignal(orc_DbcNetwork, rc_DbcSignal.second, q_MessageAdapted, orc_Message) != C_NO_ERR)
+         if (mh_GetSignal(orc_DbcNetwork, rc_DbcSignal.second, q_MessageAdapted, orc_Message,
+                          oq_LookUpSpnStringLength) != C_NO_ERR)
          {
             s32_Return = C_WARN;
          }
@@ -451,9 +518,10 @@ int32_t C_CieImportDbc::mh_PrepareMessage(const Vector::DBC::Network & orc_DbcNe
 //----------------------------------------------------------------------------------------------------------------------
 /*! \brief  Add valid messages to list of import messages.
 
-   \param[in]      orc_DbcNetwork   Dbc network
-   \param[in]      orc_DbcMessage   DBC message to convert
-   \param[in,out]  orc_Messages     Messages where imported message should be added if valid
+   \param[in]      orc_DbcNetwork            Dbc network
+   \param[in]      orc_DbcMessage            DBC message to convert
+   \param[in,out]  orc_Messages              Messages where imported message should be added if valid
+   \param[in]      oq_LookUpSpnStringLength  Look up SPN string length
 
    \retval   C_NO_ERR   No error occurred
    \retval   C_WARN     Could not find at least one thing
@@ -461,12 +529,14 @@ int32_t C_CieImportDbc::mh_PrepareMessage(const Vector::DBC::Network & orc_DbcNe
 //----------------------------------------------------------------------------------------------------------------------
 int32_t C_CieImportDbc::mh_ConvertAndAddMessage(const Vector::DBC::Network & orc_DbcNetwork,
                                                 const Vector::DBC::Message & orc_DbcMessage,
-                                                std::vector<C_CieConverter::C_CieNodeMessage> & orc_Messages)
+                                                std::vector<C_CieConverter::C_CieNodeMessage> & orc_Messages,
+                                                const bool oq_LookUpSpnStringLength)
 {
    int32_t s32_Return = C_WARN;
 
    C_CieConverter::C_CieNodeMessage c_Message;
-   const int32_t s32_RetPrepMessage = C_CieImportDbc::mh_PrepareMessage(orc_DbcNetwork, orc_DbcMessage, c_Message);
+   const int32_t s32_RetPrepMessage = C_CieImportDbc::mh_PrepareMessage(orc_DbcNetwork, orc_DbcMessage, c_Message,
+                                                                        oq_LookUpSpnStringLength);
 
    // Add message if not invalid
    if ((s32_RetPrepMessage == C_NO_ERR) || (s32_RetPrepMessage == C_WARN))
@@ -486,10 +556,11 @@ int32_t C_CieImportDbc::mh_ConvertAndAddMessage(const Vector::DBC::Network & orc
 //----------------------------------------------------------------------------------------------------------------------
 /*! \brief    Get signal definition
 
-   \param[in]      orc_DbcNetwork      Dbc network
-   \param[in]      orc_DbcSignal       signal definition from DBC file
-   \param[in,out]  orq_SignalAdapted   flag if signal was adapted, will not be reset to false
-   \param[out]     orc_Message         target message definitions
+   \param[in]      orc_DbcNetwork            Dbc network
+   \param[in]      orc_DbcSignal             signal definition from DBC file
+   \param[in,out]  orq_SignalAdapted         flag if signal was adapted, will not be reset to false
+   \param[out]     orc_Message               target message definitions
+   \param[in]      oq_LookUpSpnStringLength  Look up SPN string length
 
    \return
    C_NO_ERR    all data successfully retrieved
@@ -498,7 +569,8 @@ int32_t C_CieImportDbc::mh_ConvertAndAddMessage(const Vector::DBC::Network & orc
 //----------------------------------------------------------------------------------------------------------------------
 int32_t C_CieImportDbc::mh_GetSignal(const Vector::DBC::Network & orc_DbcNetwork,
                                      const Vector::DBC::Signal & orc_DbcSignal, bool & orq_SignalAdapted,
-                                     C_CieConverter::C_CieNodeMessage & orc_Message)
+                                     C_CieConverter::C_CieNodeMessage & orc_Message,
+                                     const bool oq_LookUpSpnStringLength)
 {
    int32_t s32_Return = C_NO_ERR;
 
@@ -611,6 +683,7 @@ int32_t C_CieImportDbc::mh_GetSignal(const Vector::DBC::Network & orc_DbcNetwork
    {
       s32_Return = C_WARN;
    }
+   C_CieImportDbc::mh_HandleArrayImport(orc_DbcNetwork, orc_DbcSignal, c_Signal, orc_Message, oq_LookUpSpnStringLength);
 
    C_CieImportDbc::mh_VerifySignalValueTable(c_Signal);
 
@@ -631,45 +704,290 @@ void C_CieImportDbc::mh_GetSignalSpnInfo(const Vector::DBC::Network & orc_DbcNet
                                          const Vector::DBC::Signal & orc_DbcSignal,
                                          C_CieConverter::C_CieCanSignal & orc_Signal)
 {
-   std::map<std::string, Vector::DBC::Attribute>::const_iterator c_IterSpn;
-   c_IterSpn = orc_DbcSignal.attributeValues.find("SPN");
-   if (c_IterSpn != orc_DbcSignal.attributeValues.end())
+   orc_Signal.u32_J1939Spn = mh_GetDbcAttributeAsUint32(orc_DbcNetwork, orc_DbcSignal, "SPN");
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Get dbc attribute as uint32
+
+   \param[in]  orc_DbcNetwork       Dbc network
+   \param[in]  orc_DbcSignal        Dbc signal
+   \param[in]  orc_AttributeName    Attribute name
+
+   \return
+   Dbc attribute as uint32
+*/
+//----------------------------------------------------------------------------------------------------------------------
+uint32_t C_CieImportDbc::mh_GetDbcAttributeAsUint32(const Vector::DBC::Network & orc_DbcNetwork,
+                                                    const Vector::DBC::Signal & orc_DbcSignal,
+                                                    const stw::scl::C_SclString & orc_AttributeName)
+{
+   uint32_t u32_Retval = 0UL;
+
+   std::map<std::string, Vector::DBC::Attribute>::const_iterator c_IterAttribute;
+   c_IterAttribute = orc_DbcSignal.attributeValues.find(orc_AttributeName.c_str());
+   if (c_IterAttribute != orc_DbcSignal.attributeValues.end())
    {
       const std::map<std::string,
-                     Vector::DBC::AttributeDefinition>::const_iterator c_IterSpnType =
-         orc_DbcNetwork.attributeDefinitions.find("SPN");
-      if (c_IterSpnType != orc_DbcNetwork.attributeDefinitions.end())
+                     Vector::DBC::AttributeDefinition>::const_iterator c_IterAttributeType =
+         orc_DbcNetwork.attributeDefinitions.find(orc_AttributeName.c_str());
+      if (c_IterAttributeType != orc_DbcNetwork.attributeDefinitions.end())
       {
-         if (c_IterSpnType->second.valueType.type == Vector::DBC::AttributeValueType::Type::Int)
+         if (c_IterAttributeType->second.valueType.type == Vector::DBC::AttributeValueType::Type::Int)
          {
-            orc_Signal.u32_J1939Spn = static_cast<uint32_t>(c_IterSpn->second.integerValue);
+            u32_Retval = static_cast<uint32_t>(c_IterAttribute->second.integerValue);
          }
-         else if (c_IterSpnType->second.valueType.type == Vector::DBC::AttributeValueType::Type::Float)
+         else if (c_IterAttributeType->second.valueType.type == Vector::DBC::AttributeValueType::Type::Float)
          {
-            orc_Signal.u32_J1939Spn = static_cast<uint32_t>(c_IterSpn->second.floatValue);
+            u32_Retval = static_cast<uint32_t>(c_IterAttribute->second.floatValue);
          }
-         else if (c_IterSpnType->second.valueType.type == Vector::DBC::AttributeValueType::Type::Hex)
+         else if (c_IterAttributeType->second.valueType.type == Vector::DBC::AttributeValueType::Type::Hex)
          {
-            orc_Signal.u32_J1939Spn = static_cast<uint32_t>(c_IterSpn->second.hexValue);
+            u32_Retval = static_cast<uint32_t>(c_IterAttribute->second.hexValue);
          }
-         else if (c_IterSpnType->second.valueType.type == Vector::DBC::AttributeValueType::Type::Enum)
+         else if (c_IterAttributeType->second.valueType.type == Vector::DBC::AttributeValueType::Type::Enum)
          {
-            orc_Signal.u32_J1939Spn = static_cast<uint32_t>(c_IterSpn->second.enumValue);
+            u32_Retval = static_cast<uint32_t>(c_IterAttribute->second.enumValue);
          }
          else
          {
-            orc_Signal.u32_J1939Spn = 0UL;
          }
+      }
+   }
+   return u32_Retval;
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Handle array import
+
+   \param[in]      orc_DbcNetwork            Dbc network
+   \param[in]      orc_DbcSignal             Dbc signal
+   \param[in,out]  orc_Signal                Signal
+   \param[in,out]  orc_Message               Message
+   \param[in]      oq_LookUpSpnStringLength  Look up spn string length
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void C_CieImportDbc::mh_HandleArrayImport(const Vector::DBC::Network & orc_DbcNetwork,
+                                          const Vector::DBC::Signal & orc_DbcSignal,
+                                          C_CieConverter::C_CieCanSignal & orc_Signal,
+                                          C_CieConverter::C_CieNodeMessage & orc_Message,
+                                          const bool oq_LookUpSpnStringLength)
+{
+   bool q_SigTypeFound = false;
+   const bool q_SigTypeFoundAndArray = mh_DecodeSigType(orc_DbcNetwork, orc_DbcSignal,
+                                                        orc_Signal.e_J1939StringEncodingType, orc_Message,
+                                                        q_SigTypeFound, orc_Signal.c_Element.c_Name);
+   bool q_FoundOsyStringLength = false;
+
+   if (q_SigTypeFoundAndArray)
+   {
+      const uint32_t u32_ImportedStringLength = mh_GetDbcAttributeAsUint32(orc_DbcNetwork, orc_DbcSignal,
+                                                                           h_GetDbcOsyStringLengthAttributeName());
+      if (u32_ImportedStringLength > 0UL)
+      {
+         mh_SetArray(orc_Signal, u32_ImportedStringLength, orc_Message.c_Warnings);
+         q_FoundOsyStringLength = true;
       }
       else
       {
-         orc_Signal.u32_J1939Spn = 0UL;
+         mh_SetArray(orc_Signal, static_cast<uint32_t>(orc_Signal.u16_ComBitLength) / 8UL, orc_Message.c_Warnings);
       }
    }
-   else
+
+   if (((q_FoundOsyStringLength == false) && (oq_LookUpSpnStringLength)) && (q_SigTypeFound == false))
    {
-      orc_Signal.u32_J1939Spn = 0UL;
+      const std::vector<C_CieImportDbcJ1939SpnLookUpData> c_J1939SpnLookUpData =
+         C_CieImportDbcJ1939SpnLookUpData::h_GetAllKnownJ1939SpnLookUpData();
+
+      for (uint32_t u32_ItJ1939SpnLookUpData = 0UL; u32_ItJ1939SpnLookUpData < c_J1939SpnLookUpData.size();
+           ++u32_ItJ1939SpnLookUpData)
+      {
+         const C_CieImportDbcJ1939SpnLookUpData & rc_J1939SpnLookUpData =
+            c_J1939SpnLookUpData[u32_ItJ1939SpnLookUpData];
+         if (rc_J1939SpnLookUpData.GetSuspectParameterNumber() == orc_Signal.u32_J1939Spn)
+         {
+            const C_SclString c_Message =
+               static_cast<QString>(C_GtGetText::h_GetText(
+                                       "Enrich J1939 string signals: \"%1\" signal changed to string encoding %2")).arg(
+                  orc_Signal.c_Element.c_Name.c_str()).arg(h_GetJ1939EncodingTypeString(
+                                                              orc_Signal
+                                                              .e_J1939StringEncodingType).c_str()).toStdString();
+            mh_SetArray(orc_Signal, static_cast<uint32_t>(orc_Signal.u16_ComBitLength) / 8UL, orc_Message.c_Warnings);
+            orc_Signal.e_J1939StringEncodingType = rc_J1939SpnLookUpData.GetJ1939StringEncodingType();
+            osc_write_log_warning("DBC file import", c_Message);
+            orc_Message.c_Warnings.Append(c_Message);
+         }
+      }
    }
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Set array
+
+   \param[in,out]  orc_Signal       Signal
+   \param[in]      ou32_StringSize  String size
+   \param[in,out]  orc_Warnings     Warnings
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void C_CieImportDbc::mh_SetArray(C_CieConverter::C_CieCanSignal & orc_Signal, const uint32_t ou32_StringSize,
+                                 C_SclStringList & orc_Warnings)
+{
+   const uint32_t u32_StringSizeCheckMin = (ou32_StringSize > 0UL) ? ou32_StringSize : 1UL;
+   const uint32_t u32_StringSizeInRange =
+      (u32_StringSizeCheckMin <=
+       mu32_NODE_DATA_POOL_ELEMENT_STRING_SIZE_MAX) ? u32_StringSizeCheckMin :
+      mu32_NODE_DATA_POOL_ELEMENT_STRING_SIZE_MAX;
+
+   orc_Signal.c_Element.c_MinValue.SetType(C_OscNodeDataPoolContent::eSINT8);
+   orc_Signal.c_Element.c_MinValue.SetArray(true);
+   orc_Signal.c_Element.c_MinValue.SetArraySize(u32_StringSizeInRange);
+   C_SdNdeDpContentUtil::h_InitMin(orc_Signal.c_Element.c_MinValue);
+   orc_Signal.c_Element.c_MaxValue.SetArray(true);
+   orc_Signal.c_Element.c_MaxValue.SetType(C_OscNodeDataPoolContent::eSINT8);
+   orc_Signal.c_Element.c_MaxValue.SetArraySize(u32_StringSizeInRange);
+   C_SdNdeDpContentUtil::h_InitMax(orc_Signal.c_Element.c_MaxValue);
+   for (uint32_t u32_ItDataSet = 0UL; u32_ItDataSet < orc_Signal.c_Element.c_DataSetValues.size();
+        ++u32_ItDataSet)
+   {
+      orc_Signal.c_Element.c_DataSetValues[u32_ItDataSet].SetArray(true);
+      orc_Signal.c_Element.c_DataSetValues[u32_ItDataSet].SetType(C_OscNodeDataPoolContent::eSINT8);
+      orc_Signal.c_Element.c_DataSetValues[u32_ItDataSet].SetArraySize(u32_StringSizeInRange);
+      C_OscNodeDataPoolContentUtil::h_ZeroContent(orc_Signal.c_Element.c_DataSetValues[u32_ItDataSet]);
+   }
+   orc_Signal.u16_ComBitLength = static_cast<uint16_t>(u32_StringSizeInRange * 8UL);
+   if (ou32_StringSize != u32_StringSizeInRange)
+   {
+      const C_SclString c_Message =
+         static_cast<QString>(C_GtGetText::h_GetText(
+                                 "\"%1\" signal string size changed from %2 to %3 due to string size restrictions."))
+         .arg(orc_Signal.c_Element.c_Name.c_str()).arg(C_SclString::IntToStr(ou32_StringSize).c_str()).arg(C_SclString::IntToStr(
+                                                                                                              u32_StringSizeInRange).c_str())
+         .toStdString();
+      osc_write_log_warning("DBC file import", c_Message);
+      orc_Warnings.Append(c_Message);
+   }
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Decode SigType
+
+   \param[in]      orc_DbcNetwork            Dbc network
+   \param[in]      orc_DbcSignal             Dbc signal
+   \param[out]     ore_J1939StringEncoding   J1939 string encoding
+   \param[in,out]  orc_Message               Message
+   \param[out]     orq_SigTypeFound          SigType found
+   \param[in]      orc_SignalName            Signal name
+
+   \return
+   Flags
+
+   \retval   True    SigType valid and array
+   \retval   False   SigType invalid or no array
+*/
+//----------------------------------------------------------------------------------------------------------------------
+bool C_CieImportDbc::mh_DecodeSigType(const Vector::DBC::Network & orc_DbcNetwork,
+                                      const Vector::DBC::Signal & orc_DbcSignal,
+                                      C_OscCanSignal::E_J1939StringEncodingType & ore_J1939StringEncoding,
+                                      C_CieConverter::C_CieNodeMessage & orc_Message, bool & orq_SigTypeFound,
+                                      const C_SclString & orc_SignalName)
+{
+   bool q_Retval = false;
+
+   std::map<std::string, Vector::DBC::Attribute>::const_iterator c_IterSigType;
+
+   orq_SigTypeFound = false;
+   // use same default as core
+   ore_J1939StringEncoding = C_OscCanSignal::eJ1939_STR_ENC_ASCII;
+
+   c_IterSigType = orc_DbcSignal.attributeValues.find("SigType");
+   if (c_IterSigType != orc_DbcSignal.attributeValues.end())
+   {
+      const std::map<std::string,
+                     Vector::DBC::AttributeDefinition>::const_iterator c_IterSigTypeDef =
+         orc_DbcNetwork.attributeDefinitions.find("SigType");
+      if (c_IterSigTypeDef != orc_DbcNetwork.attributeDefinitions.end())
+      {
+         const std::vector<std::string> c_DbcSigTypeDefinition = h_GetDbcSigTypeDefinition();
+         uint32_t u32_Index = 0UL;
+         bool q_IndexValid = false;
+         orq_SigTypeFound = true;
+         if (c_IterSigTypeDef->second.valueType.type == Vector::DBC::AttributeValueType::Type::Int)
+         {
+            u32_Index = static_cast<uint32_t>(c_IterSigType->second.integerValue);
+            q_IndexValid = true;
+         }
+         else if (c_IterSigTypeDef->second.valueType.type == Vector::DBC::AttributeValueType::Type::Float)
+         {
+            u32_Index = static_cast<uint32_t>(c_IterSigType->second.floatValue);
+            q_IndexValid = true;
+         }
+         else if (c_IterSigTypeDef->second.valueType.type == Vector::DBC::AttributeValueType::Type::Hex)
+         {
+            u32_Index = static_cast<uint32_t>(c_IterSigType->second.hexValue);
+            q_IndexValid = true;
+         }
+         else if (c_IterSigTypeDef->second.valueType.type == Vector::DBC::AttributeValueType::Type::Enum)
+         {
+            bool q_Error = false;
+            const C_SclString c_Content = c_IterSigType->second.stringValue.c_str();
+            if (c_Content.Length() <= 2)
+            {
+               try
+               {
+                  u32_Index = static_cast<uint32_t>(c_Content.ToInt());
+                  q_IndexValid = true;
+               }
+               catch (...)
+               {
+                  q_Error = true;
+               }
+            }
+            else
+            {
+               for (uint32_t u32_It = 0UL; u32_It < c_DbcSigTypeDefinition.size(); ++u32_It)
+               {
+                  if (c_Content == c_DbcSigTypeDefinition[u32_It])
+                  {
+                     q_Error = false;
+                     u32_Index = u32_It;
+                     q_IndexValid = true;
+                  }
+               }
+            }
+            if (q_Error)
+            {
+               osc_write_log_warning("DBC file import",
+                                     "\"" + orc_SignalName + "\" signal unknown SigType \"" + c_Content + "\"");
+               orc_Message.c_Warnings.Append(
+                  "\"" + orc_SignalName + "\" signal unknown SigType \"" + c_Content + "\"");
+            }
+         }
+         else
+         {
+            u32_Index = 0UL;
+         }
+         if (q_IndexValid)
+         {
+            if (u32_Index < c_DbcSigTypeDefinition.size())
+            {
+               if (c_DbcSigTypeDefinition[u32_Index].compare("ASCII") == 0)
+               {
+                  q_Retval = true;
+                  ore_J1939StringEncoding = C_OscCanSignal::eJ1939_STR_ENC_ASCII;
+               }
+               else if (c_DbcSigTypeDefinition[u32_Index].compare("StringDelimiter") == 0)
+               {
+                  q_Retval = true;
+                  ore_J1939StringEncoding = C_OscCanSignal::eJ1939_STR_ENC_STRING_DELIMITER;
+               }
+               else
+               {
+               }
+            }
+         }
+      }
+   }
+   return q_Retval;
 }
 
 //----------------------------------------------------------------------------------------------------------------------

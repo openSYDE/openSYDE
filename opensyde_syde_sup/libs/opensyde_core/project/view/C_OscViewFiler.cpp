@@ -1115,20 +1115,20 @@ int32_t C_OscViewFiler::mh_LoadViewFileOsc(C_OscViewData & orc_View, const C_Scl
       }
       catch (...)
       {
-         osc_write_log_error("Loading view", "\"file-version\" could not be converted to a number.");
+         osc_write_log_error("Loading view", "\"file-version\" could not be converted to a number: " +
+                             c_XmlParser.GetNodeContent());
          s32_Retval = C_CONFIG;
       }
 
       //is the file version one we know ?
       if (s32_Retval == C_NO_ERR)
       {
-         osc_write_log_info("Loading view", "Value of \"file-version\": " +
-                            C_SclString::IntToStr(u16_FileVersion));
          //Check file version
          if ((u16_FileVersion != 1U) && (u16_FileVersion != 2U))
          {
             osc_write_log_error("Loading view",
-                                "Version defined by \"file-version\" is not supported.");
+                                "Version defined by \"file-version\" is not supported: "  +
+                                C_SclString::IntToStr(u16_FileVersion));
             s32_Retval = C_CONFIG;
          }
       }

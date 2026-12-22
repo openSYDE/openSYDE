@@ -3426,7 +3426,8 @@ std::vector<C_CieImportDataAssignment> C_SdBueMessageSelectorTreeWidget::m_GetJ1
    // Assign the imported messages to the first active node on the current bus
    std::vector<C_CieImportDataAssignment> c_NodeAssignments;
    C_CieImportDataAssignment c_NodeAssignmentConverted;
-   c_NodeAssignmentConverted.c_ImportData = C_CieDataPoolListAdapter::h_GetStructureFromDbcFileImport(orc_NodeInfo);
+   c_NodeAssignmentConverted.c_ImportData = C_CieDataPoolListAdapter::h_GetStructureFromDbcFileImport(orc_NodeInfo,
+                                                                                                      this->me_ProtocolType);
    if (this->mq_ModeSingleNode)
    {
       c_NodeAssignmentConverted.u32_OsyNodeIndex = this->mu32_NodeIndex;

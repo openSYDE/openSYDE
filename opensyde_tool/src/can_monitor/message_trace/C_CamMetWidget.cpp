@@ -101,6 +101,12 @@ C_CamMetWidget::C_CamMetWidget(QWidget * const opc_Parent) :
 
    connect(this, &C_CamMetWidget::SigSendCanMsgDroppedToChildrenWidget, this->mpc_Ui->pc_TraceView,
            &C_CamMetTreeView::CanFilterMsgDropped);
+
+   connect(this->mpc_Ui->pc_TraceView, &C_CamMetTreeView::SigEmitAddToMessageGeneratorWidget, this,
+           &C_CamMetWidget::AddToMessageGeneratorWidget);
+
+   connect(this, &C_CamMetWidget::SigSendMsgDroppedToMessageGeneratorWidget, this->mpc_Ui->pc_TraceView,
+           &C_CamMetTreeView::MsgDroppedToMessageGenerator);
 }
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -470,6 +476,27 @@ void C_CamMetWidget::AddFilterData(const QList<int32_t> oc_CanMsgId, const QList
 {
    Q_EMIT C_CamMetWidget::SigEmitAddFilterToParentWidget(oc_CanMsgId, oc_CanMsgXtd);
 }
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Function call of connect mechanism from  constructor. Used to send the received QList of selected messages
+ *   Can Id's, Xtd, Dlc, Rtr, and Data to message geneartor widget
+ *
+   \param[in]       oc_CanMsgId     List of selected message CanId's
+   \param[in]       oc_CanMsgXtd     List of selected CanMessage has extended format
+   \param[in]       oc_CanMsgDlc     List of selected message DLC
+   \param[in]       oc_CanMsgRtr     List of selected message RTR
+   \param[in]       oc_CanMsgData    List of selected message Data
+
+   \return
+   Emit an signal
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void C_CamMetWidget::AddToMessageGeneratorWidget(const QList<int32_t> oc_CanMsgId, const QList<uint8_t> oc_CanMsgXtd,
+                                                 const QList<uint8_t> oc_CanMsgDlc, const QList<uint8_t> oc_CanMsgRtr,
+                                                 const QList<QList<uint8_t> > oc_CanMsgData)
+{
+   Q_EMIT C_CamMetWidget::SigEmitAddToMessageGeneratorWidget(oc_CanMsgId, oc_CanMsgXtd, oc_CanMsgDlc, oc_CanMsgRtr,
+                                                             oc_CanMsgData);
+}
 
 //----------------------------------------------------------------------------------------------------------------------
 /*! \brief  Function call of connect mechanism from parent widget constructor. Used to pass CanMsgDropped Information
@@ -482,4 +509,16 @@ void C_CamMetWidget::AddFilterData(const QList<int32_t> oc_CanMsgId, const QList
 void C_CamMetWidget::CanFilterMsgDropped()
 {
    Q_EMIT C_CamMetWidget::SigSendCanMsgDroppedToChildrenWidget();
+}
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Function call of connect mechanism from parent widget constructor. Used to pass MsgDroppedToMessageGenerator
+   Information to child widget
+
+   \return
+   Emit a signal
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void C_CamMetWidget::MsgDroppedToMessageGenerator()
+{
+   Q_EMIT C_CamMetWidget::SigSendMsgDroppedToMessageGeneratorWidget();
 }

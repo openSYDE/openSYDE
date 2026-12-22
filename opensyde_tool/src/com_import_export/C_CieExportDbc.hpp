@@ -60,14 +60,26 @@ private:
                                 Vector::DBC::Message & orc_DbcMessage);
    static int32_t mh_SetSignalValues(const C_CieConverter::C_CieDataPoolElement & orc_Element,
                                      Vector::DBC::Signal & orc_DbcSignal);
-   static void mh_SetSignalSpnValue(const C_CieConverter::C_CieCanSignal & orc_Signal,
+   static void mh_SetSignalJ1939Values(const C_CieConverter::C_CieCanSignal & orc_Signal,
+                                       Vector::DBC::Signal & orc_DbcSignal);
+   static void mh_SetUint32DbcValue(const std::string & orc_AttributeName, const uint32_t ou32_AttributeValue,
                                     Vector::DBC::Signal & orc_DbcSignal);
+   static void mh_SetSigTypeDbcValue(const C_CieConverter::C_CieCanSignal & orc_Signal,
+                                     Vector::DBC::Signal & orc_DbcSignal);
    static int32_t mh_SetTransmission(const C_CieConverter::C_CieNodeMessage & orc_Message,
                                      Vector::DBC::Message & orc_DbcMessage);
    static void mh_SetNewSymbols(std::vector<std::string> & orc_NewSymbols);
    static void mh_SetAttributeDefaults(std::map<std::string, Vector::DBC::Attribute> & orc_AttributeDefaults);
+   static void mh_SetUint32AttributeDefault(const std::string & orc_AttributeName, const uint32_t ou32_AttributeValue,
+                                            std::map<std::string, Vector::DBC::Attribute> & orc_AttributeDefaults);
+   static void mh_SetSigTypeAttributeDefault(std::map<std::string, Vector::DBC::Attribute> & orc_AttributeDefaults);
    static void mh_SetAttributeDefinitions(std::map<std::string,
                                                    Vector::DBC::AttributeDefinition> & orc_AttributeDefinitions);
+   static void mh_SetUint32AttributeDefinition(const std::string & orc_AttributeName, const uint32_t ou32_AttributeMin,
+                                               const uint32_t ou32_AttributeMax, std::map<std::string,
+                                                                                          Vector::DBC::AttributeDefinition> & orc_AttributeDefinitions);
+   static void mh_SetSigTypeAttributeDefinition(std::map<std::string,
+                                                         Vector::DBC::AttributeDefinition> & orc_AttributeDefinitions);
    static stw::scl::C_SclString mh_NiceifyStringForDbcSymbol(const stw::scl::C_SclString & orc_String);
    static stw::scl::C_SclString mh_EscapeCriticalSymbols(const stw::scl::C_SclString & orc_String);
 

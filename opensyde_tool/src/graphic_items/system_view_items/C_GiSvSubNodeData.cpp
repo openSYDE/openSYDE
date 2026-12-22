@@ -14,6 +14,7 @@
 #include "stwerrors.hpp"
 #include "C_SclString.hpp"
 #include "TglUtils.hpp"
+#include "C_GtGetText.hpp"
 #include "C_OscLoggingHandler.hpp"
 #include "C_PuiSdHandler.hpp"
 #include "C_PuiSvHandler.hpp"
@@ -295,6 +296,7 @@ void C_GiSvSubNodeData::UpdateInitialPackageStatus(const C_SyvUpDeviceInfo & orc
             this->m_InitPackageData(*pc_Node, *pc_UpdateInformation);
 
             this->m_InitStatusFromPackage(orc_DeviceApplicationInfos, *pc_Node);
+            this->m_HandleMissingDataBlocks();
          }
       }
    }
@@ -813,6 +815,87 @@ bool C_GiSvSubNodeData::IsNodeUpdateStatesSet(void) const
 }
 
 //----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Get non matching target data blocks
+
+   \return
+   Non matching target data blocks
+*/
+//----------------------------------------------------------------------------------------------------------------------
+std::list<C_SclString> C_GiSvSubNodeData::GetNonMatchingTargetDataBlocks(void) const
+{
+   std::list<C_SclString> c_Retval;
+   const C_OscNode * const pc_Node =
+      C_PuiSdHandler::h_GetInstance()->GetOscNodeConst(this->mu32_NodeIndex);
+   if (pc_Node != NULL)
+   {
+      if ((pc_Node->c_Properties.e_FlashLoader == C_OscNodeProperties::eFL_OPEN_SYDE) &&
+          (this->mc_DeviceInfo.pc_OpenSydeDevice != NULL))
+      {
+         //Skip first application because this is the flashloader (OSY ONLY!)
+         for (uint32_t u32_ItApplication = 1;
+              u32_ItApplication < this->mc_DeviceInfo.pc_OpenSydeDevice->c_Applications.size();
+              ++u32_ItApplication)
+         {
+            bool q_Found = false;
+            const C_OscProtocolDriverOsy::C_FlashBlockInfo & rc_OsyDeviceInfo =
+               this->mc_DeviceInfo.pc_OpenSydeDevice->c_Applications[u32_ItApplication];
+
+            for (uint32_t u32_ItFile = 0; u32_ItFile < this->mc_HexFileInfos.size(); ++u32_ItFile)
+            {
+               const stw::diag_lib::C_XFLECUInformation & rc_FileInfo =
+                  this->mc_HexFileInfos[u32_ItFile];
+               //Search for match
+               if (rc_OsyDeviceInfo.c_ApplicationName.Trim() == rc_FileInfo.GetProjectName().Trim())
+
+               {
+                  q_Found = true;
+                  break;
+               }
+            }
+
+            if (q_Found == false)
+            {
+               c_Retval.push_back(rc_OsyDeviceInfo.c_ApplicationName);
+            }
+         }
+      }
+      else if ((pc_Node->c_Properties.e_FlashLoader == C_OscNodeProperties::eFL_STW) &&
+               (this->mc_DeviceInfo.pc_StwDevice != NULL))
+      {
+         for (int32_t s32_ItDeviceInfoBlock = 0;
+              s32_ItDeviceInfoBlock <
+              this->mc_DeviceInfo.pc_StwDevice->c_BasicInformation.c_DeviceInfoBlocks.GetLength();
+              ++s32_ItDeviceInfoBlock)
+         {
+            bool q_Found = false;
+            const stw::diag_lib::C_XFLECUInformation & rc_StwDeviceInfo =
+               this->mc_DeviceInfo.pc_StwDevice->c_BasicInformation.c_DeviceInfoBlocks[s32_ItDeviceInfoBlock];
+            for (uint32_t u32_ItFile = 0; u32_ItFile < this->mc_HexFileInfos.size(); ++u32_ItFile)
+            {
+               const stw::diag_lib::C_XFLECUInformation & rc_FileInfo =
+                  this->mc_HexFileInfos[u32_ItFile];
+               //Search for match
+               if (rc_StwDeviceInfo.GetProjectName().Trim() == rc_FileInfo.GetProjectName().Trim())
+               {
+                  q_Found = true;
+                  break;
+               }
+            }
+
+            if (q_Found == false)
+            {
+               c_Retval.push_back(rc_StwDeviceInfo.GetProjectName());
+            }
+         }
+      }
+      else
+      {
+      }
+   }
+   return c_Retval;
+}
+
+//----------------------------------------------------------------------------------------------------------------------
 /*! \brief   Check third party node
 */
 //----------------------------------------------------------------------------------------------------------------------
@@ -1105,5 +1188,22 @@ void C_GiSvSubNodeData::m_InitStatusFromPackage(
       //Should not happen
       this->me_InitialStatus = C_SyvUtil::eI_TO_BE_UPDATED;
       this->me_UpdateStatus = C_SyvUtil::eU_WAITING;
+   }
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Handle missing data blocks
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void C_GiSvSubNodeData::m_HandleMissingDataBlocks(void) const
+{
+   const std::list<C_SclString> c_NonMatchingTargetDataBlocks = this->GetNonMatchingTargetDataBlocks();
+
+   for (std::list<C_SclString>::const_iterator c_It = c_NonMatchingTargetDataBlocks.cbegin();
+        c_It != c_NonMatchingTargetDataBlocks.cend(); ++c_It)
+   {
+      const QString c_Log = static_cast<QString>(C_GtGetText::h_GetText("Application found without match: \"%1\"")).arg(
+         c_It->c_str());
+      osc_write_log_warning("Check found applications", c_Log.toStdString());
    }
 }

@@ -128,20 +128,20 @@ int32_t C_OscTargetSupportPackageV2Filer::mh_Load(C_OscTargetSupportPackageV2 & 
          catch (...)
          {
             osc_write_log_error("Loading target support package",
-                                "\"file-version\" could not be converted to a number.");
+                                "\"file-version\" could not be converted to a number: " +
+                                orc_XmlParser.GetNodeContent());
             s32_Return = C_CONFIG;
          }
 
          //is the file version one we know ?
          if (s32_Return == C_NO_ERR)
          {
-            osc_write_log_info("Loading target support package", "Value of \"file-version\": " +
-                               C_SclString::IntToStr(u16_FileVersion));
             //Check file version
             if ((u16_FileVersion != 1U) && (u16_FileVersion != 2U))
             {
                osc_write_log_error("Loading target support package",
-                                   "Version defined by \"file-version\" is not supported.");
+                                   "Version defined by \"file-version\" is not supported: "  +
+                                   C_SclString::IntToStr(u16_FileVersion));
                s32_Return = C_CONFIG;
             }
          }

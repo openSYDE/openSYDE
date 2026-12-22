@@ -42,6 +42,12 @@ public:
       eMUX_MULTIPLEXED_SIGNAL ///< Signal presence depends on the multiplex value
    };
 
+   enum E_J1939StringEncodingType ///< Enum for J1939 string delimiter type
+   {
+      eJ1939_STR_ENC_STRING_DELIMITER, ///< J1939 string delimiter *
+      eJ1939_STR_ENC_ASCII             ///< J1939 no string delimiter
+   };
+
    C_OscCanSignal(void);
 
    bool operator !=(const C_OscCanSignal & orc_Cmp) const;
@@ -69,7 +75,8 @@ public:
    ///< dictionary index
    uint8_t u8_CanOpenManagerObjectDictionarySubIndex; ///< CANopen manager specific information about object
    ///< dictionary sub index
-   uint32_t u32_J1939SuspectParameterNumber; ///< J1939 specific information about the SPN number
+   uint32_t u32_J1939SuspectParameterNumber;            ///< J1939 specific information about the SPN number
+   E_J1939StringEncodingType e_J1939StringEncodingType; ///< J1939 string encoding
 };
 
 /* -- Extern Global Variables --------------------------------------------------------------------------------------- */

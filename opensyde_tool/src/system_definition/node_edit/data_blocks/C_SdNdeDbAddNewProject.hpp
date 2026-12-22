@@ -93,6 +93,7 @@ private:
                                     const stw::opensyde_gui_logic::C_PuiSdNode & orc_PreviousUiNode,
                                     stw::opensyde_gui_logic::C_PuiSdNode & orc_NewUiNode);
    void m_ApplyV2PathAdaptationToV3(void);
+   bool m_CheckSameDeviceButDifferentVariant(void);
 
    //Avoid call
    C_SdNdeDbAddNewProject(const C_SdNdeDbAddNewProject &);

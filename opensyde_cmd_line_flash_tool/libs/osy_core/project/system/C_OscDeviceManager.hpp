@@ -30,7 +30,11 @@ class C_OscDeviceManager
 public:
    const C_OscDeviceDefinition * LookForDevice(const stw::scl::C_SclString & orc_Name,
                                                const stw::scl::C_SclString & orc_MainDeviceName,
+                                               const stw::scl::C_SclString & orc_DeviceVariantName,
                                                uint32_t & oru32_SubDeviceIndex) const;
+   void LookForDeviceVariants(const stw::scl::C_SclString & orc_Name,
+                              std::vector<const C_OscDeviceDefinition *> & orc_FoundVariants) const;
+   bool CheckMultipleDeviceVariantsForDevice(const stw::scl::C_SclString & orc_Name) const;
 
    int32_t AddDevice(const stw::scl::C_SclString & orc_DeviceDefinitionFile,
                      const stw::scl::C_SclString & orc_DeviceGroup, const stw::scl::C_SclString & orc_IniFile);

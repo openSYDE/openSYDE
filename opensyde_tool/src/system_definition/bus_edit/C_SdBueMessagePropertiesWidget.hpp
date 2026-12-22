@@ -13,6 +13,7 @@
 
 #include <QWidget>
 #include "stwtypes.hpp"
+#include "C_OscCanUtil.hpp"
 #include "C_OscCanMessageIdentificationIndices.hpp"
 #include "C_OscCanMessage.hpp"
 #include "C_PuiSdNodeCanMessageSyncManager.hpp"
@@ -157,12 +158,25 @@ private:
    void m_NodeModeDirectionChanged(const bool oq_Disconnect = true);
    void m_NodeModeTransmitDatapoolChanged(void);
 
-   uint32_t m_GetDefaultTimeout(void) const;
    uint32_t m_GetCoPdoSyncTxMethodCycleEquivalent(void) const;
 
    // J1939 specific
    void m_OnEditJ1939PgPropertiesClicked(void);
    void m_UpdateJ1939PgInfo(void);
+   void m_UpdateJ1939TpRelatedInfo(void);
+   stw::opensyde_core::C_OscCanUtilJ1939PgInfo::E_J1939TransportProtocol m_GetCurrentJ1939TransportProtocol(void) const;
+   void m_UpdateJ1939TpLabel(
+      const stw::opensyde_core::C_OscCanUtilJ1939PgInfo::E_J1939TransportProtocol oe_J1939TransportProtocol);
+   void m_UpdateJ1939TxMethodWithTp(
+      const stw::opensyde_core::C_OscCanUtilJ1939PgInfo::E_J1939TransportProtocol oe_J1939TransportProtocol);
+   void m_UpdateMinimumCycleTimeWithTp(
+      const stw::opensyde_core::C_OscCanUtilJ1939PgInfo::E_J1939TransportProtocol oe_J1939TransportProtocol);
+   uint32_t m_GetCurrentNumberOfMessagesInTransportProtocol(void) const;
+   void m_UpdateWidgetReceiverLastKnownCycleTimeValue(const uint32_t ou32_CycleTimeValue);
+   uint32_t m_GetCurrentAutoReceiveTimeoutValue(void) const;
+   uint32_t m_GetCurrentCycleTimeValue(void) const;
+   void m_UpdateReceiverLastKnownCycleTimeValue(void);
+   uint32_t m_GetAutoReceiveTimeoutValueFromCycleTimeValue(const uint32_t ou32_CycleTimeValue) const;
 
    //The signals keyword is necessary for Qt signal slot functionality
    //lint -save -e1736

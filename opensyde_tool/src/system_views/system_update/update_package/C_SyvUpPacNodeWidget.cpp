@@ -1489,9 +1489,9 @@ void C_SyvUpPacNodeWidget::m_Init(void)
             C_GtGetText::h_GetText("Security Settings"),
             C_GtGetText::h_GetText(
                "Manage the node's security settings like authentication, traffic encryption and debugger mode. \n\n"
-               "For nodes with x-app support: create Security Certificate Package (*.syde_xcert) that enables "
+               "For nodes with X.App support: create Security Certificate Package (*.syde_xcert) that enables "
                "file-based targets to execute the openSYDE client security features "
-               "like 'Secure Autentication' and 'Secure Updates'."));
+               "like 'Secure Authentication' and 'Secure Updates'."));
 
          //menu
          this->mpc_SecurityMenu = new C_OgeMuSections(this);

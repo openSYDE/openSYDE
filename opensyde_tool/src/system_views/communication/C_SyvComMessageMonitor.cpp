@@ -1178,7 +1178,7 @@ void C_SyvComMessageMonitor::mh_InterpretDbcFileCanSignal(C_OscComMessageLoggerD
                               c_OscSignal,
                               orc_DbcSignal.c_Element.c_MinValue,
                               orc_DbcSignal.c_Element.f64_Factor,
-                              orc_DbcSignal.c_Element.f64_Offset);
+                              orc_DbcSignal.c_Element.f64_Offset, orc_DbcSignal.c_Element.c_MinValue.GetArray());
 
    if (orc_DbcSignal.c_ValueDescription.size() > 0)
    {

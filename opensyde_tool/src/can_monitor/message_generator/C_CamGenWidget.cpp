@@ -80,6 +80,9 @@ C_CamGenWidget::C_CamGenWidget(QWidget * const opc_Parent) :
            this, &C_CamGenWidget::SigAutoProtocolSupport);
    connect(this->mpc_Ui->pc_WidgetMessages, &C_CamGenMessagesWidget::SigAutoProtocolSupport,
            this->mpc_Ui->pc_WidgetSignals, &C_CamGenSigWidget::UpdateAutoProtocolSupport);
+
+   connect(this->mpc_Ui->pc_WidgetMessages, &C_CamGenMessagesWidget::SigSendMsgDroppedToMessageGeneratorWidget, this,
+           &C_CamGenWidget::MsgDroppedToMessageGenerator);
 }
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -188,6 +191,38 @@ void C_CamGenWidget::ExpandMessageGen(const bool oq_Expand) const
 {
    this->mpc_Ui->pc_WiTitle->SetOpen(oq_Expand);
    // this toggles the "vv" button and therefore emits a signal; on this signal we connect and adapt the GUI
+}
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Function call to add trace message to message generator
+ *
+   \param[in]       oc_CanMsgId     List of selected message CanId's
+   \param[in]       oc_CanMsgXtd     List of selected CanMessage has extended format
+   \param[in]       oc_CanMsgDlc     List of selected message DLC
+   \param[in]       oc_CanMsgRtr     List of selected message RTR
+   \param[in]       oc_CanMsgData    List of selected message Data
+
+   \return
+   Emit an signal
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void C_CamGenWidget::AddTraceMessage(const QList<int32_t> oc_CanMsgId, const QList<uint8_t> oc_CanMsgXtd,
+                                     const QList<uint8_t> oc_CanMsgDlc, const QList<uint8_t> oc_CanMsgRtr,
+                                     const QList<QList<uint8_t> > oc_CanMsgData)
+{
+   this->mpc_Ui->pc_WidgetMessages->AddTraceMessage(oc_CanMsgId, oc_CanMsgXtd, oc_CanMsgDlc, oc_CanMsgRtr,
+                                                    oc_CanMsgData);
+}
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Function call of connect mechanism from child widget constructor. Used to pass MsgDroppedToMessageGenerator
+   Information to parent widget
+
+   \return
+   Emit a signal
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void C_CamGenWidget::MsgDroppedToMessageGenerator()
+{
+   Q_EMIT C_CamGenWidget::SigSendMsgDroppedToMessageGeneratorWidget();
 }
 
 //----------------------------------------------------------------------------------------------------------------------

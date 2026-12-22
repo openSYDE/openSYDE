@@ -44,6 +44,7 @@ using namespace stw::errors;
 using namespace stw::opensyde_gui;
 using namespace stw::opensyde_core;
 using namespace stw::opensyde_gui_logic;
+using namespace stw::scl;
 
 /* -- Module Global Constants --------------------------------------------------------------------------------------- */
 
@@ -3376,19 +3377,20 @@ int32_t C_PuiSvHandler::m_LoadFromFile(const QString & orc_Path,
                //is the file version one we know ?
                if (q_Ok)
                {
-                  osc_write_log_info("Loading views", "Value of \"file-version\": " +
-                                     stw::scl::C_SclString::IntToStr(s32_FileVersion));
                   //Check file version
                   if ((s32_FileVersion != 1) && (s32_FileVersion != 2))
                   {
                      osc_write_log_error("Loading views",
-                                         "Version defined by \"file-version\" is not supported.");
+                                         "Version defined by \"file-version\" is not supported: " +  C_SclString::IntToStr(
+                                            s32_FileVersion));
                      s32_Retval = C_CONFIG;
                   }
                }
                else
                {
-                  osc_write_log_error("Loading views", "\"file-version\" could not be converted to a number.");
+                  osc_write_log_error("Loading views",
+                                      "\"file-version\" could not be converted to a number: " +
+                                      c_XmlParser.GetNodeContent());
                   s32_Retval = C_CONFIG;
                }
 

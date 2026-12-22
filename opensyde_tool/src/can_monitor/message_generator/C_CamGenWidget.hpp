@@ -49,6 +49,11 @@ public:
 
    void ExpandMessageGen(const bool oq_Expand) const;
 
+   void AddTraceMessage(const QList<int32_t> oc_CanMsgId, const QList<uint8_t> oc_CanMsgXtd,
+                        const QList<uint8_t> oc_CanMsgDlc, const QList<uint8_t> oc_CanMsgRtr,
+                        const QList<QList<uint8_t> > oc_CanMsgData);
+   void MsgDroppedToMessageGenerator(void);
+
    //The signals keyword is necessary for Qt signal slot functionality
    //lint -save -e1736
 
@@ -59,6 +64,7 @@ Q_SIGNALS:
    void SigRemoveAllCyclicMessages(void);
    void SigSendMessage(const uint32_t ou32_MessageIndex, const uint32_t ou32_TimeToSend);
    void SigAutoProtocolSupport(const uint32_t ou32_MessageIndex, const bool oq_Active);
+   void SigSendMsgDroppedToMessageGeneratorWidget(void);
 
 private:
    Ui::C_CamGenWidget * mpc_Ui;

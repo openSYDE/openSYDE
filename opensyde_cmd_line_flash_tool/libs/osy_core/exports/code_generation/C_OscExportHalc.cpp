@@ -68,7 +68,7 @@ uint16_t C_OscExportHalc::h_ConvertOverallCodeVersion(const uint16_t ou16_GenCod
    uint16_t u16_Return;
 
    //Technically HALC code is "compatible" with overall versions up to 5. So don't impose any artificial limits here.
-   if (ou16_GenCodeVersion <= 6U)
+   if (ou16_GenCodeVersion <= 7U)
    {
       u16_Return = 1U;
    }

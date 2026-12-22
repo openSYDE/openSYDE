@@ -1658,6 +1658,7 @@ void C_OscSystemDefinition::AddNode(C_OscNode & orc_Node, const stw::scl::C_SclS
 
    orc_Node.pc_DeviceDefinition = C_OscSystemDefinition::hc_Devices.LookForDevice(c_SubDeviceName,
                                                                                   orc_MainDeviceName,
+                                                                                  orc_Node.c_VariantType,
                                                                                   orc_Node.u32_SubDeviceIndex);
    tgl_assert(orc_Node.pc_DeviceDefinition != NULL);
    this->c_Nodes.push_back(orc_Node);

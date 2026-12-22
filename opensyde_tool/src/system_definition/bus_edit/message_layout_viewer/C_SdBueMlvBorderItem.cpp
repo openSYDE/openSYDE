@@ -36,14 +36,14 @@ using namespace stw::opensyde_gui;
 /*! \brief   Default constructor
 
    \param[in]      orc_Title     Optional border title
-   \param[in]      ou8_Index     Optional bit index
+   \param[in]      ou16_Index    Optional bit index
    \param[in,out]  opc_Parent    Optional pointer to parent
 */
 //----------------------------------------------------------------------------------------------------------------------
-C_SdBueMlvBorderItem::C_SdBueMlvBorderItem(const QString & orc_Title, const uint8_t ou8_Index,
+C_SdBueMlvBorderItem::C_SdBueMlvBorderItem(const QString & orc_Title, const uint16_t ou16_Index,
                                            QGraphicsItem * const opc_Parent) :
    //lint -e{1938} //we don't create global objects of this class; no race conditions can occur
-   C_SdBueMlvBaseItem(mc_STYLE_GUIDE_COLOR_10, mc_STYLE_GUIDE_COLOR_6, mc_STYLE_GUIDE_FONT_SEMIBOLD_16, "", true,
+   C_SdBueMlvBaseItem(mc_STYLE_GUIDE_COLOR_10, mc_STYLE_GUIDE_COLOR_6, mc_STYLE_GUIDE_FONT_SEMIBOLD_14, "", true,
                       opc_Parent),
    mc_Title(orc_Title),
    mc_BackgroundColorInactive(mc_STYLE_GUIDE_COLOR_11),
@@ -51,7 +51,7 @@ C_SdBueMlvBorderItem::C_SdBueMlvBorderItem(const QString & orc_Title, const uint
 {
    if (this->mc_Title != "")
    {
-      this->SetText(this->mc_Title + QString::number(ou8_Index));
+      this->SetText(this->mc_Title + QString::number(ou16_Index));
    }
 }
 
@@ -68,14 +68,14 @@ C_SdBueMlvBorderItem::~C_SdBueMlvBorderItem()
 //----------------------------------------------------------------------------------------------------------------------
 /*! \brief   Sets the index number for the text
 
-   \param[in]  ou8_Index   Index number
+   \param[in]  ou16_Index   Index number
 */
 //----------------------------------------------------------------------------------------------------------------------
-void C_SdBueMlvBorderItem::SetIndex(const uint8_t ou8_Index)
+void C_SdBueMlvBorderItem::SetIndex(const uint16_t ou16_Index)
 {
    if (this->mc_Title != "")
    {
-      this->SetText(this->mc_Title + QString::number(ou8_Index));
+      this->SetText(this->mc_Title + QString::number(ou16_Index));
    }
 }
 

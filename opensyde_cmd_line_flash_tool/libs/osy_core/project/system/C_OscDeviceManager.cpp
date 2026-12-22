@@ -49,6 +49,7 @@ using namespace stw::tgl;
 
    \param[in]   orc_Name               Searched name
    \param[in]   orc_MainDeviceName     Main device name (empty if none exists)
+   \param[in]   orc_DeviceVariantName  Device variant name
    \param[out]  oru32_SubDeviceIndex   Sub device index
 
    \return
@@ -58,19 +59,62 @@ using namespace stw::tgl;
 //----------------------------------------------------------------------------------------------------------------------
 const C_OscDeviceDefinition * C_OscDeviceManager::LookForDevice(const C_SclString & orc_Name,
                                                                 const C_SclString & orc_MainDeviceName,
+                                                                const C_SclString & orc_DeviceVariantName,
                                                                 uint32_t & oru32_SubDeviceIndex) const
 {
    const C_OscDeviceDefinition * pc_Device = NULL;
 
    for (uint32_t u32_ItDevice = 0U; u32_ItDevice < this->mc_DeviceGroups.size(); ++u32_ItDevice)
    {
-      pc_Device = this->mc_DeviceGroups[u32_ItDevice].LookForDevice(orc_Name, orc_MainDeviceName, oru32_SubDeviceIndex);
+      pc_Device = this->mc_DeviceGroups[u32_ItDevice].LookForDevice(orc_Name, orc_MainDeviceName, orc_DeviceVariantName,
+                                                                    oru32_SubDeviceIndex);
       if (pc_Device != NULL)
       {
          break;
       }
    }
    return pc_Device;
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Look for device variants
+
+   \param[in]      orc_Name            Name
+   \param[in,out]  orc_FoundVariants   Found variants
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void C_OscDeviceManager::LookForDeviceVariants(const stw::scl::C_SclString & orc_Name,
+                                               std::vector<const C_OscDeviceDefinition *> & orc_FoundVariants) const
+{
+   for (uint32_t u32_ItDevice = 0U; u32_ItDevice < this->mc_DeviceGroups.size(); ++u32_ItDevice)
+   {
+      this->mc_DeviceGroups[u32_ItDevice].LookForDeviceVariants(orc_Name, orc_FoundVariants);
+   }
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Check multiple device variants for device
+
+   \param[in]  orc_Name    Name
+
+   \return
+   Flags
+
+   \retval   True    Multiple device variants found
+   \retval   False   Zero or one device variants found
+*/
+//----------------------------------------------------------------------------------------------------------------------
+bool C_OscDeviceManager::CheckMultipleDeviceVariantsForDevice(const stw::scl::C_SclString & orc_Name) const
+{
+   bool q_Retval = false;
+   uint32_t u32_Counter = 0UL;
+
+   for (uint32_t u32_ItDevice = 0U; (u32_ItDevice < this->mc_DeviceGroups.size()) && (q_Retval == false);
+        ++u32_ItDevice)
+   {
+      q_Retval = this->mc_DeviceGroups[u32_ItDevice].CheckMultipleDeviceVariantsForDevice(orc_Name, u32_Counter);
+   }
+   return q_Retval;
 }
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -96,7 +140,9 @@ int32_t C_OscDeviceManager::AddDevice(const stw::scl::C_SclString & orc_DeviceDe
                                       const stw::scl::C_SclString & orc_IniFile)
 {
    int32_t s32_Return;
-
+   const C_SclString c_FullDevicePath =
+      C_OscDeviceGroup::h_GetFullDevicePathFromDeviceIniEntry(orc_DeviceDefinitionFile,
+                                                              TglExtractFilePath(orc_IniFile));
    C_OscDeviceDefinition c_DeviceDefinition;
 
    // Ini with toolbox structure definition
@@ -111,7 +157,7 @@ int32_t C_OscDeviceManager::AddDevice(const stw::scl::C_SclString & orc_DeviceDe
    }
 
    // Load device definition for name checking
-   s32_Return = C_OscDeviceDefinitionFiler::h_Load(c_DeviceDefinition, orc_DeviceDefinitionFile);
+   s32_Return = C_OscDeviceDefinitionFiler::h_Load(c_DeviceDefinition, c_FullDevicePath);
    if (s32_Return == C_NO_ERR)
    {
       // Compare new device definition file with existing
@@ -122,11 +168,13 @@ int32_t C_OscDeviceManager::AddDevice(const stw::scl::C_SclString & orc_DeviceDe
          // Check if the device name and the device alias name already exist
          if (this->mc_DeviceGroups[u32_GroupCounter].PreCheckDevice(c_DeviceDefinition.c_DeviceName,
                                                                     c_DeviceDefinition.c_DeviceNameAlias,
+                                                                    c_DeviceDefinition.c_VariantName,
                                                                     c_DeviceDefinition.c_FilePath) == true)
          {
             s32_Return = C_OVERFLOW;
             osc_write_log_error("Adding device definition",
-                                "Device \"" + c_DeviceDefinition.c_FilePath + "\" already exists.");
+                                "Device \"" + c_DeviceDefinition.c_FilePath + "\" already exists in group \"" +
+                                this->mc_DeviceGroups[u32_GroupCounter].GetGroupName() + "\".");
             break;
          }
       }
@@ -345,13 +393,61 @@ int32_t C_OscDeviceManager::LoadFromFile(const C_SclString & orc_File, const boo
 
       c_Group.SetGroupName(c_GroupName.c_str());
       s32_Return = c_Group.LoadGroup(c_Ini, TglExtractFilePath(orc_File));
-      this->mc_DeviceGroups.push_back(c_Group);
+
+      // Check if a device of the new group already exists in the existing groups
+      uint32_t u32_ItNewDevices = 0U;
+      while (u32_ItNewDevices < c_Group.GetDevices().size())
+      {
+         const C_OscDeviceDefinition & rc_NewDevice = c_Group.GetDevices()[u32_ItNewDevices];
+         bool q_DuplicateFound = false;
+
+         for (uint32_t u32_ItExistingGroups = 0; u32_ItExistingGroups < this->mc_DeviceGroups.size();
+              ++u32_ItExistingGroups)
+         {
+            if (this->mc_DeviceGroups[u32_ItExistingGroups].PreCheckDevice(rc_NewDevice.c_DeviceName,
+                                                                           rc_NewDevice.c_DeviceNameAlias,
+                                                                           rc_NewDevice.c_VariantName,
+                                                                           rc_NewDevice.c_FilePath) == true)
+            {
+               osc_write_log_warning("Load device descriptions",
+                                     "Device already exists and will be removed from devices list: "
+                                     "\"" + rc_NewDevice.c_DeviceName +
+                                     "\" (alias \"" + rc_NewDevice.c_DeviceNameAlias +
+                                     "\", variant \"" + rc_NewDevice.c_VariantName +
+                                     "\") with path \"" + rc_NewDevice.c_FilePath + "\" " +
+                                     "in group \"" + c_Group.GetGroupName() + "\". "
+                                     "The already existing device was loaded from \"" +
+                                     this->mc_DeviceGroups[u32_ItExistingGroups].GetGroupName() + "\".");
+               // remove duplicate from group (do not use ChangeDevices as this reloads the entire group files)
+               c_Group.RemoveDevice(u32_ItNewDevices);
+               q_DuplicateFound = true;
+               break;
+            }
+         }
+
+         if (q_DuplicateFound == false)
+         {
+            ++u32_ItNewDevices;
+         }
+      }
+
+      if (c_Group.GetDevices().empty())
+      {
+         osc_write_log_warning("Load device descriptions",
+                               "Group \"" + c_Group.GetGroupName() + "\" is empty and will not be added.");
+      }
+      else
+      {
+         // finally add group
+         this->mc_DeviceGroups.push_back(c_Group);
+      }
 
       if (s32_Return != C_NO_ERR)
       {
          s32_Return = C_RD_WR;
       }
    }
+
    if (s32_Return == C_NO_ERR)
    {
       mq_WasLoaded = true;

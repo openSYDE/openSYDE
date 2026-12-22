@@ -24,7 +24,6 @@
 #include "C_PuiSdHandler.hpp"
 #include "C_PuiSdUtil.hpp"
 #include "C_SdUtil.hpp"
-#include "C_OscCanUtil.hpp"
 
 /* -- Used Namespaces ----------------------------------------------------------------------------------------------- */
 using namespace stw::errors;
@@ -139,6 +138,9 @@ QVariant C_SdBueMessageTableModel::headerData(const int32_t os32_Section, const 
          case eJ1939_EDP_AND_DP:
             c_Retval = C_GtGetText::h_GetText("EDP/DP");
             break;
+         case eJ1939_TP:
+            c_Retval = C_GtGetText::h_GetText("TP");
+            break;
          case eCAN_OPEN_INDEX:
             c_Retval = C_GtGetText::h_GetText("Index");
             break;
@@ -224,7 +226,7 @@ int32_t C_SdBueMessageTableModel::columnCount(const QModelIndex & orc_Parent) co
    if (!orc_Parent.isValid())
    {
       //For table parent should always be invalid
-      s32_Retval = 22;
+      s32_Retval = 23;
    }
    return s32_Retval;
 }
@@ -282,6 +284,9 @@ QVariant C_SdBueMessageTableModel::data(const QModelIndex & orc_Index, const int
                break;
             case eJ1939_EDP_AND_DP:
                c_Retval = this->mc_MsgInfoAll[s32_Index].c_MessageData.c_J1939EdpAndDp;
+               break;
+            case eJ1939_TP:
+               c_Retval = this->mc_MsgInfoAll[s32_Index].c_MessageData.c_J1939Tp;
                break;
             case eCAN_OPEN_INDEX:
                if (os32_Role == static_cast<int32_t>(Qt::EditRole))
@@ -395,6 +400,7 @@ QVariant C_SdBueMessageTableModel::data(const QModelIndex & orc_Index, const int
          case eJ1939_DESTINATION_ADDRESS:
          case eJ1939_FORMAT:
          case eJ1939_EDP_AND_DP:
+         case eJ1939_TP:
          case eCAN_OPEN_INDEX:
          default:
             //No decoration
@@ -430,6 +436,7 @@ QVariant C_SdBueMessageTableModel::data(const QModelIndex & orc_Index, const int
          case eJ1939_DESTINATION_ADDRESS:
          case eJ1939_FORMAT:
          case eJ1939_EDP_AND_DP:
+         case eJ1939_TP:
          case eCAN_OPEN_INDEX:
          default:
             c_Font = mc_STYLE_GUIDE_FONT_REGULAR_14;
@@ -554,21 +561,24 @@ C_SdBueMessageTableModel::E_Columns C_SdBueMessageTableModel::h_ColumnToEnum(con
       e_Retval = eDLC;
       break;
    case 16:
-      e_Retval = eTX_METHOD;
+      e_Retval = eJ1939_TP;
       break;
    case 17:
-      e_Retval = eCYCLE_TIME;
+      e_Retval = eTX_METHOD;
       break;
    case 18:
-      e_Retval = eNOT_EARLIER_THAN;
+      e_Retval = eCYCLE_TIME;
       break;
    case 19:
-      e_Retval = eNOT_LATER_THAN;
+      e_Retval = eNOT_EARLIER_THAN;
       break;
    case 20:
-      e_Retval = eTRANSMITTER;
+      e_Retval = eNOT_LATER_THAN;
       break;
    case 21:
+      e_Retval = eTRANSMITTER;
+      break;
+   case 22:
       e_Retval = eRECEIVER;
       break;
    default:
@@ -643,23 +653,26 @@ int32_t C_SdBueMessageTableModel::h_EnumToColumn(const C_SdBueMessageTableModel:
    case eDLC:
       s32_Retval = 15;
       break;
-   case eTX_METHOD:
+   case eJ1939_TP:
       s32_Retval = 16;
       break;
-   case eCYCLE_TIME:
+   case eTX_METHOD:
       s32_Retval = 17;
       break;
-   case eNOT_EARLIER_THAN:
+   case eCYCLE_TIME:
       s32_Retval = 18;
       break;
-   case eNOT_LATER_THAN:
+   case eNOT_EARLIER_THAN:
       s32_Retval = 19;
       break;
-   case eTRANSMITTER:
+   case eNOT_LATER_THAN:
       s32_Retval = 20;
       break;
-   case eRECEIVER:
+   case eTRANSMITTER:
       s32_Retval = 21;
+      break;
+   case eRECEIVER:
+      s32_Retval = 22;
       break;
    default:
       s32_Retval = -1;
@@ -1220,7 +1233,7 @@ void C_SdBueMessageTableModel::m_FillJ1939MsgInfo(C_SdBueMessageTableModel::C_Ms
 {
    C_OscCanUtilJ1939PgInfo c_PgInfo;
 
-   C_OscCanUtil::h_GetJ1939PgInfoFromCanId(orc_MessageData.u32_CanId, c_PgInfo);
+   C_OscCanUtil::h_GetJ1939PgInfoFromCanIdAndDlc(orc_MessageData.u32_CanId, orc_MessageData.u16_Dlc, c_PgInfo);
 
    orc_MessageTableData.c_J1939Pgn = C_OscCanUtil::h_GetVisiblePgn(c_PgInfo.u32_Pgn);
    orc_MessageTableData.c_J1939Priority = static_cast<uint32_t>(c_PgInfo.u8_Priority);
@@ -1236,6 +1249,35 @@ void C_SdBueMessageTableModel::m_FillJ1939MsgInfo(C_SdBueMessageTableModel::C_Ms
       orc_MessageTableData.c_J1939Format = C_GtGetText::h_GetText("PDU 2");
    }
    orc_MessageTableData.c_J1939EdpAndDp = QString::number(c_PgInfo.u8_Edp) + QString::number(c_PgInfo.u8_Dp);
+   m_FillJ1939MsgTpInfo(orc_MessageTableData, c_PgInfo);
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Fill j1939 msg TP info
+
+   \param[in,out]  orc_MessageTableData   Message table data
+   \param[in]      orc_J1939PgInfo        J1939 pg info
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void C_SdBueMessageTableModel::m_FillJ1939MsgTpInfo(C_MsgTableData & orc_MessageTableData,
+                                                    const C_OscCanUtilJ1939PgInfo & orc_J1939PgInfo)
+{
+   QString c_Text;
+
+   switch (orc_J1939PgInfo.e_TransportProtocol)
+   {
+   case C_OscCanUtilJ1939PgInfo::eJTP_BAM:
+      c_Text = C_GtGetText::h_GetText("BAM");
+      break;
+   case C_OscCanUtilJ1939PgInfo::eJTP_CMDT:
+      c_Text = C_GtGetText::h_GetText("CMDT");
+      break;
+   case C_OscCanUtilJ1939PgInfo::eJTP_NONE:
+   default:
+      c_Text = C_GtGetText::h_GetText("-");
+      break;
+   }
+   orc_MessageTableData.c_J1939Tp = c_Text;
 }
 
 //----------------------------------------------------------------------------------------------------------------------

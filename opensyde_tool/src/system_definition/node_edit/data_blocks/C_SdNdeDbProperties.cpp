@@ -44,6 +44,7 @@ const int32_t C_SdNdeDbProperties::mhs32_VERSION_INDEX_V3 = 2;
 const int32_t C_SdNdeDbProperties::mhs32_VERSION_INDEX_V4 = 3;
 const int32_t C_SdNdeDbProperties::mhs32_VERSION_INDEX_V5 = 4;
 const int32_t C_SdNdeDbProperties::mhs32_VERSION_INDEX_V6 = 5;
+const int32_t C_SdNdeDbProperties::mhs32_VERSION_INDEX_V7 = 6;
 // when adding new versions do not forget to update mu16_HIGHEST_KNOWN_CODE_STRUCTURE_VERSION
 
 /* -- Types --------------------------------------------------------------------------------------------------------- */
@@ -275,12 +276,14 @@ void C_SdNdeDbProperties::InitStaticNames(void) const
    this->mpc_Ui->pc_ComboBoxCode->addItem("dummy");
    this->mpc_Ui->pc_ComboBoxCode->addItem("dummy");
    this->mpc_Ui->pc_ComboBoxCode->addItem("dummy");
+   this->mpc_Ui->pc_ComboBoxCode->addItem("dummy");
    this->mpc_Ui->pc_ComboBoxCode->setItemText(mhs32_VERSION_INDEX_V1, C_GtGetText::h_GetText("Version 1"));
    this->mpc_Ui->pc_ComboBoxCode->setItemText(mhs32_VERSION_INDEX_V2, C_GtGetText::h_GetText("Version 2"));
    this->mpc_Ui->pc_ComboBoxCode->setItemText(mhs32_VERSION_INDEX_V3, C_GtGetText::h_GetText("Version 3"));
    this->mpc_Ui->pc_ComboBoxCode->setItemText(mhs32_VERSION_INDEX_V4, C_GtGetText::h_GetText("Version 4"));
    this->mpc_Ui->pc_ComboBoxCode->setItemText(mhs32_VERSION_INDEX_V5, C_GtGetText::h_GetText("Version 5"));
    this->mpc_Ui->pc_ComboBoxCode->setItemText(mhs32_VERSION_INDEX_V6, C_GtGetText::h_GetText("Version 6"));
+   this->mpc_Ui->pc_ComboBoxCode->setItemText(mhs32_VERSION_INDEX_V7, C_GtGetText::h_GetText("Version 7"));
    this->mpc_Ui->pc_LabelHeadingDatapools->setText(C_GtGetText::h_GetText("Owned Datapools"));
    this->mpc_Ui->pc_LabelDataPoolsEmpty->setText("No assigned Datapools, \nadd any via the '+' button");
    this->mpc_Ui->pc_CommentText->setPlaceholderText(C_GtGetText::h_GetText("Add your comment here ..."));
@@ -365,13 +368,15 @@ void C_SdNdeDbProperties::InitStaticNames(void) const
                               " - %3: Support for flexible placement of embedded RAM variables\n"
                               " - %4: Support for public scope of Datapool content\n"
                               " - %5: Optimization of sequences where the openSYDE server keeps a thread/process lock on\n"
-                              " - %6: CANopen configuration: Support for SYNC PDOs and restoring device configuration at startup"))
+                              " - %6: CANopen configuration: Support for SYNC PDOs and restoring device configuration at startup\n"
+                              " - %7: Support for J1939 DLC greater than 8"))
       .arg(this->mpc_Ui->pc_ComboBoxCode->itemText(mhs32_VERSION_INDEX_V1),
            this->mpc_Ui->pc_ComboBoxCode->itemText(mhs32_VERSION_INDEX_V2),
            this->mpc_Ui->pc_ComboBoxCode->itemText(mhs32_VERSION_INDEX_V3),
            this->mpc_Ui->pc_ComboBoxCode->itemText(mhs32_VERSION_INDEX_V4),
            this->mpc_Ui->pc_ComboBoxCode->itemText(mhs32_VERSION_INDEX_V5),
-           this->mpc_Ui->pc_ComboBoxCode->itemText(mhs32_VERSION_INDEX_V6)));
+           this->mpc_Ui->pc_ComboBoxCode->itemText(mhs32_VERSION_INDEX_V6),
+           this->mpc_Ui->pc_ComboBoxCode->itemText(mhs32_VERSION_INDEX_V7)));
    this->mpc_Ui->pc_LabelIDE->SetToolTipInformation(
       C_GtGetText::h_GetText("IDE Call"),
       C_GtGetText::h_GetText("Command line IDE call. Absolute or relative to working directory. Use quotation marks "
@@ -473,8 +478,11 @@ void C_SdNdeDbProperties::ApplyNewData(C_OscNodeApplication & orc_Application) c
    case mhs32_VERSION_INDEX_V6:
       orc_Application.u16_GenCodeVersion = 6U;
       break;
+   case mhs32_VERSION_INDEX_V7:
+      orc_Application.u16_GenCodeVersion = 7U;
+      break;
    default:
-      orc_Application.u16_GenCodeVersion = 6U;
+      orc_Application.u16_GenCodeVersion = 7U;
       tgl_assert(false); // combo box has unknown index should never happen
       break;
    }
@@ -794,7 +802,7 @@ QString C_SdNdeDbProperties::m_CheckPaths(void) const
 
    // Source Code Generation Directory
    c_Return += this->m_CheckPath(this->mpc_Ui->pc_LineEditCodeGenerate->GetPath());
-   // empty path not allowed for X-App config generation
+   // empty path not allowed for X.App config generation
    if ((this->me_Type == C_OscNodeApplication::ePROGRAMMABLE_APPLICATION) && (pc_Node != NULL) &&
        (pc_Node->c_Properties.q_XappSupport == true) &&
        (this->mpc_Ui->pc_LineEditCodeGenerate->GetPath().isEmpty() == true))
@@ -1118,9 +1126,12 @@ void C_SdNdeDbProperties::m_LoadDataBlock(void)
    case 6U:
       this->mpc_Ui->pc_ComboBoxCode->setCurrentIndex(mhs32_VERSION_INDEX_V6);
       break;
+   case 7U:
+      this->mpc_Ui->pc_ComboBoxCode->setCurrentIndex(mhs32_VERSION_INDEX_V7);
+      break;
    default:
       // latest is greatest
-      this->mpc_Ui->pc_ComboBoxCode->setCurrentIndex(mhs32_VERSION_INDEX_V6);
+      this->mpc_Ui->pc_ComboBoxCode->setCurrentIndex(mhs32_VERSION_INDEX_V7);
       break;
    }
 
@@ -1422,7 +1433,7 @@ void C_SdNdeDbProperties::m_OnFileGenerationChanged(const int32_t os32_State)
             this->mpc_Ui->pc_PushButtonOutputFile->setDisabled(true);
             if (this->mpc_Ui->pc_LineEditCodeGenerate->GetPath().isEmpty() == true)
             {
-               // for X-App config generation: set default generation directory if empty
+               // for X.App config generation: set default generation directory if empty
                this->mpc_Ui->pc_LineEditCodeGenerate->SetPath(
                   C_ImpUtil::h_GetDefaultGeneratedDir(this->mpc_Ui->pc_LineEditName->text().toStdString().c_str(),
                                                       pc_Node->c_Properties.c_Name));

@@ -1157,6 +1157,11 @@ void C_UsFiler::mh_SaveProjectDependentSection(const C_UsHandler & orc_UserSetti
       orc_Ini.WriteString(orc_ActiveProject.toStdString().c_str(), "ProjSd_last_known_j1939_catalog_path",
                           orc_UserSettings.GetLastKnownJ1939CatalogPath().toStdString().c_str());
 
+      // J1939 Look Up SPN String Length
+      orc_Ini.WriteBool(orc_ActiveProject.toStdString().c_str(),
+                        "ProjSd_last_known_j1939_look_up_spn_string_length",
+                        orc_UserSettings.GetLastKnownJ1939LookUpSpnStringLength());
+
       // CSV Export Path
       orc_Ini.WriteString(orc_ActiveProject.toStdString().c_str(), "ProjSd_last_known_csv_export_path",
                           orc_UserSettings.GetLastKnownCsvExportPath().toStdString().c_str());
@@ -2231,16 +2236,16 @@ void C_UsFiler::mh_LoadProjectIndependentSection(C_UsHandler & orc_UserSettings,
    orc_UserSettings.SetSdNodeEditDataLoggerSplitterHorizontal(s32_Value);
 
    // Sys def bus edit splitters
-   s32_Value = orc_Ini.ReadInteger("SdBusEdit", "TreeSplitterX", 0);
+   s32_Value = orc_Ini.ReadInteger("SdBusEdit", "TreeSplitterX", 350);
    orc_UserSettings.SetSdBusEditTreeSplitterHorizontal(s32_Value);
    s32_Value = orc_Ini.ReadInteger("SdBusEdit", "TreeSplitterX2", 0);
    orc_UserSettings.SetSdBusEditTreeSplitterHorizontal2(s32_Value);
-   s32_Value = orc_Ini.ReadInteger("SdBusEdit", "LayoutSplitterX", 0);
+   s32_Value = orc_Ini.ReadInteger("SdBusEdit", "LayoutSplitterX", 620);
    orc_UserSettings.SetSdBusEditLayoutSplitterHorizontal(s32_Value);
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-/*! \brief   Load INI project independent section
+/*! \brief   Load INI project dependent section
 
    \param[in,out]  orc_UserSettings    User settings
    \param[in,out]  orc_Ini             Current ini
@@ -2367,6 +2372,12 @@ void C_UsFiler::mh_LoadProjectDependentSection(C_UsHandler & orc_UserSettings, C
       orc_UserSettings.SetLastKnownJ1939CatalogPath(orc_Ini.ReadString(
                                                        orc_ActiveProject.toStdString().c_str(),
                                                        "ProjSd_last_known_j1939_catalog_path", "").c_str());
+
+      // J1939 Look Up SPN String Length
+      orc_UserSettings.SetLastKnownJ1939LookUpSpnStringLength(orc_Ini.ReadBool(
+                                                                 orc_ActiveProject.toStdString().c_str(),
+                                                                 "ProjSd_last_known_j1939_look_up_spn_string_length",
+                                                                 true));
 
       // Chart data as CSV Export
       orc_UserSettings.SetLastKnownCsvExportPath(orc_Ini.ReadString(

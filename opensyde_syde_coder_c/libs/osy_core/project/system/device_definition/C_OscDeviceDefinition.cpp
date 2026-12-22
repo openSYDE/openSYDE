@@ -55,6 +55,8 @@ void C_OscDeviceDefinition::Clear(void)
    c_DeviceNameAlias = "";
    c_DeviceDescription = "";
    c_ImagePath = "";
+   c_VariantName = "";
+   c_VariantDescription = "";
    c_FilePath = "";
 
    u8_NumCanBusses = 0U;
@@ -90,6 +92,27 @@ stw::scl::C_SclString C_OscDeviceDefinition::GetDisplayName(void) const
    else
    {
       c_Retval = this->c_DeviceNameAlias;
+   }
+   return c_Retval;
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Get device variant name
+
+   \return
+   Device variant name
+*/
+//----------------------------------------------------------------------------------------------------------------------
+stw::scl::C_SclString C_OscDeviceDefinition::GetDeviceVariantName(void) const
+{
+   stw::scl::C_SclString c_Retval;
+   if (this->c_VariantName == "")
+   {
+      c_Retval = "Default";
+   }
+   else
+   {
+      c_Retval = this->c_VariantName;
    }
    return c_Retval;
 }

@@ -101,6 +101,8 @@ private:
    void m_CheckAndHandleRegisterCyclicMessage(const uint32_t ou32_MessageIndex, const bool oq_Active);
    void m_SpecialXtdFlagSetHandling(const int32_t os32_Row, const uint32_t ou32_Index, const int32_t os32_Role);
    stw::opensyde_core::C_OscCanProtocol::E_Type m_GetCurrentMessageProtocolType(const uint32_t ou32_MessageIndex) const;
+   void m_UpdateExtendedFlag(const QModelIndex & orc_Index, const uint32_t ou32_MessageIndex,
+                             const uint32_t ou32_MessageId);
 };
 
 /* -- Extern Global Variables --------------------------------------------------------------------------------------- */

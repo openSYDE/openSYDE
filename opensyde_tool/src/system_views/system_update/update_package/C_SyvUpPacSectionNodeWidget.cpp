@@ -155,10 +155,10 @@ void C_SyvUpPacSectionNodeWidget::InitWidget(const uint32_t ou32_ViewIndex, cons
    this->mu32_SectionNumber = ou32_SectionNumber;
    this->mu32_DataBlockPathNumber = ou32_DataBlockPathNumber;
 
-   this->InitStaticNames();
-
    // Load applications
    this->m_InitItems();
+
+   this->InitStaticNames();
 }
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -167,8 +167,16 @@ void C_SyvUpPacSectionNodeWidget::InitWidget(const uint32_t ou32_ViewIndex, cons
 //----------------------------------------------------------------------------------------------------------------------
 void C_SyvUpPacSectionNodeWidget::InitStaticNames(void)
 {
-   this->mpc_Ui->pc_LabNoFiles->setText(C_GtGetText::h_GetText(
-                                           "No files.\nAdd any via the context menu or drag and drop."));
+   if (this->mq_FileBased)
+   {
+      this->mpc_Ui->pc_LabNoFiles->setText(C_GtGetText::h_GetText(
+                                              "No files.\nAdd any via the context menu or drag and drop."));
+   }
+   else
+   {
+      this->mpc_Ui->pc_LabNoFiles->setText(C_GtGetText::h_GetText(
+                                              "No files.\nAdd any (*.syde_psi, *.pem) via the context menu or drag and drop."));
+   }
    this->mpc_Ui->pc_LabNoFilesShort->setText(C_GtGetText::h_GetText(
                                                 "No files.\nAdd any via the context menu or\ndrag and drop."));
 

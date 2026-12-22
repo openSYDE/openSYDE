@@ -43,6 +43,7 @@ public:
    explicit C_CamMainWindow(QWidget * const opc_Parent = NULL);
    ~C_CamMainWindow(void) override;
    void CanFilterMsgDropped(void);
+   void MsgDroppedToMessageGenerator(void);
 
 protected:
    void closeEvent(QCloseEvent * const opc_Event) override;
@@ -118,11 +119,18 @@ private:
    void m_CheckForLastDatabaseLoaded(const QString & orc_DatabasePath);
    void m_DisplayCheckMessagesDialog(const QString & orc_DatabasePath, const std::vector<uint32_t> & orc_Indices);
    void m_AddFilterData(const QList<int32_t> oc_CanMsgId, const QList<uint8_t> oc_CanMsgXtd);
+   void m_AddToMessageGenerator(const QList<int32_t> oc_CanMsgId, const QList<uint8_t> oc_CanMsgXtd,
+                                const QList<uint8_t> oc_CanMsgDlc, const QList<uint8_t> oc_CanMsgRtr,
+                                const QList<QList<uint8_t> > oc_CanMsgData);
    void m_UpdateAutoSupportProtocol(const uint32_t ou32_MessageIndex, const bool oq_Active);
 
 Q_SIGNALS:
    void SigEmitAddFilterToChildWidget(const QList<int32_t> oc_CanMsgId, const QList<uint8_t> oc_CanMsgXtd);
    void SigSendCanMsgDroppedToChildrenWidget(void);
+   void SigEmitAddToMessageGenerator(const QList<int32_t> oc_CanMsgId, const QList<uint8_t> oc_CanMsgXtd,
+                                     const QList<uint8_t> oc_CanMsgDlc, const QList<uint8_t> oc_CanMsgRtr,
+                                     const QList<QList<uint8_t> > oc_CanMsgData);
+   void SigSendMsgDroppedToMessageGeneratorWidget(void);
 };
 
 /* -- Extern Global Variables --------------------------------------------------------------------------------------- */

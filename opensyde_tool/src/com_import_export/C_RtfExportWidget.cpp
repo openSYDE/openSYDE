@@ -439,7 +439,7 @@ int32_t C_RtfExportWidget::ExportToRtf(const C_SclString & orc_RtfPath, const C_
          static_cast<C_SclString>(c_CurrentTime.toString("dd.MM.yyyy hh:mm").toStdString().c_str());
       c_ConfigXml.c_Author = C_PuiProject::h_GetInstance()->c_Editor;
       c_ConfigXml.c_SysDefPath = c_SysDefPathTmp.toStdString().c_str();
-      c_ConfigXml.c_DevicesIniPath = C_Uti::h_GetAbsolutePathFromExe("../devices/devices.ini").toStdString().c_str();
+      c_ConfigXml.c_DevicesIniPath = C_Uti::h_GetAbsolutePathFromExe(mc_DEVICES_PATH).toStdString().c_str();
       c_ConfigXml.c_OutputPath = orc_RtfPath;
       c_ConfigXml.c_NetworkTopologyImage = c_PathNetworkTopologyScreenshot.toStdString().c_str();
       // openSYDE

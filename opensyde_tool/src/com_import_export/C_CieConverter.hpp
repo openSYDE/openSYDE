@@ -80,6 +80,8 @@ public:
       stw::opensyde_core::C_OscCanSignal::E_MultiplexerType e_MultiplexerType; ///< Signal multiplexer type
       uint16_t u16_MultiplexValue;                                             ///< Only used if eMULTIPLEXED_SIGNAL
       ///< Multiplexer value if this signal should be present and represents the associated multiplex group
+      stw::opensyde_core::C_OscCanSignal::E_J1939StringEncodingType e_J1939StringEncodingType; ///< J1939 string
+                                                                                               // encoding
    };
 
    class C_CieCanMessage

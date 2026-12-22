@@ -83,15 +83,16 @@ void C_SdBueMessageRxList::InitStaticNames(void) const
 //----------------------------------------------------------------------------------------------------------------------
 /*! \brief   Add all entries
 
-   \param[in] orc_EntryNames                 Entry name
-   \param[in] orc_EntryDatapoolNames         Entry Datapool names
-   \param[in] orc_NodeIndexes                Node indexes (ID)
-   \param[in] orc_InterfaceIndexes           Interface Indexes (ID)
-   \param[in] orc_DatapoolIndexes            Datapool Indexes (ID)
-   \param[in] orc_ReceiveTimeoutModes        Receive timeout modes
-   \param[in] orc_ReceiveTimeoutValues       Receive timeout values
-   \param[in] oq_ReadOnly                    Flag if elements shall be read only
-   \param[in] orc_SpecificTooltip            Text for showing a specific tool tip (Empty string for no change)
+   \param[in]  orc_EntryNames                Entry name
+   \param[in]  orc_EntryDatapoolNames        Entry Datapool names
+   \param[in]  orc_NodeIndexes               Node indexes (ID)
+   \param[in]  orc_InterfaceIndexes          Interface Indexes (ID)
+   \param[in]  orc_DatapoolIndexes           Datapool Indexes (ID)
+   \param[in]  orc_ReceiveTimeoutModes       Receive timeout modes
+   \param[in]  orc_ReceiveTimeoutValues      Receive timeout values
+   \param[in]  oq_ReadOnly                   Flag if elements shall be read only
+   \param[in]  orc_SpecificTooltip           Text for showing a specific tool tip (Empty string for no change)
+   \param[in]  ou32_AutoReceiveTimeoutValue  Auto receive timeout value
 */
 //----------------------------------------------------------------------------------------------------------------------
 void C_SdBueMessageRxList::AddNodes(const std::vector<QString> & orc_EntryNames,
@@ -101,7 +102,7 @@ void C_SdBueMessageRxList::AddNodes(const std::vector<QString> & orc_EntryNames,
                                     const std::vector<uint32_t> & orc_DatapoolIndexes,
                                     const std::vector<C_PuiSdNodeCanMessage::E_RxTimeoutMode> & orc_ReceiveTimeoutModes,
                                     const std::vector<uint32_t> & orc_ReceiveTimeoutValues, const bool oq_ReadOnly,
-                                    const QString & orc_SpecificTooltip)
+                                    const QString & orc_SpecificTooltip, const uint32_t ou32_AutoReceiveTimeoutValue)
 {
    Clear();
    //Can happen at start up
@@ -143,9 +144,10 @@ void C_SdBueMessageRxList::AddNodes(const std::vector<QString> & orc_EntryNames,
                     &C_SdBueMessageRxList::SigNodeReceiveTimeoutMode);
             pc_Entry->Init(orc_EntryNames[u32_ItEntry], orc_NodeIndexes[u32_ItEntry], orc_InterfaceIndexes[u32_ItEntry],
                            c_ReceiveTimeoutModes, c_ReceiveTimeoutValues, c_NodeDatapoolIndexes,
-                           c_NodeDatapoolNames, true, oq_ReadOnly);
-            pc_Entry->SetLastKnownCycleTimeValue(this->mu32_LastKnownCycleTimeValue);
-            pc_Entry->SetRxTimeoutPreconditions(this->mq_TxMethodOnEvent, this->mq_DisableOptionPossible);
+                           c_NodeDatapoolNames, true, oq_ReadOnly, ou32_AutoReceiveTimeoutValue);
+            pc_Entry->SetLastKnownCycleTimeValue(this->mu32_LastKnownCycleTimeValue, ou32_AutoReceiveTimeoutValue);
+            pc_Entry->SetRxTimeoutPreconditions(this->mq_TxMethodOnEvent, this->mq_DisableOptionPossible,
+                                                ou32_AutoReceiveTimeoutValue);
             pc_Entry->SetRxTimeoutConfigurationReadOnly(this->mq_TimeoutConfigurationReadOnly);
             pc_Entry->SetSpecificToolTip(orc_SpecificTooltip);
             pc_Entry->SetExclusiveMode(this->mq_ExclusiveMode);
@@ -186,10 +188,12 @@ void C_SdBueMessageRxList::AddNodes(const std::vector<QString> & orc_EntryNames,
 //----------------------------------------------------------------------------------------------------------------------
 /*! \brief   Update last known cycle time value
 
-   \param[in] ou32_Value Last known cycle time value
+   \param[in]  ou32_Value                    Last known cycle time value
+   \param[in]  ou32_AutoReceiveTimeoutValue  Auto receive timeout value
 */
 //----------------------------------------------------------------------------------------------------------------------
-void C_SdBueMessageRxList::SetLastKnownCycleTimeValue(const uint32_t ou32_Value)
+void C_SdBueMessageRxList::SetLastKnownCycleTimeValue(const uint32_t ou32_Value,
+                                                      const uint32_t ou32_AutoReceiveTimeoutValue)
 {
    this->mu32_LastKnownCycleTimeValue = ou32_Value;
    for (uint32_t u32_ItEntry = 0; u32_ItEntry < this->mc_Entries.size(); ++u32_ItEntry)
@@ -197,7 +201,7 @@ void C_SdBueMessageRxList::SetLastKnownCycleTimeValue(const uint32_t ou32_Value)
       C_SdBueMessageRxEntry * const pc_Entry = this->mc_Entries[u32_ItEntry];
       if (pc_Entry != NULL)
       {
-         pc_Entry->SetLastKnownCycleTimeValue(ou32_Value);
+         pc_Entry->SetLastKnownCycleTimeValue(ou32_Value, ou32_AutoReceiveTimeoutValue);
       }
    }
 }
@@ -205,11 +209,13 @@ void C_SdBueMessageRxList::SetLastKnownCycleTimeValue(const uint32_t ou32_Value)
 //----------------------------------------------------------------------------------------------------------------------
 /*! \brief   Set flag of Tx method on event
 
-   \param[in] oq_TxMethodOnEvent               Flag if Tx message mode is on event
-   \param[in] oq_DisableOptionPossible         Flag if timeout option disable is available
+   \param[in]  oq_TxMethodOnEvent            Flag if Tx message mode is on event
+   \param[in]  oq_DisableOptionPossible      Flag if timeout option disable is available
+   \param[in]  ou32_AutoReceiveTimeoutValue  Auto receive timeout value
 */
 //----------------------------------------------------------------------------------------------------------------------
-void C_SdBueMessageRxList::SetRxTimeoutPreconditions(const bool oq_TxMethodOnEvent, const bool oq_DisableOptionPossible)
+void C_SdBueMessageRxList::SetRxTimeoutPreconditions(const bool oq_TxMethodOnEvent, const bool oq_DisableOptionPossible,
+                                                     const uint32_t ou32_AutoReceiveTimeoutValue)
 {
    this->mq_TxMethodOnEvent = oq_TxMethodOnEvent;
    this->mq_DisableOptionPossible = oq_DisableOptionPossible;
@@ -218,7 +224,8 @@ void C_SdBueMessageRxList::SetRxTimeoutPreconditions(const bool oq_TxMethodOnEve
       C_SdBueMessageRxEntry * const pc_Entry = this->mc_Entries[u32_ItEntry];
       if (pc_Entry != NULL)
       {
-         pc_Entry->SetRxTimeoutPreconditions(oq_TxMethodOnEvent, oq_DisableOptionPossible);
+         pc_Entry->SetRxTimeoutPreconditions(oq_TxMethodOnEvent, oq_DisableOptionPossible,
+                                             ou32_AutoReceiveTimeoutValue);
       }
    }
 }

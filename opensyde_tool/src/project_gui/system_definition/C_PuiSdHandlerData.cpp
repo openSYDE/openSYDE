@@ -51,9 +51,9 @@ using namespace stw::opensyde_gui_logic;
 
    Load system definition and store in information in our instance data.
 
-   \param[in]      orc_Path                        Path to system definition file
-   \param[in]      opu16_FileVersion               Optional storage for file version
-   \param[in,out]  opc_ErrorDetailsMissingDevices  (Optional parameter) if C_OVERFLOW contains types of all missing devices
+   \param[in]      orc_Path            Path to system definition file
+   \param[in]      opu16_FileVersion   Optional storage for file version
+   \param[in,out]  opc_ErrorInfo       Optional storage for system load error details
 
    \return
    C_NO_ERR    data read and placed into instance data
@@ -66,7 +66,7 @@ using namespace stw::opensyde_gui_logic;
 */
 //----------------------------------------------------------------------------------------------------------------------
 int32_t C_PuiSdHandlerData::LoadFromFile(const stw::scl::C_SclString & orc_Path, uint16_t * const opu16_FileVersion,
-                                         std::vector<stw::scl::C_SclString> * const opc_ErrorDetailsMissingDevices)
+                                         C_OscSystemLoadErrorInfo * const opc_ErrorInfo)
 {
    int32_t s32_Return = C_NO_ERR;
 
@@ -83,8 +83,8 @@ int32_t C_PuiSdHandlerData::LoadFromFile(const stw::scl::C_SclString & orc_Path,
          //We need to use the old format to improve loading performance in compatibility mode
          s32_Return = C_OscSystemDefinitionFiler::h_LoadSystemDefinition(
             mc_CoreDefinition, c_XmlParser,
-            C_Uti::h_GetAbsolutePathFromExe("../devices/devices.ini").toStdString().c_str(),
-            orc_Path, true, &u16_FileVersion, NULL, false, NULL, opc_ErrorDetailsMissingDevices);
+            C_Uti::h_GetAbsolutePathFromExe(mc_DEVICES_PATH).toStdString().c_str(),
+            orc_Path, true, &u16_FileVersion, NULL, false, NULL, opc_ErrorInfo);
          if (opu16_FileVersion != NULL)
          {
             *opu16_FileVersion = u16_FileVersion;

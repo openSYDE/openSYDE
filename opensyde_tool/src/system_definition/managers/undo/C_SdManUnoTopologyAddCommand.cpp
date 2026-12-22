@@ -38,6 +38,7 @@ using namespace stw::opensyde_gui_logic;
    \param[in]      ore_Type                           Item type
    \param[in]      orc_NewPos                         New position
    \param[in]      orc_AdditionalInformation          Additional string information
+   \param[in]      orc_OptionalNodeDeviceVariantName  Optional node device variant name
    \param[in,out]  opc_Parent                         Optional pointer to parent
    \param[in]      orq_ForceUseAdditionalInformation  Optional flag to force use of additional string information
 */
@@ -46,6 +47,7 @@ C_SdManUnoTopologyAddCommand::C_SdManUnoTopologyAddCommand(QGraphicsScene * cons
                                                            const std::vector<uint64_t> & orc_Ids,
                                                            const E_ElementType & ore_Type, const QPointF & orc_NewPos,
                                                            const QString & orc_AdditionalInformation,
+                                                           const QString & orc_OptionalNodeDeviceVariantName,
                                                            QUndoCommand * const opc_Parent,
                                                            const bool & orq_ForceUseAdditionalInformation) :
    C_SdManUnoTopologyAddBaseCommand(opc_Scene, orc_Ids, "Add drawing element(s)",
@@ -53,6 +55,7 @@ C_SdManUnoTopologyAddCommand::C_SdManUnoTopologyAddCommand(QGraphicsScene * cons
    me_Type(ore_Type),
    mc_NewPos(orc_NewPos),
    mc_AdditionalInformation(orc_AdditionalInformation),
+   mc_NodeDeviceVariantName(orc_OptionalNodeDeviceVariantName),
    mu64_BusConnectorNodeId(0),
    mu64_BusConnectorBusId(0),
    mu8_InterfaceNumber(0),
@@ -124,7 +127,8 @@ void C_SdManUnoTopologyAddCommand::m_AddNew(void)
          switch (this->me_Type)
          {
          case E_ElementType::eNODE:
-            pc_Scene->AddNode(this->mc_AdditionalInformation, this->mc_NewPos, &(c_Ids[0]));
+            pc_Scene->AddNode(this->mc_AdditionalInformation, this->mc_NodeDeviceVariantName, this->mc_NewPos,
+                              &(c_Ids[0]));
             break;
          case E_ElementType::eCAN_BUS:
             pc_TextElementBus = pc_Scene->AddTextElementBus(&(c_Ids[1]), f64_BusZetValue);

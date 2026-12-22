@@ -520,7 +520,6 @@ set(OPENSYDE_SOURCES
    ${PROJECT_ROOT}/src/system_definition/bus_edit/message_layout_viewer/C_SdBueMlvBaseItem.cpp
    ${PROJECT_ROOT}/src/system_definition/bus_edit/message_layout_viewer/C_SdBueMlvBorderItem.cpp
    ${PROJECT_ROOT}/src/system_definition/bus_edit/message_layout_viewer/C_SdBueMlvSignalItem.cpp
-   ${PROJECT_ROOT}/src/system_definition/bus_edit/message_layout_viewer/C_SdBueMlvSignalResizeItem.cpp
    ${PROJECT_ROOT}/src/system_definition/bus_edit/message_layout_viewer/C_SdBueMlvSignalManager.cpp
    ${PROJECT_ROOT}/src/project_gui/system_definition/node/can/C_PuiSdNodeCanProtocol.cpp
    ${PROJECT_ROOT}/src/project_gui/system_definition/node/can/C_PuiSdNodeCanMessage.cpp
@@ -722,7 +721,9 @@ set(OPENSYDE_SOURCES
    ${PROJECT_ROOT}/src/system_views/dashboards/properties/C_SyvDaPeBase.cpp
    ${PROJECT_ROOT}/src/system_views/dashboards/properties/C_SyvDaPeLabel.cpp
    ${PROJECT_ROOT}/src/opensyde_gui_elements/check_box/C_OgeChxProperties.cpp
+   ${PROJECT_ROOT}/src/opensyde_gui_elements/check_box/C_OgeChxDefaultOnOff.cpp
    ${PROJECT_ROOT}/src/opensyde_gui_elements/check_box/C_OgeChxPropertiesSmall.cpp
+   ${PROJECT_ROOT}/src/opensyde_gui_elements/check_box/C_OgeChxPropertiesSmallNoMargin.cpp
    ${PROJECT_ROOT}/src/project_gui/system_views/C_PuiSvReadDataConfiguration.cpp
    ${PROJECT_ROOT}/src/system_views/dashboards/properties/C_SyvDaPeDataElementBrowse.cpp
    ${PROJECT_ROOT}/src/project_gui/system_views/dashboard/C_PuiSvDbDataElementScaling.cpp
@@ -829,6 +830,7 @@ set(OPENSYDE_SOURCES
    ${PROJECT_ROOT}/src/opensyde_gui_elements/scroll_area/C_OgeSaMain.cpp
    ${PROJECT_ROOT}/src/system_definition/node_edit/C_SdNdeProgrammingOptions.cpp
    ${PROJECT_ROOT}/src/com_import_export/C_CieImportDbc.cpp
+   ${PROJECT_ROOT}/src/com_import_export/C_CieImportDbcJ1939SpnLookUpData.cpp
    ${PROJECT_ROOT}/src/opensyde_gui_elements/widget/C_OgeWiCustomMessage.cpp
    ${PROJECT_ROOT}/src/opensyde_gui_elements/label/C_OgeLabHeadingMessage.cpp
    ${PROJECT_ROOT}/src/opensyde_gui_elements/text_browser/C_OgeTebMessageDetails.cpp
@@ -1049,6 +1051,7 @@ set(OPENSYDE_SOURCES
    ${PROJECT_ROOT}/src/table_base/tree_base/C_TblTreeModelCheckable.cpp
    ${PROJECT_ROOT}/src/system_definition/node_edit/datapools/C_SdNdeDpImportRamView.cpp
    ${PROJECT_ROOT}/src/opensyde_gui_elements/push_button/C_OgePubIconMenu.cpp
+   ${PROJECT_ROOT}/src/system_definition/C_SdNodeVariantSelectionDialog.cpp
 )
 
 set(OPENSYDE_HEADERS
@@ -1425,7 +1428,6 @@ set(OPENSYDE_HEADERS
    ${PROJECT_ROOT}/src/system_definition/bus_edit/message_layout_viewer/C_SdBueMlvBaseItem.hpp
    ${PROJECT_ROOT}/src/system_definition/bus_edit/message_layout_viewer/C_SdBueMlvBorderItem.hpp
    ${PROJECT_ROOT}/src/system_definition/bus_edit/message_layout_viewer/C_SdBueMlvSignalItem.hpp
-   ${PROJECT_ROOT}/src/system_definition/bus_edit/message_layout_viewer/C_SdBueMlvSignalResizeItem.hpp
    ${PROJECT_ROOT}/src/system_definition/bus_edit/message_layout_viewer/C_SdBueMlvSignalManager.hpp
    ${PROJECT_ROOT}/src/project_gui/system_definition/node/can/C_PuiSdNodeCanProtocol.hpp
    ${PROJECT_ROOT}/src/project_gui/system_definition/node/can/C_PuiSdNodeCanMessage.hpp
@@ -1627,7 +1629,9 @@ set(OPENSYDE_HEADERS
    ${PROJECT_ROOT}/src/system_views/dashboards/properties/C_SyvDaPeBase.hpp
    ${PROJECT_ROOT}/src/system_views/dashboards/properties/C_SyvDaPeLabel.hpp
    ${PROJECT_ROOT}/src/opensyde_gui_elements/check_box/C_OgeChxProperties.hpp
+   ${PROJECT_ROOT}/src/opensyde_gui_elements/check_box/C_OgeChxDefaultOnOff.hpp
    ${PROJECT_ROOT}/src/opensyde_gui_elements/check_box/C_OgeChxPropertiesSmall.hpp
+   ${PROJECT_ROOT}/src/opensyde_gui_elements/check_box/C_OgeChxPropertiesSmallNoMargin.hpp
    ${PROJECT_ROOT}/src/project_gui/system_views/C_PuiSvReadDataConfiguration.hpp
    ${PROJECT_ROOT}/src/system_views/dashboards/properties/C_SyvDaPeDataElementBrowse.hpp
    ${PROJECT_ROOT}/src/project_gui/system_views/dashboard/C_PuiSvDbDataElementScaling.hpp
@@ -1735,6 +1739,7 @@ set(OPENSYDE_HEADERS
    ${PROJECT_ROOT}/src/system_definition/node_edit/C_SdNdeProgrammingOptions.hpp
    ${PROJECT_ROOT}/src/com_import_export/C_CieConverter.hpp
    ${PROJECT_ROOT}/src/com_import_export/C_CieImportDbc.hpp
+   ${PROJECT_ROOT}/src/com_import_export/C_CieImportDbcJ1939SpnLookUpData.hpp
    ${PROJECT_ROOT}/libs/flexlexer/FlexLexer.h
    ${PROJECT_ROOT}/libs/dbc_driver_library/src/Vector/DBC.h
    ${PROJECT_ROOT}/libs/dbc_driver_library/src/Vector/DBC/Attribute.h
@@ -1968,6 +1973,7 @@ set(OPENSYDE_HEADERS
    ${PROJECT_ROOT}/src/table_base/tree_base/C_TblTreeModelCheckable.hpp
    ${PROJECT_ROOT}/src/system_definition/node_edit/datapools/C_SdNdeDpImportRamView.hpp
    ${PROJECT_ROOT}/src/opensyde_gui_elements/push_button/C_OgePubIconMenu.hpp
+   ${PROJECT_ROOT}/src/system_definition/C_SdNodeVariantSelectionDialog.hpp
 )
 
 set(OPENSYDE_FORMS
@@ -2149,6 +2155,7 @@ set(OPENSYDE_FORMS
    ${PROJECT_ROOT}/src/system_views/system_update/update_package/C_SyvUpPacSecurityCertificatePackageDialog.ui
    ${PROJECT_ROOT}/src/system_views/system_update/update_package/C_SyvUpPacServiceUpdatePackageDialog.ui
    ${PROJECT_ROOT}/src/system_views/system_update/update_package/C_SyvUpPacWidget.ui
+   ${PROJECT_ROOT}/src/system_definition/C_SdNodeVariantSelectionDialog.ui
 )
 
 # --- COMPILER FLAGS AND LIBRARIES -------------------------------------------------------------------------------------

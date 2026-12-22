@@ -959,6 +959,13 @@ void C_SdUtil::h_AdaptMessageToProtocolType(C_OscCanMessage & orc_Message, C_Pui
          }
       }
    }
+   else if (oe_Type == C_OscCanProtocol::eJ1939)
+   {
+      mh_AdaptTxMethodToJ1939TransportProtocol(orc_Message, c_Info);
+   }
+   else
+   {
+   }
 
    if ((oe_Type == C_OscCanProtocol::eECES) ||
        (oe_Type == C_OscCanProtocol::eCAN_OPEN_SAFETY) ||
@@ -1001,7 +1008,7 @@ void C_SdUtil::h_AdaptMessageToProtocolType(C_OscCanMessage & orc_Message, C_Pui
          break;
       case C_OscCanProtocol::eJ1939:
          //DLC fix 8
-         if (orc_Message.u16_Dlc != 8U)
+         if (orc_Message.u16_Dlc < 8U)
          {
             c_Info.push_back(
                static_cast<QString>(C_GtGetText::h_GetText("Message DLC changed from %1 to 8 due to J1939 "
@@ -1024,7 +1031,7 @@ void C_SdUtil::h_AdaptMessageToProtocolType(C_OscCanMessage & orc_Message, C_Pui
          break;
       }
    }
-   if (orc_Message.u16_Dlc > 8U)
+   if ((orc_Message.u16_Dlc > 8U) && (oe_Type != C_OscCanProtocol::eJ1939))
    {
       c_Info.push_back(
          static_cast<QString>(C_GtGetText::h_GetText("Message DLC changed from %1 to 8 because "
@@ -1077,6 +1084,8 @@ void C_SdUtil::h_AdaptSignalToProtocolType(C_OscCanSignal & orc_Signal,
                                            QStringList * const opc_AdaptationInfos)
 {
    QStringList c_Info;
+   const uint16_t u16_SignalStartBitMax =
+      (oe_Type == C_OscCanProtocol::eJ1939) ? mu16_PROTOCOL_J1939_SIGNAL_BIT_START_MAX : mu16_SIGNAL_BIT_MAX;
 
    if ((oe_Type == C_OscCanProtocol::eECES) || (oe_Type == C_OscCanProtocol::eCAN_OPEN_SAFETY))
    {
@@ -1105,7 +1114,7 @@ void C_SdUtil::h_AdaptSignalToProtocolType(C_OscCanSignal & orc_Signal,
       }
    }
 
-   if (orc_Signal.u16_ComBitStart >= mu16_SIGNAL_BIT_MAX)
+   if (orc_Signal.u16_ComBitStart >= u16_SignalStartBitMax)
    {
       c_Info.append(static_cast<QString>(C_GtGetText::h_GetText("Start bit of signal \"%1\" set from %2 to 0 because "
                                                                 "of CAN message limits.")).
@@ -1113,13 +1122,29 @@ void C_SdUtil::h_AdaptSignalToProtocolType(C_OscCanSignal & orc_Signal,
       orc_Signal.u16_ComBitStart = 0;
    }
 
-   if (orc_Signal.u16_ComBitLength > mu16_SIGNAL_BIT_MAX)
+   if ((orc_Signal.u16_ComBitLength > mu16_SIGNAL_BIT_MAX) && (orc_OscSignalListElement.q_InterpretAsString == false))
    {
       c_Info.append(static_cast<QString>(C_GtGetText::h_GetText("Bit length of signal \"%1\" set from %2 to %3 because "
                                                                 "of CAN message limits.")).
                     arg(orc_OscSignalListElement.c_Name.c_str()).arg(orc_Signal.u16_ComBitLength).arg(
                        mu16_SIGNAL_BIT_MAX));
       orc_Signal.u16_ComBitLength = mu16_SIGNAL_BIT_MAX;
+   }
+   else
+   {
+      if (orc_OscSignalListElement.q_InterpretAsString)
+      {
+         if (orc_Signal.u16_ComBitLength > (mu32_NODE_DATA_POOL_ELEMENT_STRING_SIZE_MAX * 8U))
+         {
+            c_Info.append(static_cast<QString>(C_GtGetText::h_GetText(
+                                                  "Bit length of signal \"%1\" set from %2 to %3 because "
+                                                  "of string limits.")).
+                          arg(orc_OscSignalListElement.c_Name.c_str()).arg(orc_Signal.u16_ComBitLength).arg(
+                             mu32_NODE_DATA_POOL_ELEMENT_STRING_SIZE_MAX * 8U));
+            orc_OscSignalListElement.SetArraySize(mu32_NODE_DATA_POOL_ELEMENT_STRING_SIZE_MAX);
+            orc_Signal.u16_ComBitLength = static_cast<uint16_t>(mu32_NODE_DATA_POOL_ELEMENT_STRING_SIZE_MAX * 8U);
+         }
+      }
    }
 
    if (oe_Type == C_OscCanProtocol::eJ1939)
@@ -1141,10 +1166,13 @@ void C_SdUtil::h_AdaptSignalToProtocolType(C_OscCanSignal & orc_Signal,
       switch (orc_OscSignalListElement.GetType())
       {
       case C_OscNodeDataPoolContent::eSINT8:
-         q_TypeChanged = true;
-         //Needs to be done before type change
-         C_SdUtil::mh_AdaptSignalToUnsignedType(orc_OscSignalListElement, c_Info);
-         orc_OscSignalListElement.SetType(C_OscNodeDataPoolContent::eUINT8);
+         if (orc_OscSignalListElement.q_InterpretAsString == false)
+         {
+            q_TypeChanged = true;
+            //Needs to be done before type change
+            C_SdUtil::mh_AdaptSignalToUnsignedType(orc_OscSignalListElement, c_Info);
+            orc_OscSignalListElement.SetType(C_OscNodeDataPoolContent::eUINT8);
+         }
          break;
       case C_OscNodeDataPoolContent::eSINT16:
          q_TypeChanged = true;
@@ -1195,6 +1223,40 @@ void C_SdUtil::h_AdaptSignalToProtocolType(C_OscCanSignal & orc_Signal,
    if (opc_AdaptationInfos != NULL)
    {
       opc_AdaptationInfos->append(c_Info);
+   }
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Get TX method enabled state by J1939 transport protocol
+
+   \param[in]   oe_Type                Type
+   \param[in]   oe_TransportProtocol   Transport protocol
+   \param[out]  orq_CyclicEnabled      Cyclic enabled
+   \param[out]  orq_OnChangeEnabled    On change enabled
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void C_SdUtil::h_GetTxMethodEnabledStateByJ1939TransportProtocol(const C_OscCanProtocol::E_Type oe_Type,
+                                                                 const opensyde_core::C_OscCanUtilJ1939PgInfo::E_J1939TransportProtocol oe_TransportProtocol, bool & orq_CyclicEnabled,
+                                                                 bool & orq_OnChangeEnabled)
+{
+   orq_CyclicEnabled = true;
+   orq_OnChangeEnabled = true;
+
+   if (oe_Type == C_OscCanProtocol::eJ1939)
+   {
+      switch (oe_TransportProtocol)
+      {
+      case C_OscCanUtilJ1939PgInfo::eJTP_BAM:
+         orq_OnChangeEnabled = false;
+         break;
+      case C_OscCanUtilJ1939PgInfo::eJTP_CMDT:
+         orq_CyclicEnabled = false;
+         orq_OnChangeEnabled = false;
+         break;
+      case C_OscCanUtilJ1939PgInfo::eJTP_NONE:
+      default:
+         break;
+      }
    }
 }
 
@@ -2168,7 +2230,11 @@ QString C_SdUtil::h_GetToolTipContentSignal(const C_OscCanMessageIdentificationI
    {
       QString c_AutoMinMaxInfo;
       c_AutoMinMaxInfo.append(static_cast<QString>("   ") + C_GtGetText::h_GetText("Auto min/max: "));
-      if (pc_DpListElementUi->q_AutoMinMaxActive == true)
+      if (pc_DpListElement->q_InterpretAsString)
+      {
+         c_AutoMinMaxInfo.append("-");
+      }
+      else if (pc_DpListElementUi->q_AutoMinMaxActive == true)
       {
          c_AutoMinMaxInfo.append(C_GtGetText::h_GetText("Enabled"));
       }
@@ -2791,5 +2857,43 @@ void C_SdUtil::mh_AdaptDataElementToUnsignedType(C_OscNodeDataPoolContent & orc_
                                                          "%1 of signal \"%2\" set from %3 to 0 because "
                                                          "of change to unsigned type.")).arg(orc_ContentType).
                                  arg(orc_SignalName).arg(f64_MinVal));
+   }
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+/*! \brief  Adapt TX method to J1939 transport protocol
+
+   \param[in,out]  orc_Message         Message
+   \param[in,out]  orc_AdaptationInfo  Adaptation info
+*/
+//----------------------------------------------------------------------------------------------------------------------
+void C_SdUtil::mh_AdaptTxMethodToJ1939TransportProtocol(opensyde_core::C_OscCanMessage & orc_Message,
+                                                        QStringList & orc_AdaptationInfo)
+{
+   bool q_CyclicEnabled;
+   bool q_OnChangeEnabled;
+   C_OscCanUtilJ1939PgInfo c_PgInfo;
+
+   C_OscCanMessage::E_TxMethodType e_NewTxMethod = orc_Message.e_TxMethod;
+   C_OscCanUtil::h_GetJ1939PgInfoFromCanIdAndDlc(orc_Message.u32_CanId, orc_Message.u16_Dlc, c_PgInfo);
+   C_SdUtil::h_GetTxMethodEnabledStateByJ1939TransportProtocol(C_OscCanProtocol::eJ1939, c_PgInfo.e_TransportProtocol,
+                                                               q_CyclicEnabled, q_OnChangeEnabled);
+   if ((orc_Message.e_TxMethod == C_OscCanMessage::eTX_METHOD_CYCLIC) && (q_CyclicEnabled == false))
+   {
+      e_NewTxMethod = C_OscCanMessage::eTX_METHOD_ON_EVENT;
+   }
+   if ((orc_Message.e_TxMethod == C_OscCanMessage::eTX_METHOD_ON_CHANGE) && (q_OnChangeEnabled == false))
+   {
+      e_NewTxMethod = C_OscCanMessage::eTX_METHOD_ON_EVENT;
+   }
+   if (orc_Message.e_TxMethod != e_NewTxMethod)
+   {
+      orc_AdaptationInfo.push_back(
+         static_cast<QString>(C_GtGetText::h_GetText(
+                                 "Message transmission type changed from \"%1\" to \"%2\" due "
+                                 "to J1939 protocol restrictions.")).
+         arg(C_SdUtil::h_ConvertTxMethodToName(orc_Message.e_TxMethod)).
+         arg(C_SdUtil::h_ConvertTxMethodToName(e_NewTxMethod)));
+      orc_Message.e_TxMethod = e_NewTxMethod;
    }
 }

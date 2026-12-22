@@ -40,24 +40,27 @@ using namespace stw::opensyde_core;
 
    Set up GUI with all elements.
 
-   \param[in]     ou32_CanId        Current CAN ID
-   \param[in,out] orc_Parent        Reference to parent
-   \param[in]     orc_MessageName   Message name
+   \param[in]      ou32_CanId       Current CAN ID
+   \param[in]      ou16_Dlc         DLC
+   \param[in,out]  orc_Parent       Reference to parent
+   \param[in]      orc_MessageName  Message name
 */
 //----------------------------------------------------------------------------------------------------------------------
-C_SdBueJ1939PgPropertiesDialog::C_SdBueJ1939PgPropertiesDialog(const uint32_t ou32_CanId, C_OgePopUpDialog & orc_Parent,
+C_SdBueJ1939PgPropertiesDialog::C_SdBueJ1939PgPropertiesDialog(const uint32_t ou32_CanId, const uint16_t ou16_Dlc,
+                                                               C_OgePopUpDialog & orc_Parent,
                                                                const QString & orc_MessageName) :
    QWidget(&orc_Parent),
    mpc_Ui(new Ui::C_SdBueJ1939PgPropertiesDialog),
    mrc_ParentDialog(orc_Parent),
-   mc_MessageName(orc_MessageName)
+   mc_MessageName(orc_MessageName),
+   mu16_Dlc(ou16_Dlc)
 {
    this->mpc_Ui->setupUi(this);
 
    InitStaticNames();
 
    // Get the PG information from the CAN ID
-   C_OscCanUtil::h_GetJ1939PgInfoFromCanId(ou32_CanId, this->mc_PgInfo);
+   C_OscCanUtil::h_GetJ1939PgInfoFromCanIdAndDlc(ou32_CanId, this->mu16_Dlc, this->mc_PgInfo);
 
    // Initialize UI elements
    this->mpc_Ui->pc_SpinBoxPgn->SetMinimumCustom(0);
@@ -109,6 +112,7 @@ void C_SdBueJ1939PgPropertiesDialog::InitStaticNames(void) const
    this->mrc_ParentDialog.SetSubTitle(C_GtGetText::h_GetText("J1939 CAN Settings"));
    this->mpc_Ui->pc_LabelHeadingPreview->setText(C_GtGetText::h_GetText("Settings"));
    this->mpc_Ui->pc_LabelPgn->setText(C_GtGetText::h_GetText("PGN"));
+   this->mpc_Ui->pc_SpinBoxPgn->setPrefix(C_GtGetText::h_GetText("0x"));
    this->mpc_Ui->pc_LabelPriority->setText(C_GtGetText::h_GetText("Priority"));
    this->mpc_Ui->pc_LabelSourceAddress->setText(C_GtGetText::h_GetText("Source Address"));
    this->mpc_Ui->pc_LabelDestinationAddress->setText(C_GtGetText::h_GetText("Destination Address"));
@@ -289,7 +293,7 @@ void C_SdBueJ1939PgPropertiesDialog::m_SetPgInfo(stw::opensyde_core::C_OscCanUti
       u32_VisiblePgn = (u32_VisiblePgn) | (static_cast<uint32_t>(u8_DestinationAddress));
    }
 
-   orc_PgInfo.SetPgn(u32_VisiblePgn);
+   orc_PgInfo.SetPgnAndDlc(u32_VisiblePgn, this->mu16_Dlc);
    orc_PgInfo.u8_Priority = static_cast<uint8_t>(this->mpc_Ui->pc_CbxPriority->currentText().toUInt());
    orc_PgInfo.u8_SourceAddress = static_cast<uint8_t>(this->mpc_Ui->pc_SpinBoxSourceAddress->value());
 }

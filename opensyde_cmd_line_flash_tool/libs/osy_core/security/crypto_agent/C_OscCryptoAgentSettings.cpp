@@ -1,21 +1,22 @@
 //----------------------------------------------------------------------------------------------------------------------
 /*!
    \file
-   \brief       Graphics item for resizing items of signal items in the message layout viewer (implementation)
+   \brief       Crypto agentagent settings
 
-   detailed description
+   Crypto agent settings
 
-   \copyright   Copyright 2017 Sensor-Technik Wiedemann GmbH. All rights reserved.
+   \copyright   Copyright 2026 Sensor-Technik Wiedemann GmbH. All rights reserved.
 */
 //----------------------------------------------------------------------------------------------------------------------
 
 /* -- Includes ------------------------------------------------------------------------------------------------------ */
 #include "precomp_headers.hpp"
 
-#include "C_SdBueMlvSignalResizeItem.hpp"
+#include "stwtypes.hpp"
+#include "C_OscCryptoAgentSettings.hpp"
 
 /* -- Used Namespaces ----------------------------------------------------------------------------------------------- */
-using namespace stw::opensyde_gui;
+using namespace stw::opensyde_core;
 
 /* -- Module Global Constants --------------------------------------------------------------------------------------- */
 
@@ -30,19 +31,27 @@ using namespace stw::opensyde_gui;
 /* -- Implementation ------------------------------------------------------------------------------------------------ */
 
 //----------------------------------------------------------------------------------------------------------------------
-/*! \brief   Default constructor
+/*! \brief  Default constructor
 */
 //----------------------------------------------------------------------------------------------------------------------
-C_SdBueMlvSignalResizeItem::C_SdBueMlvSignalResizeItem()
+C_OscCryptoAgentSettings::C_OscCryptoAgentSettings()
 {
+   SetDefault();
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-/*! \brief   Default destructor
-
-   Clean up.
+/*! \brief  Set default
 */
 //----------------------------------------------------------------------------------------------------------------------
-C_SdBueMlvSignalResizeItem::~C_SdBueMlvSignalResizeItem()
+void C_OscCryptoAgentSettings::SetDefault()
 {
+   this->c_CryptoAgentExecutablePath = "../connectors/crypto_agent/osy_crypto_agent.exe";
+   this->c_CryptoAgentConfigFilePath = "./osy_crypto_agent.conf";
+   this->au8_CryptoAgentIp[0UL] = 127U;
+   this->au8_CryptoAgentIp[1UL] = 0U;
+   this->au8_CryptoAgentIp[2UL] = 0U;
+   this->au8_CryptoAgentIp[3UL] = 1U;
+   this->u16_CryptoAgentPort = 50963UL;
+   this->q_CryptoAgentAutoStart = true;
+   this->q_CryptoAgentAutoStop = true;
 }

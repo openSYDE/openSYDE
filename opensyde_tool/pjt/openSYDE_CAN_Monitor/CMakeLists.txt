@@ -123,6 +123,7 @@ set(OPENSYDE_SOURCES
    ${PROJECT_ROOT}/src/system_views/communication/C_SyvComMessageLoggerFileBlf.cpp
    ${PROJECT_ROOT}/src/system_views/communication/C_SyvComDriverThread.cpp
    ${PROJECT_ROOT}/src/com_import_export/C_CieImportDbc.cpp
+   ${PROJECT_ROOT}/src/com_import_export/C_CieImportDbcJ1939SpnLookUpData.cpp
    ${PROJECT_ROOT}/src/com_import_export/C_CieConverter.cpp
    ${PROJECT_ROOT}/src/system_definition/node_edit/datapools/C_SdNdeDpContentUtil.cpp
    ${PROJECT_ROOT}/src/can_monitor/cam_main.cpp
@@ -366,6 +367,7 @@ set(OPENSYDE_HEADERS
    ${PROJECT_ROOT}/libs/dbc_driver_library/src/Vector/DBC/stack.hh
    ${PROJECT_ROOT}/libs/dbc_driver_library/src/Vector/DBC/vector_dbc_export.h
    ${PROJECT_ROOT}/src/com_import_export/C_CieImportDbc.hpp
+   ${PROJECT_ROOT}/src/com_import_export/C_CieImportDbcJ1939SpnLookUpData.hpp
    ${PROJECT_ROOT}/src/com_import_export/C_CieConverter.hpp
    ${PROJECT_ROOT}/src/system_definition/node_edit/datapools/C_SdNdeDpContentUtil.hpp
    ${PROJECT_ROOT}/src/project_operations/C_PopErrorHandling.hpp
